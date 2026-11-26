@@ -159,6 +159,14 @@ On acme-shop, `SessionStore.refresh` has 8 transitive callers via HTTP, 6 withou
 
 ![The Impact radius section of the panel, for SessionStore.refresh](../../../assets/screens/en/review-impact.png)
 
+### Stay oriented outside the diff
+
+Following a caller, then the caller's caller, quickly takes you out of the diff. In review, the inspector says where you are: **In the diff**, or for example "Out of the diff · caller 2 hops from `invoice.ts` (3/14)", the distance being counted from the current reading entry (the last one picked in the reading order, or with `n` / `p`).
+
+**Back to entry 3/14** (the `r` key) selects and frames that entry again. Selecting an out-of-diff node from the impact list keeps the entry's radius shown.
+
+An out-of-diff node is marked **verified** with `v`, like "seen" for a node of the diff. The impact list ticks it and counts "4/8 callers verified"; on the map it is dimmed with the "verified" badge. "Verified" is saved with "seen" but does not count in the diff's "x/y seen" progress.
+
 ## Reading order
 
 The **Reading order** section lists the changes in the order to read them: a file comes after the files it depends on, so you never read a call before what it calls. Ties follow the path. Files that only change by their formatting and the old locations of moved files are left out.

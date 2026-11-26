@@ -138,7 +138,8 @@
       "next": "Next entry of the reading order",
       "previous": "Previous entry of the reading order",
       "seen": "Mark the selected entry seen",
-      "note": "Add a note on the selected node"
+      "note": "Add a note on the selected node",
+      "backToEntry": "Back to the current reading entry"
     },
     "kinds": {
       "repo": "repository",
@@ -357,7 +358,8 @@
       "outOfDiff": "out of diff",
       "tested": "tested",
       "untested": "no test",
-      "boxCount": "⚡ {{count}}"
+      "boxCount": "⚡ {{count}}",
+      "verifiedCallers": "{{verified}}/{{total}} callers verified"
     },
     "reading": {
       "title": "Reading order",
@@ -407,6 +409,16 @@
         "open": "Open",
         "resolved": "Settled"
       }
+    },
+    "orientation": {
+      "inDiff": "In the diff",
+      "outOfDiff": "Out of the diff",
+      "caller": "Out of the diff · caller {{count}} hops from {{name}} ({{position}})",
+      "callee": "Out of the diff · callee {{count}} hops from {{name}} ({{position}})",
+      "back": "Back to entry {{position}}"
+    },
+    "verified": {
+      "badge": "verified"
     }
   },
   "rules": {

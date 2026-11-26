@@ -138,7 +138,8 @@
       "next": "Entrée suivante de l'ordre de lecture",
       "previous": "Entrée précédente de l'ordre de lecture",
       "seen": "Marquer l'entrée sélectionnée comme vue",
-      "note": "Ajouter une note sur le nœud sélectionné"
+      "note": "Ajouter une note sur le nœud sélectionné",
+      "backToEntry": "Revenir à l'entrée de lecture en cours"
     },
     "kinds": {
       "repo": "dépôt",
@@ -357,7 +358,8 @@
       "outOfDiff": "hors diff",
       "tested": "testé",
       "untested": "sans test",
-      "boxCount": "⚡ {{count}}"
+      "boxCount": "⚡ {{count}}",
+      "verifiedCallers": "{{verified}}/{{total}} appelants vérifiés"
     },
     "reading": {
       "title": "Ordre de lecture",
@@ -407,6 +409,16 @@
         "open": "Ouverte",
         "resolved": "Réglée"
       }
+    },
+    "orientation": {
+      "inDiff": "Dans le diff",
+      "outOfDiff": "Hors du diff",
+      "caller": "Hors diff · appelant à {{count}} sauts de {{name}} ({{position}})",
+      "callee": "Hors diff · appelé à {{count}} sauts de {{name}} ({{position}})",
+      "back": "Revenir à l'entrée {{position}}"
+    },
+    "verified": {
+      "badge": "vérifié"
     }
   },
   "rules": {

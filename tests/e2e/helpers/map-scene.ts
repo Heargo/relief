@@ -46,6 +46,8 @@ export interface SceneNode extends ClientRect {
   repeated: { count: number } | null;
   /** R09: badge of the open review notes on the node or below it (kind = most serious), null without. */
   notes: { open: number; kind: 'note' | 'question' | 'to_fix' } | null;
+  /** R11: a node outside the diff the reviewer marked verified (dimmed with a tick). */
+  verified?: boolean;
 }
 
 export interface SceneEdge {

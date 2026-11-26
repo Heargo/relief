@@ -29,6 +29,18 @@ export class ImpactBusiness {
   private token = 0;
 
   readonly impact = this._impact.asReadonly();
+  private readonly _seedId = signal<string | null>(null);
+  /** The node the shown impact radius starts from (not always the selection, see `keeps`). */
+  readonly seedId = this._seedId.asReadonly();
+
+  /**
+   * Whether selecting `id` keeps the current radius: `id` is a caller or callee outside the diff
+   * that this radius reaches, so the reviewer stays oriented around the same seed.
+   */
+  keeps(id: string): boolean {
+    if (id === this.seed) return false;
+    return this._impact()?.reached.some((r) => r.node === id && r.outOfDiff) ?? false;
+  }
   readonly followHttp = this._followHttp.asReadonly();
   readonly direction = this._direction.asReadonly();
   /** The "impact radius" layer is shown. */
@@ -61,6 +73,7 @@ export class ImpactBusiness {
   /** Loads the impact of `seed` (a node id), or clears it when `seed` is null. */
   async load(seed: string | null, range: string | null): Promise<void> {
     this.seed = seed;
+    this._seedId.set(seed);
     this.range = range;
     await this.reload();
   }

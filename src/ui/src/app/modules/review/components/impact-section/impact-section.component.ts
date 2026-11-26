@@ -11,6 +11,7 @@ import {
   serviceCount,
   withoutTests,
 } from '../../helpers/impact.logic';
+import { verifiedCallers } from '../../helpers/orientation.logic';
 import { nodeLabel } from '../../helpers/review-summary.logic';
 
 /** The "impact radius" section of the right panel: who a symbol reaches, by depth. */
@@ -27,6 +28,8 @@ export class ImpactSectionComponent {
   readonly impact = input.required<ImpactResponse>();
   readonly direction = input<ImpactDirection>('callers');
   readonly followHttp = input(true);
+  /** Ids marked seen or verified. */
+  readonly verified = input<readonly string[]>([]);
   readonly directionChange = output<ImpactDirection>();
   readonly followHttpChange = output<boolean>();
   readonly nodeSelect = output<string>();
@@ -36,7 +39,14 @@ export class ImpactSectionComponent {
   protected readonly groups = computed(() => groupByDepth(this.impact().reached));
   protected readonly total = computed(() => this.impact().reached.length);
   protected readonly untested = computed(() => withoutTests(this.impact().reached));
+  protected readonly callers = computed(() =>
+    verifiedCallers(this.impact().reached, this.verified()),
+  );
   protected readonly services = computed(() => serviceCount(this.impact().reached));
+
+  protected isVerified(id: string): boolean {
+    return this.verified().includes(id);
+  }
 
   protected plural(key: string, count: number): string {
     return this.language.t(count === 1 ? `${key}_one` : key, { count });

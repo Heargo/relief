@@ -140,7 +140,7 @@ export function createMapPainter(
     if (n.test) a *= TEST_DIM;
     if (n.impact === 'dim') a *= IMPACT_DIM;
     if (n.emphasis === 'dim') a *= EMPHASIS_DIM;
-    if (n.reading?.seen) a *= SEEN;
+    if (n.reading?.seen || n.verified) a *= SEEN;
     if (n.oldLocation) a *= OLD_LOCATION;
     return a;
   };
@@ -330,6 +330,7 @@ export function createMapPainter(
       ]);
     if (n.reading?.count && n.mode === 'box')
       badges.push(['seen-count', t('review.reading.counts', { ...n.reading.count })]);
+    if (n.verified) badges.push(['verified', t('review.verified.badge')]);
     if (n.repeated)
       badges.push(['repeated', t('review.repeated.identical', { count: n.repeated.count })]);
     if (n.notes)

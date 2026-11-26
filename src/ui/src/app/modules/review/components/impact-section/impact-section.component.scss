@@ -53,3 +53,8 @@ li {
 .direction {
   margin-bottom: 6px;
 }
+
+.tick {
+  color: var(--relief-ok, currentColor);
+  font-weight: bold;
+}

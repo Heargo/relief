@@ -57,7 +57,8 @@ La touche `?` (ou Paramètres › Raccourcis) ouvre la liste des raccourcis ; É
 | `i`               | Calque Rayon d'impact                                                    |
 | `f`               | Calque Focus PR                                                          |
 | `n` / `p`         | Entrée suivante / précédente de l'ordre de lecture                       |
-| `v`               | Marquer l'entrée sélectionnée comme vue                                  |
+| `v`               | Marquer l'entrée sélectionnée comme vue (vérifié, hors du diff)          |
+| `r`               | Revenir à l'entrée de lecture en cours                                   |
 | `c`               | Ajouter une note de relecture (nœud sélectionné ou ligne survolée)       |
 | `h` / `b`         | Choisir la source / la destination de la comparaison                     |
 | `?`               | Afficher l'aide des raccourcis                                           |

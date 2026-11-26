@@ -7,6 +7,7 @@ export type ShortcutAction =
   | { type: 'focus' }
   | { type: 'note' }
   | { type: 'range'; side: 'base' | 'head' }
+  | { type: 'back-to-entry' }
   | { type: 'reading'; move: 'next' | 'previous' | 'seen' };
 
 export interface Shortcut {
@@ -41,6 +42,11 @@ export const SHORTCUTS: Shortcut[] = [
     keys: ['v'],
     descriptionKey: 'map.shortcutsList.seen',
     action: () => ({ type: 'reading', move: 'seen' }),
+  },
+  {
+    keys: ['r'],
+    descriptionKey: 'map.shortcutsList.backToEntry',
+    action: () => ({ type: 'back-to-entry' }),
   },
   {
     keys: ['b'],

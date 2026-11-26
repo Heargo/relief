@@ -34,6 +34,11 @@
     · {{ plural('review.impact.withoutTests', untested()) }} ·
     {{ plural('review.impact.services', services()) }}
   </p>
+  @if (direction() === 'callers' && callers().total > 0) {
+    <p class="count" data-testid="impact-verified-count">
+      {{ 'review.impact.verifiedCallers' | translate: callers() }}
+    </p>
+  }
   @for (group of groups(); track group.depth) {
     <div class="group" data-testid="impact-group" [attr.data-depth]="group.depth">
       <h4>{{ depthLabel(group.depth) }}</h4>
@@ -41,11 +46,16 @@
         @for (row of group.nodes; track row.node) {
           <li
             data-testid="impact-row"
+            [attr.data-node-id]="row.node"
+            [attr.data-verified]="row.outOfDiff && isVerified(row.node)"
             [attr.data-http]="row.kind === 'http'"
             [attr.data-out-of-diff]="row.outOfDiff"
             [attr.data-tested]="row.tested"
             (click)="nodeSelect.emit(row.node)"
           >
+            @if (row.outOfDiff && isVerified(row.node)) {
+              <span class="tick" aria-hidden="true">✓</span>
+            }
             <code>{{ label(row.node) }}</code>
             @if (row.kind === 'http') {
               <span class="tag">{{ 'review.impact.http' | translate }}</span>

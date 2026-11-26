@@ -43,6 +43,8 @@ export interface SceneNode {
   impact: 'hit' | 'box' | 'dim' | null;
   impactCount: number;
   reading: ReadingNodeState | null;
+  /** A node outside the diff the reviewer marked verified: dimmed, with a tick. */
+  verified?: boolean;
   flagged: boolean;
   loading: boolean;
   risk: number | null;
@@ -287,6 +289,7 @@ function sceneNode(node: VisibleNode, input: MapSceneInput, selecting: boolean):
     impact: state === '' ? null : state,
     impactCount: impact && state === 'box' ? (impact.counts.get(node.id) ?? 0) : 0,
     reading: input.reading?.(node.id) ?? null,
+    verified: input.reading?.(node.id)?.verified === true,
     flagged: !!input.archi?.has(node.id),
     loading: input.loading.has(node.id),
     risk: input.risk ? (input.risk.get(node.id) ?? 0) : null,

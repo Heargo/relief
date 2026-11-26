@@ -159,6 +159,14 @@ Sur acme-shop, `SessionStore.refresh` a 8 appelants transitifs via HTTP, 6 sans.
 
 ![La section Rayon d'impact du panneau, pour SessionStore.refresh](../../assets/screens/fr/review-impact.png)
 
+### Ne pas se perdre hors du diff
+
+En suivant un appelant, puis l'appelant de l'appelant, on sort vite du diff. En relecture, l'inspecteur dit où vous êtes : **Dans le diff**, ou par exemple « Hors diff · appelant à 2 sauts de `invoice.ts` (3/14) », la distance étant comptée depuis l'entrée de lecture en cours (la dernière choisie dans l'ordre de lecture, ou par `n` / `p`).
+
+**Revenir à l'entrée 3/14** (touche `r`) sélectionne et cadre de nouveau cette entrée. Sélectionner un nœud hors diff depuis la liste d'impact garde le rayon de l'entrée affiché.
+
+Un nœud hors du diff se marque **vérifié** avec `v`, comme « vu » pour un nœud du diff. La liste d'impact le coche et compte « 4/8 appelants vérifiés » ; sur la carte, il est atténué avec le badge « vérifié ». « Vérifié » est enregistré avec « vu » mais ne compte pas dans la progression « x/y vus » du diff.
+
 ## Ordre de lecture
 
 La section **Ordre de lecture** liste les changements dans l'ordre où les lire : un fichier vient après ceux dont il dépend, pour qu'on ne lise jamais un appel avant ce qu'il appelle. À égalité, l'ordre suit le chemin. Les fichiers qui ne changent que par leur mise en forme et les anciens emplacements des fichiers déplacés n'y figurent pas.

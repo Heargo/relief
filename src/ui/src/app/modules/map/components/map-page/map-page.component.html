@@ -570,6 +570,29 @@
                 (selectNode)="map.selectResult($event)"
               />
             }
+            @if (orientation(); as where) {
+              <p
+                class="where-am-i"
+                data-testid="where-am-i"
+                [attr.data-in-diff]="where.inDiff"
+                [attr.data-hops]="where.hops"
+                [attr.data-relation]="where.relation"
+              >
+                {{ where.key | translate: where.params }}
+              </p>
+            }
+            @if (entryLabel(); as entry) {
+              <div class="add-note">
+                <button
+                  type="button"
+                  class="iconbtn"
+                  data-testid="back-to-entry"
+                  (click)="backToEntry()"
+                >
+                  {{ 'review.orientation.back' | translate: { position: entry.count } }}
+                </button>
+              </div>
+            }
             <div class="add-note">
               <button
                 type="button"
@@ -598,6 +621,7 @@
                 [impact]="impact"
                 [direction]="impactState.direction()"
                 [followHttp]="impactState.followHttp()"
+                [verified]="reading.seenList()"
                 (directionChange)="impactState.setDirection($event)"
                 (followHttpChange)="impactState.setFollowHttp($event)"
                 (nodeSelect)="map.selectResult($event)"

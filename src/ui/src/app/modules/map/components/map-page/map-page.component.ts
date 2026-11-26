@@ -54,6 +54,8 @@ import { ImpactSectionComponent } from '../../../review/components/impact-sectio
 import { hasStructuralChange } from '../../../review/helpers/diff-panel.logic';
 import { scopeDiff } from '../../../review/helpers/commit-replay.logic';
 import { impactMarks } from '../../../review/helpers/impact.logic';
+import { whereAmI } from '../../../review/helpers/orientation.logic';
+import { nodeLabel } from '../../../review/helpers/review-summary.logic';
 import { RulesBusiness } from '../../../rules/business/rules.business';
 import { RuleBoxComponent } from '../../../rules/components/rule-box/rule-box.component';
 import { RulesSectionComponent } from '../../../rules/components/rules-section/rules-section.component';
@@ -239,7 +241,7 @@ export class MapPageComponent implements OnInit {
 
   /** What the map paints for the impact of the selected node. */
   protected readonly impactMarks = computed(() => {
-    const id = this.map.selectedNodeId();
+    const id = this.map.selectedNodeId() ? this.impactState.seedId() : null;
     const impact = this.impactState.impact();
     const snapshot = this.repo.snapshot();
     return id && impact && snapshot ? impactMarks(snapshot.graph, id, impact) : null;
@@ -500,7 +502,11 @@ export class MapPageComponent implements OnInit {
     effect(() => {
       const id = this.map.selectedNodeId();
       const range = this.review.range();
-      untracked(() => void this.impactState.load(id, range));
+      untracked(() => {
+        if (id && range === this.impactRange && this.impactState.keeps(id)) return;
+        this.impactRange = range;
+        void this.impactState.load(id, range);
+      });
     });
     // The metrics follow the displayed ref.
     effect(() => {
@@ -658,6 +664,9 @@ export class MapPageComponent implements OnInit {
       case 'reading':
         this.onReading(action.move);
         break;
+      case 'back-to-entry':
+        this.backToEntry();
+        break;
       case 'note': {
         const line = this.hoveredLine();
         const current = this.map.selectedNodeId();
@@ -683,7 +692,10 @@ export class MapPageComponent implements OnInit {
       return;
     }
     if (move === 'seen') {
-      if (current && this.reading.has(current)) this.reading.toggle(current);
+      if (!current) return;
+      if (this.reading.has(current)) this.reading.toggle(current);
+      else if (this.review.reviewMode() && !this.diffNodeIds().has(current))
+        this.reading.toggleVerified(current);
       return;
     }
     const target = this.reading.stepByStep()
@@ -695,6 +707,53 @@ export class MapPageComponent implements OnInit {
   protected selectRule(ruleId: string): void {
     const edge = faultyEdge(ruleId, this.violations());
     if (edge) this.map.selectFineEdge(edge);
+  }
+
+  private impactRange: string | null = null;
+
+  /** The ids of the nodes the diff touches. */
+  protected readonly diffNodeIds = computed(
+    () => new Set((this.review.activeDiff()?.diff.nodes ?? []).map((n) => n.id)),
+  );
+
+  /** Where the selected node stands against the reading entry; null outside the review mode. */
+  protected readonly orientation = computed(() => {
+    const id = this.map.selectedNodeId();
+    const snapshot = this.repo.snapshot();
+    if (!id || !snapshot || !this.review.reviewMode() || !this.review.activeDiff()) return null;
+    const where = whereAmI(snapshot.graph, this.diffNodeIds(), id, this.reading.entry());
+    if (where.inDiff) {
+      return {
+        inDiff: true,
+        hops: null,
+        relation: null,
+        key: 'review.orientation.inDiff',
+        params: {},
+      };
+    }
+    const entry = this.entryLabel();
+    const known = where.hops !== null && where.relation !== null && entry !== null;
+    return {
+      inDiff: false,
+      hops: where.hops,
+      relation: where.relation,
+      key: known ? `review.orientation.${where.relation}` : 'review.orientation.outOfDiff',
+      params: { count: where.hops, name: entry?.name, position: entry?.count },
+    };
+  });
+
+  /** "(3/14)" of the reading entry, for the orientation line and the back button. */
+  protected readonly entryLabel = computed(() => {
+    const entry = this.reading.entry();
+    const position = this.reading.entryPosition();
+    return entry && position
+      ? { name: nodeLabel(entry), count: `${position.index}/${position.total}` }
+      : null;
+  });
+
+  protected backToEntry(): void {
+    const entry = this.reading.entry();
+    if (entry) this.map.selectResult(entry);
   }
 
   protected markSeenAndNext(): void {

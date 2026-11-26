@@ -57,7 +57,8 @@ The `?` key (or Settings › Shortcuts) opens the shortcut list; Escape closes i
 | `i`               | Impact radius layer                                                |
 | `f`               | PR focus layer                                                     |
 | `n` / `p`         | Next / previous entry of the reading order                         |
-| `v`               | Mark the selected entry as seen                                    |
+| `v`               | Mark the selected entry as seen (verified, out of the diff)        |
+| `r`               | Back to the current reading entry                                  |
 | `c`               | Add a review note (selected node or hovered line)                  |
 | `h` / `b`         | Pick the source / the destination of the comparison                |
 | `?`               | Show the shortcut help                                             |
