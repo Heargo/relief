@@ -152,6 +152,7 @@ In the node panel, the impact section gives:
 
 - the direction: **Callers** (what depends on this node) or **Dependencies** (what it depends on);
 - the **via HTTP** box, checked by default and remembered: a front-end call to an API route counts as a call. Unchecked, the impact stops at the boundary between services;
+- the **Highlight depth** (`1`, `2`, `3` or `all`, remembered): the map only highlights the nodes reached up to that depth, and their outline fades with distance (direct callers are the strongest). The list is folded beyond it and says how many are left ("12 more at 3 hops and beyond"); the total count does not change;
 - the count, the number of nodes without tests and the number of services reached;
 - the list by depth ("Direct", "At 2 hops"…), each row marked **via HTTP**, **out of diff** (the range does not change the node) and **tested** or **no test**.
 

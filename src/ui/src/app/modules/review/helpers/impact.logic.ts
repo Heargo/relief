@@ -2,6 +2,11 @@ import type { GraphSnapshot, ImpactedNode, ImpactResponse } from '../../../core/
 
 export type ImpactDirection = 'callers' | 'dependencies';
 
+/** How far the map paints an impact: a number of hops, or everything. */
+export type ImpactDepth = 1 | 2 | 3 | 'all';
+
+export const IMPACT_DEPTHS: readonly ImpactDepth[] = [1, 2, 3, 'all'];
+
 export interface ImpactGroup {
   depth: number;
   nodes: ImpactedNode[];
@@ -40,6 +45,8 @@ export interface ImpactMarks {
   scope: ReadonlySet<string>;
   /** Reached nodes inside each box, for the closed boxes' "⚡ n". */
   counts: ReadonlyMap<string, number>;
+  /** Depth of each reached node (0 for the seed). */
+  depths?: ReadonlyMap<string, number>;
   /** `from>to` of the nodes (and boxes) joined by a step of a path from the seed, both ways. */
   steps: ReadonlySet<string>;
 }
@@ -62,9 +69,13 @@ export function impactMarks(
   graph: GraphSnapshot,
   seed: string,
   response: ImpactResponse,
+  depth: ImpactDepth = 'all',
 ): ImpactMarks {
+  const within = withinDepth(response.reached, depth);
   const parents = new Map(graph.nodes.map((n) => [n.id, n.parent ?? null]));
-  const reached = new Set<string>([seed, ...response.reached.map((r) => r.node)]);
+  const reached = new Set<string>([seed, ...within.map((r) => r.node)]);
+  const depths = new Map<string, number>([[seed, 0]]);
+  for (const r of within) depths.set(r.node, r.depth);
   const scope = new Set<string>();
   const counts = new Map<string, number>();
   for (const id of reached) {
@@ -83,7 +94,7 @@ export function impactMarks(
     return chain;
   };
   const steps = new Set<string>();
-  for (const r of response.reached) {
+  for (const r of within) {
     const path = [...r.via, r.node];
     for (let i = 0; i + 1 < path.length; i++) {
       for (const a of lineage(path[i])) {
@@ -94,5 +105,28 @@ export function impactMarks(
       }
     }
   }
-  return { seed, reached, scope, counts, steps };
+  return { seed, reached, scope, counts, depths, steps };
+}
+
+/** The reached nodes at most `depth` hops away. */
+export function withinDepth(reached: ImpactedNode[], depth: ImpactDepth): ImpactedNode[] {
+  return depth === 'all' ? reached : reached.filter((r) => r.depth <= depth);
+}
+
+/** The reached nodes beyond `depth`: how many, and the first depth they lie at. */
+export function foldedBeyond(
+  reached: ImpactedNode[],
+  depth: ImpactDepth,
+): { count: number; from: number } | null {
+  if (depth === 'all') return null;
+  const beyond = reached.filter((r) => r.depth > depth);
+  if (beyond.length === 0) return null;
+  return { count: beyond.length, from: Math.min(...beyond.map((r) => r.depth)) };
+}
+
+/** Outline strength of a reached node: 1 for the seed and direct callers, fainter with depth. */
+export function outlineIntensity(marks: ImpactMarks | null, id: string): number {
+  const depth = marks?.depths?.get(id);
+  if (depth === undefined) return 0;
+  return 1 / Math.max(1, depth);
 }

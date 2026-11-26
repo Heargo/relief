@@ -621,6 +621,8 @@
                 [impact]="impact"
                 [direction]="impactState.direction()"
                 [followHttp]="impactState.followHttp()"
+                [depth]="impactState.depth()"
+                (depthChange)="impactState.setDepth($event)"
                 [verified]="reading.seenList()"
                 (directionChange)="impactState.setDirection($event)"
                 (followHttpChange)="impactState.setFollowHttp($event)"

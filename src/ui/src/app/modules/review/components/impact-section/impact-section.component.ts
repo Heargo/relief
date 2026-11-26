@@ -6,9 +6,13 @@ import { Checkbox } from '@openng/optimus-ui/checkbox';
 import { LanguageBusiness } from '../../../../core/business/language.business';
 import type { ImpactResponse } from '../../../../core/models/contract';
 import {
+  foldedBeyond,
   groupByDepth,
+  IMPACT_DEPTHS,
+  type ImpactDepth,
   type ImpactDirection,
   serviceCount,
+  withinDepth,
   withoutTests,
 } from '../../helpers/impact.logic';
 import { verifiedCallers } from '../../helpers/orientation.logic';
@@ -30,13 +34,18 @@ export class ImpactSectionComponent {
   readonly followHttp = input(true);
   /** Ids marked seen or verified. */
   readonly verified = input<readonly string[]>([]);
+  readonly depth = input<ImpactDepth>('all');
+  readonly depthChange = output<ImpactDepth>();
   readonly directionChange = output<ImpactDirection>();
   readonly followHttpChange = output<boolean>();
   readonly nodeSelect = output<string>();
 
   protected readonly directions: ImpactDirection[] = ['callers', 'dependencies'];
   protected readonly label = nodeLabel;
-  protected readonly groups = computed(() => groupByDepth(this.impact().reached));
+  protected readonly depths = IMPACT_DEPTHS;
+  protected readonly shown = computed(() => withinDepth(this.impact().reached, this.depth()));
+  protected readonly groups = computed(() => groupByDepth(this.shown()));
+  protected readonly folded = computed(() => foldedBeyond(this.impact().reached, this.depth()));
   protected readonly total = computed(() => this.impact().reached.length);
   protected readonly untested = computed(() => withoutTests(this.impact().reached));
   protected readonly callers = computed(() =>

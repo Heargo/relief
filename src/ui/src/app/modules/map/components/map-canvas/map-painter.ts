@@ -230,6 +230,7 @@ export function createMapPainter(
       ctx.strokeStyle = palette.impact;
       ctx.lineWidth = 2 * px;
       ctx.setLineDash(dashed(4 * px, 3 * px));
+      ctx.globalAlpha = base * (0.35 + 0.65 * (n.impactStrength ?? 1));
     } else if (marked) {
       ctx.strokeStyle = color;
       if (n.status === 'removed') ctx.setLineDash(dashed(4 * px, 3 * px));

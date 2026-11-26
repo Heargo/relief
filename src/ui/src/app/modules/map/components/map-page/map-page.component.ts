@@ -244,7 +244,9 @@ export class MapPageComponent implements OnInit {
     const id = this.map.selectedNodeId() ? this.impactState.seedId() : null;
     const impact = this.impactState.impact();
     const snapshot = this.repo.snapshot();
-    return id && impact && snapshot ? impactMarks(snapshot.graph, id, impact) : null;
+    return id && impact && snapshot
+      ? impactMarks(snapshot.graph, id, impact, this.impactState.depth())
+      : null;
   });
 
   /** Every violation of the range, introduced and existing. */

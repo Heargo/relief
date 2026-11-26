@@ -152,6 +152,7 @@ Dans le panneau du nœud, la section d'impact donne :
 
 - le sens : **Appelants** (qui dépend de ce nœud) ou **Dépendances** (ce dont il dépend) ;
 - la case **via HTTP**, cochée par défaut et mémorisée : un appel front vers une route de l'API compte comme un appel. Décochée, l'impact s'arrête à la frontière entre services ;
+- la **Profondeur surlignée** (`1`, `2`, `3` ou `tout`, mémorisée) : la carte ne surligne que les nœuds atteints jusqu'à cette profondeur, et leur contour s'atténue avec la distance (les appelants directs sont les plus marqués). La liste repliée au-delà dit combien il en reste (« 12 de plus à 3 sauts et au-delà ») ; le compte total ne change pas ;
 - le compte, le nombre de nœuds sans tests et le nombre de services touchés ;
 - la liste par profondeur (« Direct », « À 2 sauts »…), chaque ligne marquée **via HTTP**, **hors diff** (le nœud n'est pas modifié par la plage) et **testé** ou **sans test**.
 

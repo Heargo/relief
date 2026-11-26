@@ -2,9 +2,10 @@ import { inject, Injectable, signal } from '@angular/core';
 
 import type { ImpactResponse } from '../../../core/models/contract';
 import { ReliefApiService } from '../../../core/services/relief-api.service';
-import type { ImpactDirection } from '../helpers/impact.logic';
+import { IMPACT_DEPTHS, type ImpactDepth, type ImpactDirection } from '../helpers/impact.logic';
 
 const HTTP_KEY = 'relief.impact.followHttp';
+const DEPTH_KEY = 'relief.impact.depth';
 const MAX_DEPTH = 8;
 
 function storage(): Storage | null {
@@ -22,6 +23,7 @@ export class ImpactBusiness {
 
   private readonly _impact = signal<ImpactResponse | null>(null);
   private readonly _followHttp = signal(this.loadFollowHttp());
+  private readonly _depth = signal<ImpactDepth>(this.loadDepth());
   private readonly _direction = signal<ImpactDirection>('callers');
   private readonly _layer = signal(true);
   private seed: string | null = null;
@@ -42,6 +44,8 @@ export class ImpactBusiness {
     return this._impact()?.reached.some((r) => r.node === id && r.outOfDiff) ?? false;
   }
   readonly followHttp = this._followHttp.asReadonly();
+  /** How many hops the map highlights. */
+  readonly depth = this._depth.asReadonly();
   readonly direction = this._direction.asReadonly();
   /** The "impact radius" layer is shown. */
   readonly layer = this._layer.asReadonly();
@@ -63,6 +67,15 @@ export class ImpactBusiness {
       // The preference is only not remembered.
     }
     void this.reload();
+  }
+
+  setDepth(depth: ImpactDepth): void {
+    this._depth.set(depth);
+    try {
+      storage()?.setItem(DEPTH_KEY, String(depth));
+    } catch {
+      // The preference is only not remembered.
+    }
   }
 
   setDirection(direction: ImpactDirection): void {
@@ -103,6 +116,15 @@ export class ImpactBusiness {
       return storage()?.getItem(HTTP_KEY) !== 'false';
     } catch {
       return true;
+    }
+  }
+
+  private loadDepth(): ImpactDepth {
+    try {
+      const raw = storage()?.getItem(DEPTH_KEY);
+      return IMPACT_DEPTHS.find((d) => String(d) === raw) ?? 'all';
+    } catch {
+      return 'all';
     }
   }
 }

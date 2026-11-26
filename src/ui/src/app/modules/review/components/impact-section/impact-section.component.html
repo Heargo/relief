@@ -13,6 +13,25 @@
       </button>
     }
   </div>
+  <div
+    class="depth seg"
+    data-testid="impact-depth"
+    role="group"
+    [attr.aria-label]="'review.impact.depthLabel' | translate"
+    [attr.data-depth]="depth()"
+  >
+    @for (value of depths; track value) {
+      <button
+        type="button"
+        [attr.data-testid]="'impact-depth-' + value"
+        [class.on]="depth() === value"
+        [attr.aria-pressed]="depth() === value"
+        (click)="depthChange.emit(value)"
+      >
+        {{ value === 'all' ? ('review.impact.depthAll' | translate) : value }}
+      </button>
+    }
+  </div>
   <label class="http">
     <p-checkbox
       binary
@@ -70,5 +89,10 @@
         }
       </ul>
     </div>
+  }
+  @if (folded(); as f) {
+    <p class="folded" data-testid="impact-folded">
+      {{ 'review.impact.folded' | translate: f }}
+    </p>
   }
 </section>

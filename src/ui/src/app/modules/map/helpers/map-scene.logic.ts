@@ -1,6 +1,11 @@
 import type { DiffStatus } from '../../review/helpers/diff-layer.logic';
 import type { NoteBadge } from '../../review/helpers/review-notes.logic';
-import { impactState, onImpactPath, type ImpactMarks } from '../../review/helpers/impact.logic';
+import {
+  impactState,
+  onImpactPath,
+  outlineIntensity,
+  type ImpactMarks,
+} from '../../review/helpers/impact.logic';
 import type { ReadingNodeState } from '../../review/business/reading-order.business';
 import type { CoChangeLine, EdgeLine, VisibleNode } from '../business/map.business';
 import {
@@ -42,6 +47,8 @@ export interface SceneNode {
   tags?: string[];
   impact: 'hit' | 'box' | 'dim' | null;
   impactCount: number;
+  /** Outline strength of a reached node, 1 (direct) fading with depth. */
+  impactStrength?: number;
   reading: ReadingNodeState | null;
   /** A node outside the diff the reviewer marked verified: dimmed, with a tick. */
   verified?: boolean;
@@ -287,6 +294,7 @@ function sceneNode(node: VisibleNode, input: MapSceneInput, selecting: boolean):
     sub: content?.sub ?? null,
     tags: content?.tags ?? [],
     impact: state === '' ? null : state,
+    impactStrength: state === 'hit' ? outlineIntensity(impact, node.id) : 0,
     impactCount: impact && state === 'box' ? (impact.counts.get(node.id) ?? 0) : 0,
     reading: input.reading?.(node.id) ?? null,
     verified: input.reading?.(node.id)?.verified === true,

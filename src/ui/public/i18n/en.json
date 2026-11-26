@@ -359,7 +359,10 @@
       "tested": "tested",
       "untested": "no test",
       "boxCount": "⚡ {{count}}",
-      "verifiedCallers": "{{verified}}/{{total}} callers verified"
+      "verifiedCallers": "{{verified}}/{{total}} callers verified",
+      "depthLabel": "Highlight depth",
+      "depthAll": "all",
+      "folded": "{{count}} more at {{from}} hops and beyond"
     },
     "reading": {
       "title": "Reading order",
