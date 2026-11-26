@@ -332,6 +332,16 @@ export function createMapPainter(
       badges.push(['seen-count', t('review.reading.counts', { ...n.reading.count })]);
     if (n.repeated)
       badges.push(['repeated', t('review.repeated.identical', { count: n.repeated.count })]);
+    if (n.notes)
+      badges.push([
+        'notes',
+        t('review.notes.badge', { count: n.notes.open }),
+        n.notes.kind === 'to_fix'
+          ? palette.del
+          : n.notes.kind === 'question'
+            ? palette.mod
+            : palette.accent,
+      ]);
     if (n.flagged) badges.push(['archi', t('rules.badge')]);
     if (n.loading) badges.push(['loading', t('map.loading')]);
     // Chips sit on the right; the rest flows from the left while there is room.

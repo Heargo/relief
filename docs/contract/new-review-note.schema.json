@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NewReviewNote",
+  "description": "A review note to create: anchored on `node`, or on the edge `node -> to`.",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "$ref": "#/$defs/NoteKind"
+    },
+    "line": {
+      "description": "Line of the new file in the diff, an optional landmark.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
+    "node": {
+      "$ref": "#/$defs/NodeId"
+    },
+    "text": {
+      "type": "string"
+    },
+    "to": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NodeId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "node",
+    "kind",
+    "text"
+  ],
+  "$defs": {
+    "NodeId": {
+      "type": "string"
+    },
+    "NoteKind": {
+      "description": "The kind of a review note, from the least to the most serious.",
+      "type": "string",
+      "enum": [
+        "note",
+        "question",
+        "to_fix"
+      ]
+    }
+  }
+}

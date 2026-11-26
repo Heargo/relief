@@ -17,6 +17,8 @@ const roots = {
   MetricsResponse: 'metrics-response.schema.json',
   CoChangeResponse: 'co-change-response.schema.json',
   ReviewState: 'review-state.schema.json',
+  ReviewNote: 'review-note.schema.json',
+  NewReviewNote: 'new-review-note.schema.json',
   Settings: 'settings.schema.json',
   RepoComparison: 'repo-comparison.schema.json',
   ReadingOrderResponse: 'reading-order-response.schema.json',

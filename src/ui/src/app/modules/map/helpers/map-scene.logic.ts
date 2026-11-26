@@ -1,4 +1,5 @@
 import type { DiffStatus } from '../../review/helpers/diff-layer.logic';
+import type { NoteBadge } from '../../review/helpers/review-notes.logic';
 import { impactState, onImpactPath, type ImpactMarks } from '../../review/helpers/impact.logic';
 import type { ReadingNodeState } from '../../review/business/reading-order.business';
 import type { CoChangeLine, EdgeLine, VisibleNode } from '../business/map.business';
@@ -54,6 +55,8 @@ export interface SceneNode {
   testedBy?: TestedBy | null;
   /** "×N identical" on the representative of a group of repeated changes, null without. */
   repeated?: { count: number } | null;
+  /** Open review notes on the node or below it (kind = most serious), null without. */
+  notes?: NoteBadge | null;
   emphasis: NodeEmphasis | null;
   rect: SceneRect;
   /** Height in pixels of the header of an open container, 0 for the others. */
@@ -151,6 +154,8 @@ export interface MapSceneInput {
   tests?: { isTest: (id: string) => boolean; badges: ReadonlyMap<string, TestedBy> };
   /** Repeated changes: the group size by representative, and the other members (faded). */
   repeated?: { counts: ReadonlyMap<string, number>; faded: ReadonlySet<string> };
+  /** Open review notes by node, rolled up into the boxes. */
+  notes?: ReadonlyMap<string, NoteBadge>;
   /** Width in pixels of a text in a CSS font; the component measures with a canvas. */
   measureLabel?: (text: string, font: string) => number;
 }
@@ -287,6 +292,7 @@ function sceneNode(node: VisibleNode, input: MapSceneInput, selecting: boolean):
     risk: input.risk ? (input.risk.get(node.id) ?? 0) : null,
     faded: (!!input.focus && fadedNode(node.id, input)) || !!input.repeated?.faded.has(node.id),
     repeated: repeatedCount === undefined ? null : { count: repeatedCount },
+    notes: input.notes?.get(node.id) ?? null,
     test: input.tests?.isTest(node.id) ?? false,
     testedBy: input.tests?.badges.get(node.id) ?? null,
     deepFade: !!input.stepEdges && !!input.focus && fadedNode(node.id, input),

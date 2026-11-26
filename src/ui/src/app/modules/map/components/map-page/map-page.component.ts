@@ -36,6 +36,16 @@ import { ImpactBusiness } from '../../../review/business/impact.business';
 import { RangePickerBusiness } from '../../../review/business/range-picker.business';
 import { RangePickerComponent } from '../../../review/components/range-picker/range-picker.component';
 import { ReloadBusiness } from '../../../review/business/reload.business';
+import { ReviewNotesBusiness } from '../../../review/business/review-notes.business';
+import { NoteFormComponent } from '../../../review/components/note-form/note-form.component';
+import { NotesSectionComponent } from '../../../review/components/notes-section/notes-section.component';
+import {
+  idParent,
+  isCompleteGraph,
+  noteBadges,
+  withVanished,
+} from '../../../review/helpers/review-notes.logic';
+import type { NoteKind } from '../../../../core/models/contract';
 import { ReadingOrderBusiness } from '../../../review/business/reading-order.business';
 import { ReadingOrderSectionComponent } from '../../../review/components/reading-order-section/reading-order-section.component';
 import { LayersSectionComponent } from '../../../review/components/layers-section/layers-section.component';
@@ -120,6 +130,8 @@ const CHANGED_FILES_LEVEL = 2;
     ExploreSectionComponent,
     HotspotsSectionComponent,
     RepoComparisonsComponent,
+    NotesSectionComponent,
+    NoteFormComponent,
   ],
   providers: [
     RepoBusiness,
@@ -132,6 +144,7 @@ const CHANGED_FILES_LEVEL = 2;
     ReviewSummaryBusiness,
     ImpactBusiness,
     ReadingOrderBusiness,
+    ReviewNotesBusiness,
     ReloadBusiness,
     RangePickerBusiness,
     RepoComparisonsBusiness,
@@ -153,6 +166,7 @@ export class MapPageComponent implements OnInit {
   protected readonly overview = inject(ReviewSummaryBusiness);
   protected readonly impactState = inject(ImpactBusiness);
   protected readonly reading = inject(ReadingOrderBusiness);
+  protected readonly notes = inject(ReviewNotesBusiness);
   protected readonly reloader = inject(ReloadBusiness);
   private readonly rangePicker = inject(RangePickerBusiness);
   protected readonly repoComparisons = inject(RepoComparisonsBusiness);
@@ -354,6 +368,35 @@ export class MapPageComponent implements OnInit {
     return new Set(ids.filter((id) => this.reading.isSeen(id)));
   });
 
+  /** The diff line under the pointer: `c` writes a note on it. */
+  protected readonly hoveredLine = signal<{ node: string; line: number } | null>(null);
+
+  /** Open notes by node, rolled up into the boxes that hold them. */
+  protected readonly noteBadges = computed(() => {
+    const parents = new Map(
+      (this.repo.snapshot()?.graph.nodes ?? []).map((n) => [n.id, n.parent ?? null]),
+    );
+    // A node missing from a truncated graph still rolls up along its id (`parent::kind:name`).
+    const parentOf = (id: string): string | null =>
+      parents.has(id) ? (parents.get(id) ?? null) : idParent(id);
+    return noteBadges(this.notes.notes(), parentOf);
+  });
+
+  /**
+   * The notes of the left bar; the ones whose node is gone from the graph stay listed, marked
+   * as vanished only when the graph is complete (a subgraph cannot tell).
+   */
+  protected readonly shownNotes = computed(() => {
+    const nodes = this.repo.snapshot()?.graph.nodes ?? [];
+    const shown = this.notes.shown();
+    if (!isCompleteGraph(nodes)) return shown.map((n) => ({ ...n, vanished: false }));
+    return withVanished(shown, new Set(nodes.map((n) => n.id)));
+  });
+
+  protected onNoteSave(note: { kind: NoteKind; text: string }): void {
+    void this.notes.add(note.kind, note.text);
+  }
+
   /** Files that make the same change; only in review mode, where the diff is read. */
   protected readonly repeated = computed(() =>
     this.review.reviewMode() ? (this.overview.summary()?.repeated ?? []) : [],
@@ -488,8 +531,15 @@ export class MapPageComponent implements OnInit {
         untracked(() => {
           void this.overview.load(range);
           void this.reading.load(range, this.review.diff()?.diff.base);
+          void this.notes.load(range);
         });
       }
+    });
+    // The note form belongs to the selection it was opened on.
+    effect(() => {
+      this.map.selectedNodeId();
+      this.map.selectedEdge();
+      untracked(() => this.notes.closeForm());
     });
   }
 
@@ -608,6 +658,13 @@ export class MapPageComponent implements OnInit {
       case 'reading':
         this.onReading(action.move);
         break;
+      case 'note': {
+        const line = this.hoveredLine();
+        const current = this.map.selectedNodeId();
+        if (line) this.notes.openForm(line.node, null, line.line);
+        else if (current) this.notes.openForm(current);
+        break;
+      }
       case 'escape':
         this.map.escape();
         break;

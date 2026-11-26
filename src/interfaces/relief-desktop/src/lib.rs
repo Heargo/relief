@@ -14,9 +14,9 @@ use relief_app::{
 };
 use relief_model::{
     ApiError, CoChangeResponse, CommitReadingResponse, DiffResponse, EdgeUsagesResponse,
-    ImpactDirection, ImpactResponse, LogResponse, MetaResponse, MetricsResponse, NodeId,
-    ReadingOrderResponse, RepoComparison, ReviewState, ReviewSummary, SearchResponse, Settings,
-    SnapshotResponse,
+    ImpactDirection, ImpactResponse, LogResponse, MetaResponse, MetricsResponse, NewReviewNote,
+    NodeId, ReadingOrderResponse, RepoComparison, ReviewNote, ReviewState, ReviewSummary,
+    SearchResponse, Settings, SnapshotResponse,
 };
 use tauri::{AppHandle, Builder, Manager, Runtime, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -113,6 +113,10 @@ fn handlers<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         edge_usages,
         review_state,
         set_review_state,
+        review_notes,
+        add_review_note,
+        update_review_note,
+        delete_review_note,
         settings,
         set_settings,
         reading_order,
@@ -388,6 +392,49 @@ async fn set_review_state(
 ) -> Result<(), ApiError> {
     run(session, move |s| {
         s.set_review_state(&required_range(range)?, &state)
+            .map_err(api_error)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn review_notes(session: Shared<'_>, range: String) -> Result<Vec<ReviewNote>, ApiError> {
+    run(session, move |s| {
+        s.review_notes(&required_range(range)?).map_err(api_error)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn add_review_note(
+    session: Shared<'_>,
+    range: String,
+    note: NewReviewNote,
+) -> Result<ReviewNote, ApiError> {
+    run(session, move |s| {
+        s.add_review_note(&required_range(range)?, note)
+            .map_err(api_error)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn update_review_note(
+    session: Shared<'_>,
+    range: String,
+    note: ReviewNote,
+) -> Result<(), ApiError> {
+    run(session, move |s| {
+        s.update_review_note(&required_range(range)?, &note)
+            .map_err(api_error)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn delete_review_note(session: Shared<'_>, range: String, id: u32) -> Result<(), ApiError> {
+    run(session, move |s| {
+        s.delete_review_note(&required_range(range)?, id)
             .map_err(api_error)
     })
     .await

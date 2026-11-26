@@ -4,9 +4,9 @@ use schemars::{JsonSchema, schema_for};
 
 use crate::{
     ApiError, CoChangeResponse, CommitReadingResponse, DiffResponse, EdgeUsagesResponse, GraphDiff,
-    GraphSnapshot, ImpactResponse, LogResponse, MetaResponse, MetricsResponse,
-    ReadingOrderResponse, RepoComparison, ReviewState, ReviewSummary, SearchResponse, Settings,
-    SnapshotResponse,
+    GraphSnapshot, ImpactResponse, LogResponse, MetaResponse, MetricsResponse, NewReviewNote,
+    ReadingOrderResponse, RepoComparison, ReviewNote, ReviewState, ReviewSummary, SearchResponse,
+    Settings, SnapshotResponse,
 };
 
 fn render<T: JsonSchema>() -> String {
@@ -103,4 +103,14 @@ pub fn search_response_schema() -> String {
 /// JSON Schema of [`EdgeUsagesResponse`] (the `edge_usages` command).
 pub fn edge_usages_response_schema() -> String {
     render::<EdgeUsagesResponse>()
+}
+
+/// JSON Schema of [`ReviewNote`] (the `review_notes` commands).
+pub fn review_note_schema() -> String {
+    render::<ReviewNote>()
+}
+
+/// JSON Schema of [`NewReviewNote`] (the `add_review_note` command).
+pub fn new_review_note_schema() -> String {
+    render::<NewReviewNote>()
 }

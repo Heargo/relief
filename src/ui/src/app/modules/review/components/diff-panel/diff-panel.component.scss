@@ -107,3 +107,18 @@
     background: color-mix(in srgb, var(--relief-removed, #c0392b) 18%, transparent);
   }
 }
+
+.add-note {
+  display: none;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--relief-muted);
+  cursor: pointer;
+}
+
+.line:hover .add-note,
+.add-note:focus-visible {
+  display: inline;
+}

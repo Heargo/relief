@@ -14,6 +14,8 @@ import type {
   CoChangeResponse,
   MetricsResponse,
   ReadingOrderResponse,
+  NewReviewNote,
+  ReviewNote,
   ReviewState,
   Settings,
   ReviewSummary,
@@ -127,6 +129,23 @@ export class ReliefApiService {
   /** The first-parent history of a revision, newest first, narrowed by a query on SHA and subject. */
   log(rev: string, limit: number, query: string | null = null): Promise<LogResponse> {
     return this.command<LogResponse>('log', { rev, limit, query });
+  }
+
+  /** The review notes of a range, in creation order. */
+  reviewNotes(range: string): Promise<ReviewNote[]> {
+    return this.command<ReviewNote[]>('review_notes', { range });
+  }
+
+  addReviewNote(range: string, note: NewReviewNote): Promise<ReviewNote> {
+    return this.command<ReviewNote>('add_review_note', { range, note });
+  }
+
+  updateReviewNote(range: string, note: ReviewNote): Promise<void> {
+    return this.command<void>('update_review_note', { range, note });
+  }
+
+  deleteReviewNote(range: string, id: number): Promise<void> {
+    return this.command<void>('delete_review_note', { range, id });
   }
 
   /** What was marked seen in a range (empty when never saved). */

@@ -1,0 +1,82 @@
+<section class="sec notes" data-testid="notes-section">
+  <h3>
+    {{ 'review.notes.title' | translate }}
+    <span class="count" data-testid="notes-count">{{ total() }}</span>
+  </h3>
+  <div class="seg" role="group" [attr.aria-label]="'review.notes.kind' | translate">
+    @for (value of kinds; track value) {
+      <button
+        type="button"
+        [attr.data-testid]="'notes-filter-kind-' + value"
+        [class.on]="filter().kind === value"
+        [attr.aria-pressed]="filter().kind === value"
+        (click)="filterChange.emit({ kind: value, status: filter().status })"
+      >
+        {{ (value === 'all' ? 'review.notes.all' : 'review.notes.kinds.' + value) | translate }}
+      </button>
+    }
+  </div>
+  <div class="seg" role="group" [attr.aria-label]="'review.notes.status' | translate">
+    @for (value of statuses; track value) {
+      <button
+        type="button"
+        [attr.data-testid]="'notes-filter-status-' + value"
+        [class.on]="filter().status === value"
+        [attr.aria-pressed]="filter().status === value"
+        (click)="filterChange.emit({ kind: filter().kind, status: value })"
+      >
+        {{ (value === 'all' ? 'review.notes.all' : 'review.notes.statuses.' + value) | translate }}
+      </button>
+    }
+  </div>
+  <ul>
+    @for (note of notes(); track note.id) {
+      <li
+        data-testid="note-row"
+        [attr.data-node-id]="note.node"
+        [attr.data-kind]="note.kind"
+        [attr.data-status]="note.status"
+        [attr.data-vanished]="note.vanished"
+        [class.resolved]="note.status === 'resolved'"
+        (click)="nodeSelect.emit(note.node)"
+      >
+        <span class="kind" [attr.data-kind]="note.kind">{{
+          'review.notes.kinds.' + note.kind | translate
+        }}</span>
+        <code>{{ label(note.node) }}</code>
+        @if (note.line !== null && note.line !== undefined) {
+          <code data-testid="note-line">:{{ note.line }}</code>
+        }
+        @if (note.to) {
+          → <code>{{ label(note.to) }}</code>
+        }
+        @if (note.vanished) {
+          <span class="tag warn" data-testid="note-vanished">{{
+            'review.notes.vanished' | translate
+          }}</span>
+        }
+        <span class="text">{{ note.text }}</span>
+        <span class="actions">
+          <button
+            type="button"
+            class="iconbtn"
+            data-testid="note-toggle"
+            (click)="$event.stopPropagation(); toggle.emit(note)"
+          >
+            {{
+              (note.status === 'open' ? 'review.notes.settle' : 'review.notes.reopen') | translate
+            }}
+          </button>
+          <button
+            type="button"
+            class="iconbtn"
+            data-testid="note-delete"
+            (click)="$event.stopPropagation(); remove.emit(note)"
+          >
+            {{ 'review.notes.delete' | translate }}
+          </button>
+        </span>
+      </li>
+    }
+  </ul>
+</section>

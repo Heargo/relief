@@ -41,6 +41,14 @@ export class DiffPanelComponent {
   readonly headGraph = input<GraphSnapshot | null>(null);
   readonly wide = input(false);
   readonly toggleWide = output<void>();
+  /** The reviewer wants a note on a line (new-file number) of a symbol of the diff. */
+  readonly noteLine = output<{ node: string; line: number }>();
+  /** The line under the pointer, null when it leaves. */
+  readonly lineHover = output<{ node: string; line: number } | null>();
+
+  protected hover(node: string, line: number | null | undefined): void {
+    this.lineHover.emit(line === null || line === undefined ? null : { node, line });
+  }
 
   protected readonly shownAnyway = signal(false);
   protected readonly hiddenLines = computed(() =>

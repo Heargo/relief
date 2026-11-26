@@ -44,6 +44,8 @@ export interface SceneNode extends ClientRect {
   testedBy: { count: number; added: number } | null;
   /** R18: "×N identical" on the representative of a group of repeated changes, null without. */
   repeated: { count: number } | null;
+  /** R09: badge of the open review notes on the node or below it (kind = most serious), null without. */
+  notes: { open: number; kind: 'note' | 'question' | 'to_fix' } | null;
 }
 
 export interface SceneEdge {

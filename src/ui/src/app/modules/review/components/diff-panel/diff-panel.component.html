@@ -80,7 +80,7 @@
         }
         <pre
           class="lines"
-        ><code>@for (line of block.lines; track $index) {<span class="line" data-testid="diff-line" [attr.data-kind]="line.kind" [attr.data-old-line]="line.oldLine" [attr.data-new-line]="line.newLine"><span class="g">{{ line.oldLine }}</span><span class="g">{{ line.newLine }}</span><span class="mark">{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '-' : ' ' }}</span><span class="t" data-testid="diff-line-text">{{ line.text }}</span></span>}</code></pre>
+        ><code>@for (line of block.lines; track $index) {<span class="line" data-testid="diff-line" (mouseenter)="hover(block.nodeId, line.newLine)" (mouseleave)="hover(block.nodeId, null)" [attr.data-kind]="line.kind" [attr.data-old-line]="line.oldLine" [attr.data-new-line]="line.newLine"><span class="g">{{ line.oldLine }}</span><span class="g">{{ line.newLine }}</span><span class="mark">{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '-' : ' ' }}</span><span class="t" data-testid="diff-line-text">{{ line.text }}</span>@if (line.newLine !== null && line.newLine !== undefined) {<button type="button" class="add-note" data-testid="diff-line-add-note" [attr.aria-label]="'review.notes.add' | translate" (click)="noteLine.emit({ node: block.nodeId, line: line.newLine })">✎</button>}</span>}</code></pre>
       </article>
     }
   }

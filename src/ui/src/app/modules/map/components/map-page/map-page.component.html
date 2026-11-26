@@ -351,6 +351,20 @@
                 (nodeSelect)="map.selectResult($event)"
               />
             }
+            @if (notes.error(); as error) {
+              <p class="state error" data-testid="notes-error">{{ error }}</p>
+            }
+            @if (notes.notes().length > 0) {
+              <app-notes-section
+                [notes]="shownNotes()"
+                [total]="notes.notes().length"
+                [filter]="notes.filter()"
+                (filterChange)="notes.setFilter($event)"
+                (nodeSelect)="map.selectResult($event)"
+                (toggle)="notes.toggleResolved($event)"
+                (remove)="notes.remove($event)"
+              />
+            }
             @if (ruleState.rules().length > 0) {
               <app-rules-section
                 [rules]="ruleState.rules()"
@@ -438,6 +452,7 @@
                 [risk]="riskLevels()"
                 [loading]="repo.loading()"
                 [repeated]="repeated()"
+                [notes]="noteBadges()"
               />
             }
           }
@@ -495,6 +510,19 @@
               [added]="edgeAdded()"
               (nodeSelect)="map.selectResult($event)"
             />
+            <div class="add-note">
+              <button
+                type="button"
+                class="iconbtn"
+                data-testid="add-note"
+                (click)="notes.openForm(edge.from, edge.to)"
+              >
+                {{ 'review.notes.add' | translate }}
+              </button>
+            </div>
+            @if (notes.form()) {
+              <app-note-form (save)="onNoteSave($event)" (cancel)="notes.closeForm()" />
+            }
             <h3>{{ edgeTitle(edge) }}</h3>
             <ul>
               @for (link of edge.links; track $index) {
@@ -542,6 +570,19 @@
                 (selectNode)="map.selectResult($event)"
               />
             }
+            <div class="add-note">
+              <button
+                type="button"
+                class="iconbtn"
+                data-testid="add-note"
+                (click)="notes.openForm(nodeId)"
+              >
+                {{ 'review.notes.add' | translate }}
+              </button>
+            </div>
+            @if (notes.form()) {
+              <app-note-form (save)="onNoteSave($event)" (cancel)="notes.closeForm()" />
+            }
             <app-node-edges
               [edges]="map.selectedNodeEdges()"
               [label]="labelOf"
@@ -572,6 +613,8 @@
                   [headGraph]="view.head"
                   [wide]="panels.rightWide()"
                   (toggleWide)="toggleRightWide()"
+                  (noteLine)="notes.openForm($event.node, null, $event.line)"
+                  (lineHover)="hoveredLine.set($event)"
                 />
               }
             }

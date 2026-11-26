@@ -203,3 +203,15 @@ Tick a row's box, or use **Mark seen** and **Seen, next →** in the panel. With
 The progress ("1/14 seen") shows at the top of the section. On the map, seen nodes are dimmed and boxes show "x/y seen".
 
 The progress is saved per repository and per range in `.relief/state/review/` at the root of the repository (one file per range): it survives closing relief. For a bare or read-only repository, it goes to `~/.cache/relief/`. If no folder is available, relief says so and keeps the progress in memory until it closes.
+
+## Review notes
+
+Keep what you think while reading. In the inspector, **Add a note** (or the `c` key) opens a small form on the selected node (symbol, file, module) or on the selected edge. In the diff panel, the ✎ button that shows when hovering a line (or `c` on the hovered line) puts the note on the hunk's node, with the line number as a marker.
+
+A note has a kind: **note**, **question** or **to fix**, and a state: open or settled.
+
+On the map, a badge on the node counts its open notes, in the color of the most serious kind (to fix, then question, then note). It rolls up into collapsed boxes, like "x/y seen".
+
+The **Notes** section of the left sidebar lists the notes, filterable by kind and state; a click selects and frames the node. A note whose node has gone (after a working-tree reload, for example) stays listed, marked "node gone".
+
+Notes are saved with the "seen" progress, per repository and per range, in `.relief/state/review/`.

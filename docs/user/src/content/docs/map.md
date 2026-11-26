@@ -58,6 +58,7 @@ La touche `?` (ou Paramètres › Raccourcis) ouvre la liste des raccourcis ; É
 | `f`               | Calque Focus PR                                                          |
 | `n` / `p`         | Entrée suivante / précédente de l'ordre de lecture                       |
 | `v`               | Marquer l'entrée sélectionnée comme vue                                  |
+| `c`               | Ajouter une note de relecture (nœud sélectionné ou ligne survolée)       |
 | `h` / `b`         | Choisir la source / la destination de la comparaison                     |
 | `?`               | Afficher l'aide des raccourcis                                           |
 | `Alt` + `←` / `→` | Étape précédente / suivante de l'historique                              |

@@ -203,3 +203,15 @@ Cochez la case d'une ligne, ou utilisez **Marquer vu** et **Vu, suivant →** da
 La progression (« 1/14 vus ») s'affiche en haut de la section. Sur la carte, les nœuds vus sont atténués et les boîtes affichent « x/y vus ».
 
 La progression est enregistrée par dépôt et par plage dans `.relief/state/review/` à la racine du dépôt (un fichier par plage) : elle survit à la fermeture de relief. Pour un dépôt bare ou en lecture seule, elle va dans `~/.cache/relief/`. Si aucun dossier n'est disponible, relief le dit et garde la progression en mémoire jusqu'à la fermeture.
+
+## Notes de relecture
+
+Gardez ce que vous pensez en lisant. Dans l'inspecteur, **Ajouter une note** (ou la touche `c`) ouvre un petit formulaire sur le nœud sélectionné (symbole, fichier, module) ou sur l'arête sélectionnée. Dans le panneau de diff, le bouton ✎ au survol d'une ligne (ou `c` sur la ligne survolée) pose la note sur le nœud du bloc, avec le numéro de ligne comme repère.
+
+Une note a un type : **note**, **question** ou **à corriger**, et un état : ouverte ou réglée.
+
+Sur la carte, un badge sur le nœud compte ses notes ouvertes, de la couleur du type le plus grave (à corriger, puis question, puis note). Il remonte dans les boîtes fermées, comme « x/y vus ».
+
+La section **Notes** de la barre de gauche liste les notes, filtrables par type et par état ; un clic sélectionne et cadre le nœud. Une note dont le nœud a disparu (après un rechargement du working tree, par exemple) reste listée, marquée « nœud disparu ».
+
+Les notes sont enregistrées avec la progression « vu », par dépôt et par plage, dans `.relief/state/review/`.

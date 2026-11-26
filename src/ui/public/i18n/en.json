@@ -137,7 +137,8 @@
       "focus": "Focus the PR layer",
       "next": "Next entry of the reading order",
       "previous": "Previous entry of the reading order",
-      "seen": "Mark the selected entry seen"
+      "seen": "Mark the selected entry seen",
+      "note": "Add a note on the selected node"
     },
     "kinds": {
       "repo": "repository",
@@ -381,6 +382,31 @@
       "commit": "Commit",
       "showAll": "See all the commits",
       "otherFiles": "{{count}} without structural change"
+    },
+    "notes": {
+      "badge": "✎ {{count}}",
+      "title": "Notes",
+      "add": "Add a note",
+      "kind": "Type",
+      "status": "State",
+      "all": "All",
+      "placeholder": "What do you think of this?",
+      "save": "Save",
+      "cancel": "Cancel",
+      "line": "line {{line}}",
+      "vanished": "node gone",
+      "settle": "Settle",
+      "reopen": "Reopen",
+      "delete": "Delete",
+      "kinds": {
+        "note": "Note",
+        "question": "Question",
+        "to_fix": "To fix"
+      },
+      "statuses": {
+        "open": "Open",
+        "resolved": "Settled"
+      }
     }
   },
   "rules": {

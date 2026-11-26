@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-update-review-note"
+description = "Enables the update_review_note command without any pre-configured scope."
+commands.allow = ["update_review_note"]
+
+[[permission]]
+identifier = "deny-update-review-note"
+description = "Denies the update_review_note command without any pre-configured scope."
+commands.deny = ["update_review_note"]

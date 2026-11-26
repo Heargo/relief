@@ -1,0 +1,33 @@
+<form class="note-form" data-testid="note-form" (submit)="$event.preventDefault(); submit()">
+  <div class="seg" role="group" [attr.aria-label]="'review.notes.kind' | translate">
+    @for (value of kinds; track value) {
+      <button
+        type="button"
+        [attr.data-testid]="'note-kind-' + value"
+        [class.on]="kind() === value"
+        [attr.aria-pressed]="kind() === value"
+        (click)="kind.set(value)"
+      >
+        {{ 'review.notes.kinds.' + value | translate }}
+      </button>
+    }
+  </div>
+  <input
+    pInputText
+    type="text"
+    data-testid="note-text"
+    autocomplete="off"
+    [placeholder]="'review.notes.placeholder' | translate"
+    [value]="text()"
+    (input)="text.set($any($event.target).value)"
+    (keydown.escape)="cancel.emit()"
+  />
+  <div class="actions">
+    <button type="submit" class="iconbtn" data-testid="note-save" [disabled]="text().trim() === ''">
+      {{ 'review.notes.save' | translate }}
+    </button>
+    <button type="button" class="iconbtn" data-testid="note-cancel" (click)="cancel.emit()">
+      {{ 'review.notes.cancel' | translate }}
+    </button>
+  </div>
+</form>

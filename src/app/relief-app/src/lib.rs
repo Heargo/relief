@@ -21,9 +21,10 @@ use relief_index::{IndexedSnapshot, Indexer};
 use relief_model::{
     CoChangePair, CoChangeResponse, CommitReadingEntry, CommitReadingResponse, DiffResponse,
     EdgeKind, FileChange, FileRename, GraphDiff, GraphSnapshot, ImpactDirection, ImpactResponse,
-    ImpactedNode, MetaResponse, Metrics, MetricsResponse, NodeId, NodeKind, NodeStatus,
-    ReadingItem, ReadingOrderResponse, ReadingReason, ReviewState, ReviewSummary, SearchHit,
-    SearchResponse, SnapshotResponse, WorkspaceMeta, WorkspaceRepoMeta,
+    ImpactedNode, MetaResponse, Metrics, MetricsResponse, NewReviewNote, NodeId, NodeKind,
+    NodeStatus, NoteStatus, ReadingItem, ReadingOrderResponse, ReadingReason, ReviewNote,
+    ReviewState, ReviewSummary, SearchHit, SearchResponse, SnapshotResponse, WorkspaceMeta,
+    WorkspaceRepoMeta,
 };
 use relief_rules::{Config, ConfigError, Rule, parse_config};
 
@@ -137,6 +138,8 @@ struct StoredReviewState {
     range: String,
     #[serde(flatten)]
     state: ReviewState,
+    #[serde(default)]
+    notes: Vec<ReviewNote>,
 }
 
 /// The sides of a range typed as `A...B`, `A..B` or `REV`.
@@ -616,15 +619,76 @@ impl Session {
 
     /// What the reviewer marked as seen in a range; empty when never saved.
     pub fn review_state(&self, range: &RangeSpec) -> Result<ReviewState, AppError> {
+        Ok(self.read_stored_review(range)?.state)
+    }
+
+    /// Saves the review state of a range (temporary file, then `rename`); the notes are kept.
+    pub fn set_review_state(&self, range: &RangeSpec, state: &ReviewState) -> Result<(), AppError> {
+        let mut stored = self.read_stored_review(range)?;
+        stored.state = state.clone();
+        self.write_stored_review(range, &stored)
+    }
+
+    /// The review notes of a range, in creation order.
+    pub fn review_notes(&self, range: &RangeSpec) -> Result<Vec<ReviewNote>, AppError> {
+        Ok(self.read_stored_review(range)?.notes)
+    }
+
+    /// Adds an open note to a range.
+    pub fn add_review_note(
+        &self,
+        range: &RangeSpec,
+        note: NewReviewNote,
+    ) -> Result<ReviewNote, AppError> {
+        let mut stored = self.read_stored_review(range)?;
+        let id = stored.notes.iter().map(|n| n.id).max().map_or(1, |m| m + 1);
+        let note = ReviewNote {
+            id,
+            node: note.node,
+            to: note.to,
+            line: note.line,
+            kind: note.kind,
+            status: NoteStatus::Open,
+            text: note.text,
+        };
+        stored.notes.push(note.clone());
+        self.write_stored_review(range, &stored)?;
+        Ok(note)
+    }
+
+    /// Replaces the note with the same id.
+    pub fn update_review_note(&self, range: &RangeSpec, note: &ReviewNote) -> Result<(), AppError> {
+        let mut stored = self.read_stored_review(range)?;
+        let slot = stored
+            .notes
+            .iter_mut()
+            .find(|n| n.id == note.id)
+            .ok_or(AppError::NoteNotFound(note.id))?;
+        *slot = note.clone();
+        self.write_stored_review(range, &stored)
+    }
+
+    /// Removes the note with this id.
+    pub fn delete_review_note(&self, range: &RangeSpec, id: u32) -> Result<(), AppError> {
+        let mut stored = self.read_stored_review(range)?;
+        let before = stored.notes.len();
+        stored.notes.retain(|n| n.id != id);
+        if stored.notes.len() == before {
+            return Err(AppError::NoteNotFound(id));
+        }
+        self.write_stored_review(range, &stored)
+    }
+
+    fn read_stored_review(&self, range: &RangeSpec) -> Result<StoredReviewState, AppError> {
         let file = self.review_state_file(range)?;
         match fs::read_to_string(&file) {
-            Ok(text) => {
-                let stored: StoredReviewState = serde_json::from_str(&text).map_err(|e| {
-                    AppError::DataDir(format!("cannot read {}: {e}", file.display()))
-                })?;
-                Ok(stored.state)
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(ReviewState::default()),
+            Ok(text) => serde_json::from_str(&text)
+                .map_err(|e| AppError::DataDir(format!("cannot read {}: {e}", file.display()))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(StoredReviewState {
+                range: range.text().to_owned(),
+                state: ReviewState::default(),
+                notes: Vec::new(),
+            }),
             Err(e) => Err(AppError::DataDir(format!(
                 "cannot read {}: {e}",
                 file.display()
@@ -632,19 +696,18 @@ impl Session {
         }
     }
 
-    /// Saves the review state of a range (temporary file, then `rename`).
-    pub fn set_review_state(&self, range: &RangeSpec, state: &ReviewState) -> Result<(), AppError> {
+    fn write_stored_review(
+        &self,
+        range: &RangeSpec,
+        stored: &StoredReviewState,
+    ) -> Result<(), AppError> {
         let file = self.review_state_file(range)?;
         let io =
             |e: std::io::Error| AppError::DataDir(format!("cannot write {}: {e}", file.display()));
         if let Some(dir) = file.parent() {
             fs::create_dir_all(dir).map_err(io)?;
         }
-        let stored = StoredReviewState {
-            range: range.text().to_owned(),
-            state: state.clone(),
-        };
-        let text = serde_json::to_string_pretty(&stored)
+        let text = serde_json::to_string_pretty(stored)
             .map_err(|e| AppError::DataDir(format!("cannot write {}: {e}", file.display())))?;
         let tmp = file.with_extension(format!("json.{}.tmp", std::process::id()));
         fs::write(&tmp, text).map_err(io)?;

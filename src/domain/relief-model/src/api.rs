@@ -297,6 +297,46 @@ pub struct ReviewState {
     pub seen: Vec<NodeId>,
 }
 
+/// The kind of a review note, from the least to the most serious.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NoteKind {
+    Note,
+    Question,
+    ToFix,
+}
+
+/// Whether a review note still needs attention.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NoteStatus {
+    Open,
+    Resolved,
+}
+
+/// A review note to create: anchored on `node`, or on the edge `node -> to`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct NewReviewNote {
+    pub node: NodeId,
+    pub to: Option<NodeId>,
+    /// Line of the new file in the diff, an optional landmark.
+    pub line: Option<u32>,
+    pub kind: NoteKind,
+    pub text: String,
+}
+
+/// A review note saved with the seen state of a range.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ReviewNote {
+    pub id: u32,
+    pub node: NodeId,
+    pub to: Option<NodeId>,
+    pub line: Option<u32>,
+    pub kind: NoteKind,
+    pub status: NoteStatus,
+    pub text: String,
+}
+
 /// Why a file or symbol is on the reading list.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "camelCase")]

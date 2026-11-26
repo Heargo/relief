@@ -137,7 +137,8 @@
       "focus": "Calque Focus PR",
       "next": "Entrée suivante de l'ordre de lecture",
       "previous": "Entrée précédente de l'ordre de lecture",
-      "seen": "Marquer l'entrée sélectionnée comme vue"
+      "seen": "Marquer l'entrée sélectionnée comme vue",
+      "note": "Ajouter une note sur le nœud sélectionné"
     },
     "kinds": {
       "repo": "dépôt",
@@ -381,6 +382,31 @@
       "commit": "Commit",
       "showAll": "Voir tous les commits",
       "otherFiles": "{{count}} sans changement structurel"
+    },
+    "notes": {
+      "badge": "✎ {{count}}",
+      "title": "Notes",
+      "add": "Ajouter une note",
+      "kind": "Type",
+      "status": "État",
+      "all": "Toutes",
+      "placeholder": "Que pensez-vous de ceci ?",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "line": "ligne {{line}}",
+      "vanished": "nœud disparu",
+      "settle": "Régler",
+      "reopen": "Rouvrir",
+      "delete": "Supprimer",
+      "kinds": {
+        "note": "Note",
+        "question": "Question",
+        "to_fix": "À corriger"
+      },
+      "statuses": {
+        "open": "Ouverte",
+        "resolved": "Réglée"
+      }
     }
   },
   "rules": {

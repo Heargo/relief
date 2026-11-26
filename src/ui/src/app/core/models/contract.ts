@@ -149,6 +149,14 @@ export type RepeatedChangeItem =
       type: 'symbol_removed';
     };
 /**
+ * The kind of a review note, from the least to the most serious.
+ */
+export type NoteKind = 'note' | 'question' | 'to_fix';
+/**
+ * Whether a review note still needs attention.
+ */
+export type NoteStatus = 'open' | 'resolved';
+/**
  * Why a file or symbol is on the reading list.
  */
 export type ReadingReason =
@@ -188,6 +196,8 @@ export interface Contract {
   MetricsResponse: MetricsResponse;
   CoChangeResponse: CoChangeResponse;
   ReviewState: ReviewState;
+  ReviewNote: ReviewNote;
+  NewReviewNote: NewReviewNote;
   Settings: Settings;
   RepoComparison: RepoComparison;
   ReadingOrderResponse: ReadingOrderResponse;
@@ -651,6 +661,31 @@ export interface CoChangePair {
  */
 export interface ReviewState {
   seen: NodeId[];
+}
+/**
+ * A review note saved with the seen state of a range.
+ */
+export interface ReviewNote {
+  id: number;
+  kind: NoteKind;
+  line?: number | null;
+  node: NodeId;
+  status: NoteStatus;
+  text: string;
+  to?: NodeId | null;
+}
+/**
+ * A review note to create: anchored on `node`, or on the edge `node -> to`.
+ */
+export interface NewReviewNote {
+  kind: NoteKind;
+  /**
+   * Line of the new file in the diff, an optional landmark.
+   */
+  line?: number | null;
+  node: NodeId;
+  text: string;
+  to?: NodeId | null;
 }
 /**
  * The comparison kept by default: `source` is merged into `destination`.

@@ -26,6 +26,7 @@ import type {
 } from '../../../../core/models/contract';
 import { MapBusiness } from '../../business/map.business';
 import type { Crumb } from '../../helpers/breadcrumb.logic';
+import type { NoteBadge } from '../../../review/helpers/review-notes.logic';
 import { repeatedNodes } from '../../../review/helpers/repeated-changes.logic';
 import type { ImpactMarks } from '../../../review/helpers/impact.logic';
 import type { ReadingNodeState } from '../../../review/business/reading-order.business';
@@ -79,6 +80,9 @@ export class MapCanvasComponent {
 
   /** Groups of files that make the same change: the representative counts, the others are faded. */
   readonly repeated = input<RepeatedChange[] | undefined>(undefined);
+
+  /** Open review notes by node (rolled up into the boxes), painted as a badge. */
+  readonly notes = input<ReadonlyMap<string, NoteBadge> | undefined>(undefined);
 
   protected readonly map = inject(MapBusiness);
   private readonly language = inject(LanguageBusiness);
@@ -156,6 +160,7 @@ export class MapCanvasComponent {
       this.impact();
       this.reading();
       this.repeated();
+      this.notes();
       this.map.selectedNodeId();
       this.focus();
       this.stepEdges();
@@ -408,6 +413,7 @@ export class MapCanvasComponent {
         ((id) => (id === null ? null : (this.map.visibleOf(id) ?? id)))(this.map.selectedNodeId()),
       ),
       tests: { isTest: (id) => this.map.isTest(id), badges: this.map.testBadges() },
+      notes: this.notes(),
       measureLabel,
     });
   }

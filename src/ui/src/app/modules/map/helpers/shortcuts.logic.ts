@@ -5,6 +5,7 @@ export type ShortcutAction =
   | { type: 'escape' }
   | { type: 'impact' }
   | { type: 'focus' }
+  | { type: 'note' }
   | { type: 'range'; side: 'base' | 'head' }
   | { type: 'reading'; move: 'next' | 'previous' | 'seen' };
 
@@ -25,6 +26,7 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: ['/'], descriptionKey: 'map.shortcutsList.search', action: () => ({ type: 'search' }) },
   { keys: ['i'], descriptionKey: 'map.shortcutsList.impact', action: () => ({ type: 'impact' }) },
   { keys: ['f'], descriptionKey: 'map.shortcutsList.focus', action: () => ({ type: 'focus' }) },
+  { keys: ['c'], descriptionKey: 'map.shortcutsList.note', action: () => ({ type: 'note' }) },
   {
     keys: ['n'],
     descriptionKey: 'map.shortcutsList.next',

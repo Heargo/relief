@@ -58,6 +58,7 @@ The `?` key (or Settings › Shortcuts) opens the shortcut list; Escape closes i
 | `f`               | PR focus layer                                                     |
 | `n` / `p`         | Next / previous entry of the reading order                         |
 | `v`               | Mark the selected entry as seen                                    |
+| `c`               | Add a review note (selected node or hovered line)                  |
 | `h` / `b`         | Pick the source / the destination of the comparison                |
 | `?`               | Show the shortcut help                                             |
 | `Alt` + `←` / `→` | Previous / next step of the history                                |

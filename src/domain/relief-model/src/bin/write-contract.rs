@@ -6,8 +6,8 @@ use std::process::ExitCode;
 use relief_model::contract::{
     api_error_schema, co_change_response_schema, commit_reading_response_schema,
     diff_response_schema, diff_schema, edge_usages_response_schema, impact_response_schema,
-    log_response_schema, meta_response_schema, metrics_response_schema,
-    reading_order_response_schema, repo_comparison_schema, review_state_schema,
+    log_response_schema, meta_response_schema, metrics_response_schema, new_review_note_schema,
+    reading_order_response_schema, repo_comparison_schema, review_note_schema, review_state_schema,
     review_summary_schema, search_response_schema, settings_schema, snapshot_response_schema,
     snapshot_schema,
 };
@@ -32,6 +32,8 @@ fn main() -> ExitCode {
             co_change_response_schema(),
         ),
         ("review-state.schema.json", review_state_schema()),
+        ("review-note.schema.json", review_note_schema()),
+        ("new-review-note.schema.json", new_review_note_schema()),
         ("settings.schema.json", settings_schema()),
         ("repo-comparison.schema.json", repo_comparison_schema()),
         (
