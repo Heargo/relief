@@ -9,6 +9,7 @@ import {
   goBack,
   goForward,
   pushStep,
+  queueStep,
 } from './history.logic';
 
 function pushed(...steps: string[]) {
@@ -79,5 +80,28 @@ describe('history', () => {
     expect(currentStep(history)).toBeNull();
     expect(canGoBack(history)).toBe(false);
     expect(canGoForward(history)).toBe(false);
+  });
+
+  describe('queueStep', () => {
+    it('inserts the step right after the cursor, which does not move', () => {
+      const history = goBack(pushed('A', 'B', 'C'));
+      const queued = queueStep(history, 'X');
+      expect(queued.steps).toEqual(['A', 'B', 'X', 'C']);
+      expect(queued.index).toBe(1);
+      expect(currentStep(queued)).toBe('B');
+      expect(currentStep(goForward(queued))).toBe('X');
+    });
+
+    it('queues at the end when the cursor is on the last step', () => {
+      const queued = queueStep(pushed('A', 'B'), 'X');
+      expect(queued.steps).toEqual(['A', 'B', 'X']);
+      expect(queued.index).toBe(1);
+    });
+
+    it('on an empty history keeps no current step', () => {
+      const queued = queueStep(emptyHistory<string>(), 'X');
+      expect(queued.steps).toEqual(['X']);
+      expect(currentStep(queued)).toBeNull();
+    });
   });
 });

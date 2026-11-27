@@ -204,6 +204,7 @@ export interface Contract {
   CommitReadingResponse: CommitReadingResponse;
   LogResponse: LogResponse;
   SearchResponse: SearchResponse;
+  CodeReference: CodeReference;
   EdgeUsagesResponse: EdgeUsagesResponse;
   RulesResponse: RulesResponse;
 }
@@ -798,6 +799,27 @@ export interface SearchResponse {
 export interface SearchHit {
   id: NodeId;
   kind: NodeKind;
+}
+/**
+ * One identifier of a file that the graph knows: a link to another node.
+ */
+export interface CodeReference {
+  /**
+   * 0-based char offset of the identifier in that line.
+   */
+  column: number;
+  /**
+   * Length of the identifier, in chars.
+   */
+  length: number;
+  /**
+   * 1-based line in the file.
+   */
+  line: number;
+  /**
+   * The node the identifier refers to.
+   */
+  target: string;
 }
 /**
  * Response of the `edge_usages` command.

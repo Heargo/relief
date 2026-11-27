@@ -25,6 +25,7 @@ const roots = {
   CommitReadingResponse: 'commit-reading-response.schema.json',
   LogResponse: 'log-response.schema.json',
   SearchResponse: 'search-response.schema.json',
+  CodeReference: 'code-reference.schema.json',
   EdgeUsagesResponse: 'edge-usages-response.schema.json',
   RulesResponse: 'rules-response.schema.json',
 };

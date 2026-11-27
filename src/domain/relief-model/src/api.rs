@@ -449,6 +449,20 @@ pub struct Usage {
     pub enclosing: Option<String>,
 }
 
+/// One identifier of a file that the graph knows: a link to another node.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CodeReference {
+    /// 1-based line in the file.
+    pub line: u32,
+    /// 0-based char offset of the identifier in that line.
+    pub column: u32,
+    /// Length of the identifier, in chars.
+    pub length: u32,
+    /// The node the identifier refers to.
+    pub target: NodeId,
+}
+
 /// The usages found in one source file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct FileUsages {

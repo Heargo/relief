@@ -12,6 +12,7 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonDirective } from '@openng/optimus-ui/button';
 
+import { TrustHtmlPipe } from '../../../../core/pipes/trust-html.pipe';
 import type { DiffResponse, GraphSnapshot, NodeChange } from '../../../../core/models/contract';
 import {
   type DiffBlock,
@@ -32,6 +33,7 @@ import {
   sideBySideRows,
   type SideBySideRow,
 } from '../../helpers/diff-context.logic';
+import { clickedReference, linkDiffLines } from '../../helpers/code-references.logic';
 import { lineDiff } from '../../helpers/line-diff.logic';
 
 interface Member {
@@ -56,7 +58,7 @@ interface DisplayedBlock {
 /** Structural diff of the selected node: unified lines per symbol, and the verdict on its signature. */
 @Component({
   selector: 'app-diff-panel',
-  imports: [TranslatePipe, ButtonDirective],
+  imports: [TranslatePipe, ButtonDirective, TrustHtmlPipe],
   providers: [DiffPanelBusiness],
   templateUrl: './diff-panel.component.html',
   styleUrl: './diff-panel.component.scss',
@@ -76,6 +78,14 @@ export class DiffPanelComponent {
   readonly noteLine = output<{ node: string; line: number }>();
   /** The line under the pointer, null when it leaves. */
   readonly lineHover = output<{ node: string; line: number } | null>();
+
+  /** The reviewer clicked a linked identifier: `keepReading` is a `Ctrl` + click. */
+  readonly codeReference = output<{ target: string; keepReading: boolean }>();
+
+  protected clickCode(event: MouseEvent): void {
+    const clicked = clickedReference(event);
+    if (clicked) this.codeReference.emit(clicked);
+  }
 
   protected hover(node: string, line: number | null | undefined): void {
     this.lineHover.emit(line === null || line === undefined ? null : { node, line });
@@ -151,9 +161,10 @@ export class DiffPanelComponent {
       base: colors?.base ? { html: colors.base, start: oldStart } : null,
       head,
     });
+    const refs = this.panel.references()[fileId];
     return {
       nodeId: block.nodeId,
-      lines,
+      lines: refs ? linkDiffLines(lines, refs.base, refs.head) : lines,
       own: new Set(plain.map((l) => l.newLine).filter((n): n is number => n !== null)),
       signature,
       reason: signature ? reasonTranslation(signature.reason) : null,

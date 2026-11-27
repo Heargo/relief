@@ -11,6 +11,7 @@ fn main() {
         "impact",
         "code",
         "edge_usages",
+        "code_references",
         "review_state",
         "set_review_state",
         "review_notes",

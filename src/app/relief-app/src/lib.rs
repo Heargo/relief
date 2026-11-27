@@ -37,12 +37,14 @@ mod workspace;
 pub use data_dir::{DataDir, DataDirEnv};
 pub use error::AppError;
 pub use range::{
-    CoChangeRequest, CodeRequest, CommitReadingRequest, DiffRequest, EdgeUsagesRequest,
-    ImpactRequest, MetricsRequest, RangeSpec, ReadingOrderRequest, ReviewSummaryRequest,
-    SearchRequest, Side, SnapshotRequest,
+    CoChangeRequest, CodeReferencesRequest, CodeRequest, CommitReadingRequest, DiffRequest,
+    EdgeUsagesRequest, ImpactRequest, MetricsRequest, RangeSpec, ReadingOrderRequest,
+    ReviewSummaryRequest, SearchRequest, Side, SnapshotRequest,
 };
 pub use relief_diff::Granularity;
-pub use relief_model::{EdgeUsagesResponse, FileUsages, LogEntry, LogResponse, Settings};
+pub use relief_model::{
+    CodeReference, EdgeUsagesResponse, FileUsages, LogEntry, LogResponse, Settings,
+};
 pub use workspace::{Workspace, WorkspaceRepo};
 
 /// What the import edges of one source file ask `edge_usages` to look for.
@@ -1124,6 +1126,121 @@ impl Session {
         })
     }
 
+    /// Where the identifiers of a node (a file, or a symbol: only its span) refer to other
+    /// nodes of the graph, at one side of a range, sorted by line then column. They come from
+    /// the import edges of the file and the usages of what they import.
+    pub fn code_references(
+        &self,
+        request: &CodeReferencesRequest,
+    ) -> Result<Vec<CodeReference>, AppError> {
+        if self.workspace.is_some() {
+            return self.workspace_code_references(request);
+        }
+        let source = self.git()?;
+        let sides = self.sides(&source, request.range.as_ref())?;
+        self.code_references_in(&source, &sides, &request.node, request.side)
+    }
+
+    fn code_references_in(
+        &self,
+        source: &GitSource,
+        sides: &ResolvedRange,
+        node: &NodeId,
+        side: Side,
+    ) -> Result<Vec<CodeReference>, AppError> {
+        let commit = if side == Side::Head {
+            &sides.new
+        } else {
+            &sides.old
+        };
+        let graph = self.indexed_snapshot(source, commit)?.graph;
+        let found = graph
+            .nodes()
+            .iter()
+            .find(|n| &n.id == node)
+            .ok_or_else(|| AppError::UnknownNode(format!("unknown node '{node}'")))?;
+        let path = found
+            .id
+            .file_path()
+            .ok_or_else(|| AppError::UnknownNode("this node has no code".to_owned()))?
+            .to_owned();
+        let file = file_id(&found.id);
+        let lines = match (found.id.symbol_key(), found.span) {
+            (Some(_), Some(span)) => span.start_line..=span.end_line,
+            _ => 0..=u32::MAX,
+        };
+        // What the file imports: a symbol by its name, a module by the local names of the file.
+        let mut by_binding: HashMap<String, NodeId> = HashMap::new();
+        let mut modules: Vec<(String, NodeId)> = Vec::new();
+        for edge in graph
+            .edges()
+            .iter()
+            .filter(|e| e.kind == EdgeKind::Imports && e.from == file)
+        {
+            match (edge.to.symbol_key(), edge.to.file_path()) {
+                (Some(binding), _) => {
+                    by_binding.entry(binding).or_insert_with(|| edge.to.clone());
+                }
+                (None, Some(target)) => modules.push((target.to_owned(), edge.to.clone())),
+                (None, None) => {}
+            }
+        }
+        self.with_resolve_env(source, commit, |tree, env| {
+            let Some(entry) = tree.iter().find(|e| e.path == path) else {
+                return Err(AppError::UnknownNode(format!("no file '{path}'")));
+            };
+            let bytes = source.read_blob(&entry.blob)?;
+            let adapters = self.indexer.adapters();
+            let mut found_usages: Vec<(relief_model::Usage, NodeId)> = Vec::new();
+            if !by_binding.is_empty() {
+                let bindings: Vec<String> = by_binding.keys().cloned().collect();
+                if let Some(usages) = adapters
+                    .iter()
+                    .find_map(|a| a.usages(&path, &bytes, &bindings))
+                {
+                    for usage in usages {
+                        if let Some(target) = by_binding.get(&usage.binding) {
+                            found_usages.push((usage, target.clone()));
+                        }
+                    }
+                }
+            }
+            for (target_path, target) in &modules {
+                if let Some(usages) = adapters
+                    .iter()
+                    .find_map(|a| a.module_usages(&path, &bytes, target_path, env))
+                {
+                    found_usages.extend(usages.into_iter().map(|u| (u, target.clone())));
+                }
+            }
+            let mut references: Vec<CodeReference> = found_usages
+                .into_iter()
+                .filter(|(u, _)| lines.contains(&u.line))
+                .map(|(u, target)| {
+                    // `Usage` has the column only: the identifier runs from there to the first
+                    // character that cannot be part of a name (a local alias may differ from the
+                    // imported name, so the length is read in the line, not from `binding`).
+                    let length = u
+                        .snippet
+                        .chars()
+                        .skip(u.column as usize)
+                        .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '$')
+                        .count() as u32;
+                    CodeReference {
+                        line: u.line,
+                        column: u.column,
+                        length,
+                        target,
+                    }
+                })
+                .filter(|r| r.length > 0)
+                .collect();
+            references.sort_by_key(|a| (a.line, a.column));
+            references.dedup();
+            Ok(references)
+        })
+    }
+
     /// Where the source files of an edge use the symbols they import from its target, read in
     /// the blobs of one side of a range. At most [`EDGE_USAGES_CAP`] usages are listed.
     pub fn edge_usages(&self, request: &EdgeUsagesRequest) -> Result<EdgeUsagesResponse, AppError> {
@@ -1142,13 +1259,14 @@ impl Session {
         self.usages_in(&source, commit, wanted)
     }
 
-    /// The usages of what `wanted` asks for, read in the blobs of `commit`.
-    fn usages_in(
+    /// Runs `f` with the tree of `commit` and what resolves import specifiers in it, as the
+    /// index does: the setup `edge_usages` and `code_references` share.
+    fn with_resolve_env<T>(
         &self,
         source: &GitSource,
         commit: &CommitId,
-        wanted: std::collections::BTreeMap<String, Wanted>,
-    ) -> Result<EdgeUsagesResponse, AppError> {
+        f: impl FnOnce(&[TreeEntry], &relief_adapter_api::ResolveEnv<'_>) -> Result<T, AppError>,
+    ) -> Result<T, AppError> {
         let tree = source.list_tree(commit)?;
         let paths: Vec<&str> = tree.iter().map(|e| e.path.as_str()).collect();
         let blobs: HashMap<&str, _> = tree.iter().map(|e| (e.path.as_str(), &e.blob)).collect();
@@ -1159,59 +1277,72 @@ impl Session {
             read: &read,
             package_dirs: &package_dirs,
         };
-        let mut supported = wanted.is_empty();
-        let mut total = 0;
-        let mut files = Vec::new();
-        let mut left = EDGE_USAGES_CAP;
-        for (
-            path,
-            Wanted {
-                file,
-                bindings,
-                targets,
-            },
-        ) in wanted
-        {
-            let Some(blob) = blobs.get(path.as_str()) else {
-                continue;
-            };
-            let bytes = source.read_blob(blob)?;
-            let adapters = self.indexer.adapters();
-            let mut usages = Vec::new();
-            let mut handled = false;
-            if !bindings.is_empty()
-                && let Some(found) = adapters
-                    .iter()
-                    .find_map(|a| a.usages(&path, &bytes, &bindings))
+        f(&tree, &env)
+    }
+
+    /// The usages of what `wanted` asks for, read in the blobs of `commit`.
+    fn usages_in(
+        &self,
+        source: &GitSource,
+        commit: &CommitId,
+        wanted: std::collections::BTreeMap<String, Wanted>,
+    ) -> Result<EdgeUsagesResponse, AppError> {
+        self.with_resolve_env(source, commit, |tree, env| {
+            let blobs: HashMap<&str, _> = tree.iter().map(|e| (e.path.as_str(), &e.blob)).collect();
+            let mut supported = wanted.is_empty();
+            let mut total = 0;
+            let mut files = Vec::new();
+            let mut left = EDGE_USAGES_CAP;
+            for (
+                path,
+                Wanted {
+                    file,
+                    bindings,
+                    targets,
+                },
+            ) in wanted
             {
-                handled = true;
-                usages.extend(found);
-            }
-            for target in &targets {
-                if let Some(found) = adapters
-                    .iter()
-                    .find_map(|a| a.module_usages(&path, &bytes, target, &env))
+                let Some(blob) = blobs.get(path.as_str()) else {
+                    continue;
+                };
+                let bytes = source.read_blob(blob)?;
+                let adapters = self.indexer.adapters();
+                let mut usages = Vec::new();
+                let mut handled = false;
+                if !bindings.is_empty()
+                    && let Some(found) = adapters
+                        .iter()
+                        .find_map(|a| a.usages(&path, &bytes, &bindings))
                 {
                     handled = true;
                     usages.extend(found);
                 }
+                for target in &targets {
+                    if let Some(found) = adapters
+                        .iter()
+                        .find_map(|a| a.module_usages(&path, &bytes, target, env))
+                    {
+                        handled = true;
+                        usages.extend(found);
+                    }
+                }
+                if !handled {
+                    continue;
+                }
+                supported = true;
+                usages.sort_by_key(|u| (u.line, u.column));
+                total += usages.len();
+                usages.truncate(left);
+                left -= usages.len();
+                if !usages.is_empty() {
+                    files.push(FileUsages { file, usages });
+                }
             }
-            if !handled {
-                continue;
-            }
-            supported = true;
-            usages.sort_by_key(|u| (u.line, u.column));
-            total += usages.len();
-            usages.truncate(left);
-            left -= usages.len();
-            if !usages.is_empty() {
-                files.push(FileUsages { file, usages });
-            }
-        }
-        Ok(EdgeUsagesResponse {
-            supported,
-            total,
-            files,
+            Ok(EdgeUsagesResponse {
+                supported,
+                total,
+                files,
+            })
         })
     }
 

@@ -1,6 +1,6 @@
 import { inject, Injectable, PendingTasks, signal } from '@angular/core';
 
-import type { DiffResponse, NodeChange } from '../../../core/models/contract';
+import type { CodeReference, DiffResponse, NodeChange } from '../../../core/models/contract';
 import { ReliefApiService } from '../../../core/services/relief-api.service';
 import { highlight } from '../../map/helpers/highlight';
 import { isHighlightable } from '../../map/helpers/node-panel.logic';
@@ -14,6 +14,11 @@ export type DiffView = 'unified' | 'split';
 export interface ExtraContext {
   above: number;
   below: number;
+}
+/** The references of a file on each side, by line of that side. */
+export interface FileReferences {
+  base: CodeReference[];
+  head: CodeReference[];
 }
 export interface BlockColors {
   base: string[] | null;
@@ -64,6 +69,7 @@ export class DiffPanelBusiness {
   private readonly _fileText = signal<Record<string, string>>({});
   private readonly _fileHtml = signal<Record<string, string[]>>({});
   private readonly _colors = signal<Record<string, BlockColors>>({});
+  private readonly _references = signal<Record<string, FileReferences>>({});
   private readonly _view = signal<DiffView>(readView());
   private token = 0;
   private range: string | null = null;
@@ -76,6 +82,8 @@ export class DiffPanelBusiness {
   readonly fileText = this._fileText.asReadonly();
   readonly fileHtml = this._fileHtml.asReadonly();
   readonly colors = this._colors.asReadonly();
+  /** Identifiers that refer to other nodes, by file id. */
+  readonly references = this._references.asReadonly();
   readonly view = this._view.asReadonly();
 
   toggleView(): void {
@@ -129,6 +137,25 @@ export class DiffPanelBusiness {
     if (html && token === this.token) this._fileHtml.update((all) => ({ ...all, [id]: html }));
   }
 
+  /** Links come from the core (positions of the references of each file), never from a re-analysis. */
+  private async loadReferences(blocks: DiffBlock[], token: number): Promise<void> {
+    const ids = [...new Set(blocks.map((b) => fileIdOf(b.nodeId)))];
+    await Promise.all(
+      ids.map(async (id) => {
+        // A file that does not exist on a side (added or removed) has no references there; any
+        // other failure only leaves the code without links, the diff itself is already shown.
+        // `Promise.resolve().then` turns a synchronous throw of the API into the same fallback.
+        const side = (which: 'base' | 'head') =>
+          Promise.resolve()
+            .then(() => this.api.codeReferences(id, which, this.range))
+            .catch((): CodeReference[] => []);
+        const [base, head] = await Promise.all([side('base'), side('head')]);
+        if (token !== this.token) return;
+        this._references.update((all) => ({ ...all, [id]: { base, head } }));
+      }),
+    );
+  }
+
   private async colorBlocks(blocks: DiffBlock[], token: number): Promise<void> {
     for (const block of blocks) {
       if (!isHighlightableId(block.nodeId)) continue;
@@ -160,11 +187,12 @@ export class DiffPanelBusiness {
     this._fileText.set({});
     this._fileHtml.set({});
     this._colors.set({});
+    this._references.set({});
     try {
       const blocks = await this.read(nodeId, diff, range);
       if (token !== this.token) return;
       this._blocks.set(blocks);
-      await this.colorBlocks(blocks, token);
+      await Promise.all([this.colorBlocks(blocks, token), this.loadReferences(blocks, token)]);
     } catch (error) {
       if (token !== this.token) return;
       this._blocks.set([]);

@@ -365,3 +365,16 @@ body.resizing {
 .hljs-params {
   color: var(--relief-syn-type);
 }
+
+// Identifiers of the code that refer to another node (R14): they keep the highlight color and
+// only show that they are links.
+.code-ref {
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+
+  &:hover {
+    text-decoration-style: solid;
+  }
+}

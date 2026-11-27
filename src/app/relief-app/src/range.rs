@@ -88,6 +88,15 @@ pub struct CodeRequest {
     pub range: Option<RangeSpec>,
 }
 
+/// `Session::code_references`: where the identifiers of a node (a file, or a symbol) refer to
+/// other nodes of the graph, at one side of a range.
+#[derive(Debug, Clone)]
+pub struct CodeReferencesRequest {
+    pub range: Option<RangeSpec>,
+    pub side: Side,
+    pub node: NodeId,
+}
+
 /// `Session::edge_usages`: where the source of an edge uses what it imports from the target.
 /// `from` and `to` are files, or containers (module, package) for an aggregated edge.
 #[derive(Debug, Clone)]

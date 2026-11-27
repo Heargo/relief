@@ -105,7 +105,7 @@
         <pre
           class="code"
           data-testid="node-code"
-        ><code>@for (line of panel.lines(); track line.number) {<span class="ln" data-testid="code-line" [attr.data-line]="line.number" [attr.data-focused]="line.number === focusLine() ? 'true' : null"><span class="g">{{ line.number }}</span>@if (line.html !== null) {<span class="t" [innerHTML]="line.html"></span>} @else {<span class="t">{{ line.text }}</span>}</span>}</code></pre>
+        ><code>@for (line of panel.lines(); track line.number) {<span class="ln" data-testid="code-line" [attr.data-line]="line.number" [attr.data-focused]="line.number === focusLine() ? 'true' : null"><span class="g">{{ line.number }}</span>@if (line.html !== null) {<span class="t" [innerHTML]="line.html | trustHtml" (click)="clickCode($event)"></span>} @else {<span class="t">{{ line.text }}</span>}</span>}</code></pre>
       </section>
     }
   }

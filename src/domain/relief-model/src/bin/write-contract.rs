@@ -4,12 +4,12 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use relief_model::contract::{
-    api_error_schema, co_change_response_schema, commit_reading_response_schema,
-    diff_response_schema, diff_schema, edge_usages_response_schema, impact_response_schema,
-    log_response_schema, meta_response_schema, metrics_response_schema, new_review_note_schema,
-    reading_order_response_schema, repo_comparison_schema, review_note_schema, review_state_schema,
-    review_summary_schema, search_response_schema, settings_schema, snapshot_response_schema,
-    snapshot_schema,
+    api_error_schema, co_change_response_schema, code_reference_schema,
+    commit_reading_response_schema, diff_response_schema, diff_schema, edge_usages_response_schema,
+    impact_response_schema, log_response_schema, meta_response_schema, metrics_response_schema,
+    new_review_note_schema, reading_order_response_schema, repo_comparison_schema,
+    review_note_schema, review_state_schema, review_summary_schema, search_response_schema,
+    settings_schema, snapshot_response_schema, snapshot_schema,
 };
 
 fn main() -> ExitCode {
@@ -46,6 +46,7 @@ fn main() -> ExitCode {
             commit_reading_response_schema(),
         ),
         ("log-response.schema.json", log_response_schema()),
+        ("code-reference.schema.json", code_reference_schema()),
         (
             "edge-usages-response.schema.json",
             edge_usages_response_schema(),

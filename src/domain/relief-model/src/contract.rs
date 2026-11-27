@@ -3,10 +3,10 @@
 use schemars::{JsonSchema, schema_for};
 
 use crate::{
-    ApiError, CoChangeResponse, CommitReadingResponse, DiffResponse, EdgeUsagesResponse, GraphDiff,
-    GraphSnapshot, ImpactResponse, LogResponse, MetaResponse, MetricsResponse, NewReviewNote,
-    ReadingOrderResponse, RepoComparison, ReviewNote, ReviewState, ReviewSummary, SearchResponse,
-    Settings, SnapshotResponse,
+    ApiError, CoChangeResponse, CodeReference, CommitReadingResponse, DiffResponse,
+    EdgeUsagesResponse, GraphDiff, GraphSnapshot, ImpactResponse, LogResponse, MetaResponse,
+    MetricsResponse, NewReviewNote, ReadingOrderResponse, RepoComparison, ReviewNote, ReviewState,
+    ReviewSummary, SearchResponse, Settings, SnapshotResponse,
 };
 
 fn render<T: JsonSchema>() -> String {
@@ -103,6 +103,11 @@ pub fn search_response_schema() -> String {
 /// JSON Schema of [`EdgeUsagesResponse`] (the `edge_usages` command).
 pub fn edge_usages_response_schema() -> String {
     render::<EdgeUsagesResponse>()
+}
+
+/// JSON Schema of [`CodeReference`] (the `code_references` command returns a list of them).
+pub fn code_reference_schema() -> String {
+    render::<CodeReference>()
 }
 
 /// JSON Schema of [`ReviewNote`] (the `review_notes` commands).

@@ -8,15 +8,15 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
 use relief_app::{
-    AppError, CoChangeRequest, CodeRequest, CommitReadingRequest, DiffRequest, EdgeUsagesRequest,
-    ImpactRequest, MetricsRequest, RangeSpec, ReadingOrderRequest, ReviewSummaryRequest,
-    RulesResponse, SearchRequest, Session, Side, SnapshotRequest, Workspace,
+    AppError, CoChangeRequest, CodeReferencesRequest, CodeRequest, CommitReadingRequest,
+    DiffRequest, EdgeUsagesRequest, ImpactRequest, MetricsRequest, RangeSpec, ReadingOrderRequest,
+    ReviewSummaryRequest, RulesResponse, SearchRequest, Session, Side, SnapshotRequest, Workspace,
 };
 use relief_model::{
-    ApiError, CoChangeResponse, CommitReadingResponse, DiffResponse, EdgeUsagesResponse,
-    ImpactDirection, ImpactResponse, LogResponse, MetaResponse, MetricsResponse, NewReviewNote,
-    NodeId, ReadingOrderResponse, RepoComparison, ReviewNote, ReviewState, ReviewSummary,
-    SearchResponse, Settings, SnapshotResponse,
+    ApiError, CoChangeResponse, CodeReference, CommitReadingResponse, DiffResponse,
+    EdgeUsagesResponse, ImpactDirection, ImpactResponse, LogResponse, MetaResponse,
+    MetricsResponse, NewReviewNote, NodeId, ReadingOrderResponse, RepoComparison, ReviewNote,
+    ReviewState, ReviewSummary, SearchResponse, Settings, SnapshotResponse,
 };
 use tauri::{AppHandle, Builder, Manager, Runtime, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -111,6 +111,7 @@ fn handlers<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         impact,
         code,
         edge_usages,
+        code_references,
         review_state,
         set_review_state,
         review_notes,
@@ -329,6 +330,35 @@ async fn code(
         })?;
         let range = parse_range(range)?;
         s.code(&CodeRequest { node, side, range })
+            .map_err(api_error)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn code_references(
+    session: Shared<'_>,
+    node: String,
+    side: String,
+    range: Option<String>,
+) -> Result<Vec<CodeReference>, ApiError> {
+    run(session, move |s| {
+        let side = match side.as_str() {
+            "base" => Side::Base,
+            "head" => Side::Head,
+            other => {
+                return Err(ApiError {
+                    code: "bad_request".to_owned(),
+                    message: format!("side must be 'base' or 'head', got '{other}'"),
+                });
+            }
+        };
+        let node: NodeId = node.parse().map_err(|_| ApiError {
+            code: "unknown_node".to_owned(),
+            message: format!("unknown node '{node}'"),
+        })?;
+        let range = parse_range(range)?;
+        s.code_references(&CodeReferencesRequest { range, side, node })
             .map_err(api_error)
     })
     .await

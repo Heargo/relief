@@ -568,6 +568,7 @@
                 [metrics]="selectedMetrics()"
                 [focusLine]="usageFocus()?.file === nodeId ? (usageFocus()?.line ?? null) : null"
                 (selectNode)="map.selectResult($event)"
+                (codeReference)="onCodeReference($event)"
               />
             }
             @if (orientation(); as where) {
@@ -641,6 +642,7 @@
                   (toggleWide)="toggleRightWide()"
                   (noteLine)="notes.openForm($event.node, null, $event.line)"
                   (lineHover)="hoveredLine.set($event)"
+                  (codeReference)="onCodeReference($event)"
                 />
               }
             }

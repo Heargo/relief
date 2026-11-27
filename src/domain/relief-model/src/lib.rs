@@ -11,11 +11,11 @@ mod types;
 pub mod testing;
 
 pub use api::{
-    ApiError, CoChangePair, CoChangeResponse, CommitReadingEntry, CommitReadingResponse,
-    DiffResponse, EdgeUsagesResponse, FileRef, FileRename, FileUsages, FormatOnlyFile,
-    FormatOnlySummary, ImpactDirection, ImpactResponse, ImpactedNode, LogEntry, LogResponse,
-    MetaResponse, MetricsResponse, ModuleCoupling, MovedFile, NewReviewNote, NoteKind, NoteStatus,
-    OutOfDiffCaller, ReadingItem, ReadingOrderResponse, ReadingReason, RepeatedChange,
+    ApiError, CoChangePair, CoChangeResponse, CodeReference, CommitReadingEntry,
+    CommitReadingResponse, DiffResponse, EdgeUsagesResponse, FileRef, FileRename, FileUsages,
+    FormatOnlyFile, FormatOnlySummary, ImpactDirection, ImpactResponse, ImpactedNode, LogEntry,
+    LogResponse, MetaResponse, MetricsResponse, ModuleCoupling, MovedFile, NewReviewNote, NoteKind,
+    NoteStatus, OutOfDiffCaller, ReadingItem, ReadingOrderResponse, ReadingReason, RepeatedChange,
     RepeatedChangeItem, RepoComparison, ReviewNote, ReviewState, ReviewSummary, SearchHit,
     SearchResponse, Settings, SignatureSummary, SnapshotMeta, SnapshotResponse, Usage, Violation,
     ViolationEdge, WorkspaceMeta, WorkspaceRepoMeta,

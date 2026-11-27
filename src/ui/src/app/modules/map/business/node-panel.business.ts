@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 
-import type { GraphSnapshot } from '../../../core/models/contract';
+import type { CodeReference, GraphSnapshot } from '../../../core/models/contract';
 import { ReliefApiService } from '../../../core/services/relief-api.service';
 import {
   type CodeLine,
@@ -8,6 +8,11 @@ import {
   isHighlightable,
   nodePanelFacts,
 } from '../helpers/node-panel.logic';
+import {
+  escapeHtml,
+  linkReferences,
+  referencesOfLine,
+} from '../../review/helpers/code-references.logic';
 import { highlight } from '../helpers/highlight';
 
 export type CodeStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -62,9 +67,23 @@ export class NodePanelBusiness {
     this._lines.set(plain.map((line) => ({ ...line, html: null })));
     this._status.set('ready');
 
-    if (!isHighlightable(path)) return;
-    const html = await highlight(text);
-    if (request !== this.requestId || html === null || html.length !== plain.length) return;
-    this._lines.set(plain.map((line, i) => ({ ...line, html: html[i] })));
+    const [html, references] = await Promise.all([
+      isHighlightable(path) ? highlight(text) : null,
+      // Links are an extra: if the references cannot be read, the code stays shown without them.
+      // `Promise.resolve().then` turns a synchronous throw of the API into the same fallback.
+      Promise.resolve()
+        .then(() => this.api.codeReferences(nodeId, 'head'))
+        .catch((): CodeReference[] => []),
+    ]);
+    if (request !== this.requestId) return;
+    const colored = html !== null && html.length === plain.length ? html : null;
+    if (colored === null && references.length === 0) return;
+    this._lines.set(
+      plain.map((line, i) => {
+        const here = referencesOfLine(references, line.number);
+        const base = colored?.[i] ?? (here.length > 0 ? escapeHtml(line.text) : null);
+        return { ...line, html: base === null ? null : linkReferences(base, here) };
+      }),
+    );
   }
 }

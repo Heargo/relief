@@ -126,7 +126,12 @@
                     @if (cell; as line) {
                       <span class="g">{{ $index === 0 ? line.oldLine : line.newLine }}</span>
                       @if (line.html !== null) {
-                        <span class="t" data-testid="diff-line-text" [innerHTML]="line.html"></span>
+                        <span
+                          class="t"
+                          data-testid="diff-line-text"
+                          [innerHTML]="line.html | trustHtml"
+                          (click)="clickCode($event)"
+                        ></span>
                       } @else {
                         <span class="t" data-testid="diff-line-text">{{ line.text }}</span>
                       }
@@ -152,7 +157,7 @@
         } @else {
           <pre
             class="lines"
-          ><code>@for (line of block.lines; track $index) {<span class="line" data-testid="diff-line" (mouseenter)="hover(owner(block, line.newLine), line.newLine)" (mouseleave)="hover(block.nodeId, null)" [attr.data-kind]="line.kind" [attr.data-old-line]="line.oldLine" [attr.data-new-line]="line.newLine"><span class="g">{{ line.oldLine }}</span><span class="g">{{ line.newLine }}</span><span class="mark">{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '-' : ' ' }}</span>@if (line.html !== null) {<span class="t" data-testid="diff-line-text" [innerHTML]="line.html"></span>} @else {<span class="t" data-testid="diff-line-text">{{ line.text }}</span>}@if (line.newLine !== null && line.newLine !== undefined) {<button type="button" class="add-note" data-testid="diff-line-add-note" [attr.aria-label]="'review.notes.add' | translate" (click)="noteLine.emit({ node: owner(block, line.newLine), line: line.newLine })">✎</button>}</span>}</code></pre>
+          ><code>@for (line of block.lines; track $index) {<span class="line" data-testid="diff-line" (mouseenter)="hover(owner(block, line.newLine), line.newLine)" (mouseleave)="hover(block.nodeId, null)" [attr.data-kind]="line.kind" [attr.data-old-line]="line.oldLine" [attr.data-new-line]="line.newLine"><span class="g">{{ line.oldLine }}</span><span class="g">{{ line.newLine }}</span><span class="mark">{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '-' : ' ' }}</span>@if (line.html !== null) {<span class="t" data-testid="diff-line-text" [innerHTML]="line.html | trustHtml" (click)="clickCode($event)"></span>} @else {<span class="t" data-testid="diff-line-text">{{ line.text }}</span>}@if (line.newLine !== null && line.newLine !== undefined) {<button type="button" class="add-note" data-testid="diff-line-add-note" [attr.aria-label]="'review.notes.add' | translate" (click)="noteLine.emit({ node: owner(block, line.newLine), line: line.newLine })">✎</button>}</span>}</code></pre>
         }
         @if (block.head !== null) {
           <div class="more">

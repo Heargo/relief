@@ -104,6 +104,7 @@ import {
   goForward,
   type History,
   pushStep,
+  queueStep,
 } from '../helpers/history.logic';
 import { escapeStep } from '../helpers/shortcuts.logic';
 import {
@@ -980,6 +981,27 @@ export class MapBusiness {
     this.clearEdgeSelection();
     this.focusNode(id);
     this.record();
+  }
+
+  /** Adds a node to the history, framed, without leaving the current selection (`Ctrl` + click). */
+  queueVisit(id: string): void {
+    if (this.deferUntilLaidOut(() => this.queueVisit(id))) return;
+    const parent = this._parents().get(id);
+    const framedId = this._infos().get(id)?.kind === 'symbol' && parent ? parent : id;
+    const node = this._layout().nodes.get(framedId);
+    if (!node) return;
+    const camera = fitRect(node, this._viewport(), { pad: 30, maxScale: FIT_OPTIONS.maxScale });
+    this._history.update((history) =>
+      queueStep(history, {
+        nodeId: id,
+        edgeKey: null,
+        listedEdge: null,
+        fine: null,
+        camera,
+        level: levelOfKind(node.kind),
+        cap: null,
+      }),
+    );
   }
 
   /** Back to the previous step of the navigation: selection and camera. */

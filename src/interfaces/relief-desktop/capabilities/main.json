@@ -13,6 +13,7 @@
     "allow-impact",
     "allow-code",
     "allow-edge-usages",
+    "allow-code-references",
     "allow-review-state",
     "allow-set-review-state",
     "allow-review-notes",

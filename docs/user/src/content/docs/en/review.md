@@ -144,6 +144,7 @@ In "Review the PR" mode, selecting a changed symbol or file (click it on the map
 - **Highlighting**: the diff is colored like the code in the node panel, keeping the green or red background of added and removed lines.
 - **Context**: **Show N more lines above** and **below** each hunk unfold the code around the change; **Whole file** shows the entire file.
 - **Side by side** / **Unified**: in the header of the widened panel, this choice is remembered. Side by side, the base is on the left and the head on the right.
+- **Clickable identifiers**: in the diff and in the node panel's code, a call, a JSX render or an import whose target relief knows is a link. A click selects and frames the target on the map; `Ctrl` + click (`Cmd` on macOS) adds it to the history (arrows left of the breadcrumbs, `Alt` + `←` / `→`) without leaving what you are reading.
 
 ## Impact radius
 

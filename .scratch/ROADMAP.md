@@ -215,7 +215,7 @@ Brainstorm du 2026-11-20 (`quicknotes.md`) : en relecture on se perd dans les d�
 | ✓ | 57 | **U25** Historique de navigation : précédent / suivant | Revenir au nœud d'avant après avoir suivi des arêtes. | U05 |
 | ✓ | 58 | **R12** Profondeur du rayon d'impact sur la carte | Un symbole très utilisé rend toute la carte orange. | R04 |
 | ✓ | 59 | **R15** Diff lisible : coloration et contexte | Le diff n'est pas coloré, son contexte est fixe. | R02 |
-| ☐ | 60 | **R14** Naviguer depuis le code | Un appel dans le diff n'est que du texte. | R02, U20 |
+| ✓ | 60 | **R14** Naviguer depuis le code | Un appel dans le diff n'est que du texte. | R02, U20 |
 | ☐ | 61 | **R13** Chemin entre deux nœuds | « Pourquoi A dépend de B » sans suivre les arêtes une à une. | E06 |
 | ☐ | 62 | **U27** Masquer des éléments de la carte | Modules générés ou d'outillage qui encombrent. | U13 |
 | ☐ | 63 | **R10** Exporter la relecture en Markdown | Coller notes et signaux dans la PR. | R09 |

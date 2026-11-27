@@ -14,8 +14,8 @@ use relief_model::{
 };
 
 use crate::{
-    AppError, CodeRequest, DiffAnalysis, EdgeUsagesRequest, LogEntry, Session, Side, Wanted,
-    Workspace, WorkspaceRepo, import_wanted, is_virtual,
+    AppError, CodeReference, CodeReferencesRequest, CodeRequest, DiffAnalysis, EdgeUsagesRequest,
+    LogEntry, Session, Side, Wanted, Workspace, WorkspaceRepo, import_wanted, is_virtual,
 };
 
 /// One repository of the workspace, open.
@@ -487,6 +487,23 @@ impl Session {
             }
         }
         Ok(wanted)
+    }
+
+    pub(crate) fn workspace_code_references(
+        &self,
+        request: &CodeReferencesRequest,
+    ) -> Result<Vec<CodeReference>, AppError> {
+        let at = self.locate(&request.node)?;
+        let repo = at.member.repo.name.clone();
+        self.code_references_in(&at.member.source, &at.sides, &at.local, request.side)?
+            .into_iter()
+            .map(|r| {
+                Ok(CodeReference {
+                    target: prefixed(&r.target, &repo)?,
+                    ..r
+                })
+            })
+            .collect()
     }
 
     pub(crate) fn workspace_edge_usages(

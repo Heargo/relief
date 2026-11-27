@@ -144,6 +144,7 @@ En mode « Relire la PR », sélectionner un symbole ou un fichier changé (clic
 - **Coloration** : le diff est coloré comme le code du panneau du nœud, en gardant le fond vert ou rouge des lignes ajoutées et retirées.
 - **Contexte** : **Afficher N lignes de plus au-dessus** et **au-dessous** de chaque bloc déplient le code autour du changement ; **Tout le fichier** montre le fichier entier.
 - **Côte à côte** / **Unifié** : dans l'en-tête du panneau élargi, ce choix est mémorisé. En côte à côte, la base est à gauche et la tête à droite.
+- **Identifiants cliquables** : dans le diff et dans le code du panneau du nœud, un appel, un rendu JSX ou un import dont relief connaît la cible est un lien. Un clic sélectionne et cadre la cible sur la carte ; `Ctrl` + clic (`Cmd` sur macOS) l'ajoute à l'historique (flèches à gauche du fil d'Ariane, `Alt` + `←` / `→`) sans quitter ce que vous lisez.
 
 ## Rayon d'impact
 

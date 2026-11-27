@@ -6,6 +6,7 @@ import type {
   ApiError,
   CommitReadingResponse,
   DiffResponse,
+  CodeReference,
   EdgeUsagesResponse,
   ImpactResponse,
   LogResponse,
@@ -171,6 +172,15 @@ export class ReliefApiService {
   /** Source text of a file or symbol on one side of a range; without one, the range the app was opened with. */
   code(node: string, side: 'base' | 'head', range: string | null = null): Promise<string> {
     return this.command<string>('code', { node, side, range });
+  }
+
+  /** The identifiers of a file or symbol that refer to other nodes of the graph, on one side. */
+  codeReferences(
+    node: string,
+    side: 'base' | 'head',
+    range: string | null = null,
+  ): Promise<CodeReference[]> {
+    return this.command<CodeReference[]>('code_references', { node, side, range });
   }
 
   /** Where the source files of an edge use what they import from its target, on one side. */

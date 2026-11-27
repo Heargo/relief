@@ -859,6 +859,12 @@ export class MapPageComponent implements OnInit {
     this.moveInHistory(move);
   }
 
+  /** A linked identifier of the code: select and frame its node, or `Ctrl` + click: queue it. */
+  protected onCodeReference(click: { target: string; keepReading: boolean }): void {
+    if (click.keepReading) this.map.queueVisit(click.target);
+    else this.map.selectResult(click.target);
+  }
+
   private moveInHistory(move: 'back' | 'forward'): void {
     if (move === 'back') this.map.goBack();
     else this.map.goForward();
