@@ -278,7 +278,12 @@
       "showAnyway": "Show the text diff anyway",
       "formatOnlyHidden_one": "{{count}} text diff line hidden: only the formatting changes",
       "formatOnlyHidden": "{{count}} text diff lines hidden: only the formatting changes",
-      "collapse": "collapse"
+      "collapse": "collapse",
+      "split": "Side by side",
+      "unified": "Unified",
+      "moreAbove": "Show {{count}} more lines above",
+      "moreBelow": "Show {{count}} more lines below",
+      "all": "Whole file"
     },
     "reason": {
       "exportRemoved": "Export removed",

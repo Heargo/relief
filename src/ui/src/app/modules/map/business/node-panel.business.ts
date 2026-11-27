@@ -7,8 +7,8 @@ import {
   codeLines,
   isHighlightable,
   nodePanelFacts,
-  splitHighlightedLines,
 } from '../helpers/node-panel.logic';
+import { highlight } from '../helpers/highlight';
 
 export type CodeStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -66,21 +66,5 @@ export class NodePanelBusiness {
     const html = await highlight(text);
     if (request !== this.requestId || html === null || html.length !== plain.length) return;
     this._lines.set(plain.map((line, i) => ({ ...line, html: html[i] })));
-  }
-}
-
-/** Loads the highlighter on first use (lazy chunk); null when it fails: the code stays plain. */
-async function highlight(text: string): Promise<string[] | null> {
-  try {
-    const [core, typescript] = await Promise.all([
-      import('highlight.js/lib/core'),
-      import('highlight.js/lib/languages/typescript'),
-    ]);
-    const hljs = core.default;
-    if (!hljs.getLanguage('typescript')) hljs.registerLanguage('typescript', typescript.default);
-    const result = hljs.highlight(text, { language: 'typescript', ignoreIllegals: true });
-    return splitHighlightedLines(result.value);
-  } catch {
-    return null;
   }
 }

@@ -141,6 +141,9 @@ En mode « Relire la PR », sélectionner un symbole ou un fichier changé (clic
 - **Format seul** : pour un fichier en « format seul », le diff texte est masqué (« 58 lignes de diff texte masquées : seul le formatage change »). Le bouton **Afficher quand même le diff texte** l'affiche. Un fichier modifié sans symbole changé (langage non analysé) montre directement le diff texte du fichier entier.
 - **Signature** : quand la signature change, le panneau montre l'avant et l'après, le badge **cassante** ou **compatible**, la raison (par exemple « Type de retour élargi (null possible) ») et si le symbole fait partie de l'**API publique** ou est **interne**.
 - **élargir** / **réduire** : le bouton de l'en-tête élargit le panneau de droite pour lire les longues lignes.
+- **Coloration** : le diff est coloré comme le code du panneau du nœud, en gardant le fond vert ou rouge des lignes ajoutées et retirées.
+- **Contexte** : **Afficher N lignes de plus au-dessus** et **au-dessous** de chaque bloc déplient le code autour du changement ; **Tout le fichier** montre le fichier entier.
+- **Côte à côte** / **Unifié** : dans l'en-tête du panneau élargi, ce choix est mémorisé. En côte à côte, la base est à gauche et la tête à droite.
 
 ## Rayon d'impact
 

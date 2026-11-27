@@ -325,3 +325,43 @@ body.resizing {
     font-weight: 400;
   }
 }
+
+// highlight.js tokens (node panel and diff panel): spans injected through [innerHTML] carry no
+// emulated-encapsulation attribute, so the rules are global.
+.hljs-keyword,
+.hljs-literal,
+.hljs-built_in,
+.hljs-meta {
+  color: var(--relief-syn-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-template-variable,
+.hljs-subst {
+  color: var(--relief-syn-string);
+}
+
+.hljs-number,
+.hljs-symbol {
+  color: var(--relief-syn-number);
+}
+
+.hljs-comment,
+.hljs-doctag {
+  color: var(--relief-syn-comment);
+  font-style: italic;
+}
+
+.hljs-title,
+.hljs-function,
+.hljs-attr,
+.hljs-property {
+  color: var(--relief-syn-title);
+}
+
+.hljs-type,
+.hljs-class,
+.hljs-params {
+  color: var(--relief-syn-type);
+}

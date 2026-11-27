@@ -278,7 +278,12 @@
       "showAnyway": "Afficher quand même le diff texte",
       "formatOnlyHidden_one": "{{count}} ligne de diff texte masquée : seul le formatage change",
       "formatOnlyHidden": "{{count}} lignes de diff texte masquées : seul le formatage change",
-      "collapse": "réduire"
+      "collapse": "réduire",
+      "split": "Côte à côte",
+      "unified": "Unifié",
+      "moreAbove": "Afficher {{count}} lignes de plus au-dessus",
+      "moreBelow": "Afficher {{count}} lignes de plus au-dessous",
+      "all": "Tout le fichier"
     },
     "reason": {
       "exportRemoved": "Export supprimé",

@@ -12,15 +12,46 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonDirective } from '@openng/optimus-ui/button';
 
-import type { DiffResponse, GraphSnapshot } from '../../../../core/models/contract';
-import { DiffPanelBusiness } from '../../business/diff-panel.business';
+import type { DiffResponse, GraphSnapshot, NodeChange } from '../../../../core/models/contract';
+import {
+  type DiffBlock,
+  DiffPanelBusiness,
+  fileIdOf,
+  MORE_LINES,
+} from '../../business/diff-panel.business';
 import {
   baseNodeId,
   formatOnlyHiddenLines,
   reasonTranslation,
   startLine,
 } from '../../helpers/diff-panel.logic';
+import {
+  buildDiffLines,
+  type ColoredDiffLine,
+  mergeTouchingBlocks,
+  sideBySideRows,
+  type SideBySideRow,
+} from '../../helpers/diff-context.logic';
 import { lineDiff } from '../../helpers/line-diff.logic';
+
+interface Member {
+  nodeId: string;
+  lines: ColoredDiffLine[];
+  /** New-file numbers of the lines of the symbol's own diff. */
+  own: Set<number>;
+  signature: NonNullable<Extract<NodeChange, { status: 'modified' }>['signature']> | null;
+  reason: ReturnType<typeof reasonTranslation> | null;
+}
+
+/** What the panel shows for one symbol, or for several symbols of a file whose lines meet. */
+interface DisplayedBlock {
+  nodeId: string;
+  status: NodeChange['status'];
+  head: string | null;
+  lines: ColoredDiffLine[];
+  rows: SideBySideRow<ColoredDiffLine>[];
+  members: Member[];
+}
 
 /** Structural diff of the selected node: unified lines per symbol, and the verdict on its signature. */
 @Component({
@@ -57,21 +88,77 @@ export class DiffPanelComponent {
   protected readonly textHidden = computed(
     () => this.hiddenLines() !== null && !this.shownAnyway(),
   );
-  protected readonly blocks = computed(() =>
-    this.panel.blocks().map((block) => {
-      const signature =
-        block.change?.status === 'modified' ? (block.change.signature ?? null) : null;
-      return {
-        ...block,
-        lines: lineDiff(block.base, block.head, {
-          oldStart: startLine(this.baseGraph(), baseNodeId(block.nodeId, this.diff())),
-          newStart: startLine(this.headGraph(), block.nodeId),
-        }),
-        signature,
-        reason: signature ? reasonTranslation(signature.reason) : null,
-      };
-    }),
-  );
+  protected readonly moreLines = MORE_LINES;
+  protected readonly blocks = computed(() => {
+    const merged: DisplayedBlock[] = [];
+    for (const block of this.panel.blocks()) {
+      const entry = this.member(block);
+      const last = merged[merged.length - 1];
+      // Blocks are merged only once the context is unfolded: until then each symbol stays apart.
+      const unfolded = (id: string) =>
+        (this.panel.extra()[id]?.above ?? 0) + (this.panel.extra()[id]?.below ?? 0) > 0;
+      if (
+        last &&
+        fileIdOf(last.nodeId) === fileIdOf(block.nodeId) &&
+        (last.members.some((m) => unfolded(m.nodeId)) || unfolded(block.nodeId))
+      ) {
+        const joined = mergeTouchingBlocks([last.lines, entry.lines]);
+        if (joined.length === 1) {
+          last.lines = joined[0];
+          last.members.push(entry);
+          last.head = last.head ?? block.head;
+          continue;
+        }
+      }
+      merged.push({
+        nodeId: block.nodeId,
+        status: block.status,
+        head: block.head,
+        lines: entry.lines,
+        rows: [],
+        members: [entry],
+      });
+    }
+    const split = this.panel.view() === 'split';
+    for (const block of merged) block.rows = split ? sideBySideRows(block.lines) : [];
+    return merged;
+  });
+
+  /** The symbol a line belongs to: the one whose own diff holds it, else the first of the block. */
+  protected owner(block: DisplayedBlock, line: number | null | undefined): string {
+    if (line === null || line === undefined) return block.nodeId;
+    const found = block.members.find((m) => m.own.has(line));
+    return (found ?? block.members[0]).nodeId;
+  }
+
+  private member(block: DiffBlock): Member {
+    const signature = block.change?.status === 'modified' ? (block.change.signature ?? null) : null;
+    const oldStart = startLine(this.baseGraph(), baseNodeId(block.nodeId, this.diff()));
+    const newStart = startLine(this.headGraph(), block.nodeId);
+    const plain = lineDiff(block.base, block.head, { oldStart, newStart });
+    const fileId = fileIdOf(block.nodeId);
+    const colors = this.panel.colors()[block.nodeId];
+    const fileHtml = this.panel.fileHtml()[fileId];
+    const head = fileHtml
+      ? { html: fileHtml, start: 1 }
+      : colors?.head
+        ? { html: colors.head, start: newStart }
+        : null;
+    const lines = buildDiffLines({
+      plain,
+      headFileText: this.panel.fileText()[fileId],
+      extra: this.panel.extra()[block.nodeId],
+      base: colors?.base ? { html: colors.base, start: oldStart } : null,
+      head,
+    });
+    return {
+      nodeId: block.nodeId,
+      lines,
+      own: new Set(plain.map((l) => l.newLine).filter((n): n is number => n !== null)),
+      signature,
+      reason: signature ? reasonTranslation(signature.reason) : null,
+    };
+  }
 
   constructor() {
     effect(() => {

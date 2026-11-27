@@ -141,6 +141,9 @@ In "Review the PR" mode, selecting a changed symbol or file (click it on the map
 - **Format only**: for a "format only" file, the text diff is hidden ("58 text diff lines hidden: only the formatting changes"). The **Show the text diff anyway** button shows it. A changed file with no changed symbol (a language relief does not analyse) shows the text diff of the whole file straight away.
 - **Signature**: when the signature changes, the panel shows the before and after, the **breaking** or **compatible** badge, the reason (for example "Return type widened (null possible)") and whether the symbol is part of the **public API** or **internal**.
 - **expand** / **collapse**: the header button widens the right panel to read long lines.
+- **Highlighting**: the diff is colored like the code in the node panel, keeping the green or red background of added and removed lines.
+- **Context**: **Show N more lines above** and **below** each hunk unfold the code around the change; **Whole file** shows the entire file.
+- **Side by side** / **Unified**: in the header of the widened panel, this choice is remembered. Side by side, the base is on the left and the head on the right.
 
 ## Impact radius
 

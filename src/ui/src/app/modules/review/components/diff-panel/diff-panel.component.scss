@@ -122,3 +122,54 @@
 .add-note:focus-visible {
   display: inline;
 }
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.more {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0;
+  font-size: 11px;
+}
+
+.split {
+  overflow-x: auto;
+  font-size: 11.5px;
+  line-height: 1.5;
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cell {
+    display: flex;
+    min-width: 0;
+    white-space: pre;
+
+    &[data-kind='added'] {
+      background: color-mix(in srgb, var(--relief-added, #1a7f37) 18%, transparent);
+    }
+
+    &[data-kind='removed'] {
+      background: color-mix(in srgb, var(--relief-removed, #c0392b) 18%, transparent);
+    }
+  }
+
+  .g {
+    flex: none;
+    width: 3ch;
+    padding-right: 4px;
+    text-align: right;
+    color: var(--relief-muted, #888);
+    user-select: none;
+  }
+
+  .cell:hover .add-note {
+    display: inline;
+  }
+}
