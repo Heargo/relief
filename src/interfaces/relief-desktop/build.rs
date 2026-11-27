@@ -9,6 +9,7 @@ fn main() {
         "review_summary",
         "rules",
         "impact",
+        "path",
         "code",
         "edge_usages",
         "code_references",

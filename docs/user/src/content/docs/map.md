@@ -97,6 +97,12 @@ Les flèches entre les boîtes sont les dépendances du code : imports, appels, 
 - **Arêtes au niveau Symboles** : même quand un fichier montre ses symboles, les flèches entre deux fichiers restent une flèche par paire de fichiers, et son nombre dit combien de liens elle porte. Sélectionnez un fichier ou un symbole pour voir ses flèches descendre jusqu'aux symboles ; `Échap` les replie. L'inspecteur d'une flèche liste toujours tous les liens de symbole à symbole.
 - **Arêtes inchangées** : l'interrupteur du menu **Calques**, dans la barre du haut, masque ou affiche les flèches. En relecture, il ne garde que les dépendances touchées par le diff.
 
+### Pourquoi A dépend de B
+
+Sélectionnez un premier nœud, puis `Maj` + clic sur un second : relief cherche le plus court chemin de dépendances du premier vers le second, dans le sens des arêtes, au niveau des symboles. Un fichier ou un module vaut pour les symboles qu'il contient. Le chemin est surligné sur la carte, et la section **Chemin entre deux nœuds** de l'inspecteur le liste étape par étape ; un clic sur une étape la sélectionne. Si les deux nœuds ne sont pas reliés dans ce sens, la section dit « Aucun chemin de dépendances ». Les appels HTTP comptent selon la case **via HTTP** du rayon d'impact. **Effacer le chemin** retire le surlignage.
+
+Sur acme-shop, `CheckoutPage` mène à `SessionStore.refresh` par `useCheckoutTotals`, `postCheckout` (appel HTTP) et `chargeCustomer`.
+
 ## Carte de risque
 
 Le calque **Carte de risque**, dans le menu Calques, colore chaque nœud selon son risque (complexité × churn, doublé sans test, voir [Hotspots](../explore/#hotspots--où-regarder-en-premier)) : quatre teintes, de la plus claire à la plus soutenue. Une boîte prend la teinte de son élément le plus risqué. Il est coupé par défaut.

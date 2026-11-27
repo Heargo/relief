@@ -272,6 +272,13 @@ pub struct ImpactResponse {
     pub reached: Vec<ImpactedNode>,
 }
 
+/// Response of the `path` command: the shortest dependency path between two nodes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct PathResponse {
+    /// Every step from the start to the target, both included; `null` when not connected.
+    pub path: Option<Vec<NodeId>>,
+}
+
 /// Response of the `metrics` command: the metrics of the files and symbols of a ref, kept apart
 /// from the snapshot (the churn depends on a window of time).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

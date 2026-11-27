@@ -5,8 +5,8 @@ use schemars::{JsonSchema, schema_for};
 use crate::{
     ApiError, CoChangeResponse, CodeReference, CommitReadingResponse, DiffResponse,
     EdgeUsagesResponse, GraphDiff, GraphSnapshot, ImpactResponse, LogResponse, MetaResponse,
-    MetricsResponse, NewReviewNote, ReadingOrderResponse, RepoComparison, ReviewNote, ReviewState,
-    ReviewSummary, SearchResponse, Settings, SnapshotResponse,
+    MetricsResponse, NewReviewNote, PathResponse, ReadingOrderResponse, RepoComparison, ReviewNote,
+    ReviewState, ReviewSummary, SearchResponse, Settings, SnapshotResponse,
 };
 
 fn render<T: JsonSchema>() -> String {
@@ -48,6 +48,11 @@ pub fn api_error_schema() -> String {
 /// JSON Schema of [`ReviewSummary`] (`GET /api/review/summary`).
 pub fn review_summary_schema() -> String {
     render::<ReviewSummary>()
+}
+
+/// JSON Schema of [`PathResponse`] (the `path` command).
+pub fn path_response_schema() -> String {
+    render::<PathResponse>()
 }
 
 /// JSON Schema of [`ImpactResponse`] (the `impact` command).

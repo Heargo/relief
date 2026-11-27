@@ -7,9 +7,9 @@ use relief_model::contract::{
     api_error_schema, co_change_response_schema, code_reference_schema,
     commit_reading_response_schema, diff_response_schema, diff_schema, edge_usages_response_schema,
     impact_response_schema, log_response_schema, meta_response_schema, metrics_response_schema,
-    new_review_note_schema, reading_order_response_schema, repo_comparison_schema,
-    review_note_schema, review_state_schema, review_summary_schema, search_response_schema,
-    settings_schema, snapshot_response_schema, snapshot_schema,
+    new_review_note_schema, path_response_schema, reading_order_response_schema,
+    repo_comparison_schema, review_note_schema, review_state_schema, review_summary_schema,
+    search_response_schema, settings_schema, snapshot_response_schema, snapshot_schema,
 };
 
 fn main() -> ExitCode {
@@ -26,6 +26,7 @@ fn main() -> ExitCode {
         ("api-error.schema.json", api_error_schema()),
         ("review-summary.schema.json", review_summary_schema()),
         ("impact-response.schema.json", impact_response_schema()),
+        ("path-response.schema.json", path_response_schema()),
         ("metrics-response.schema.json", metrics_response_schema()),
         (
             "co-change-response.schema.json",

@@ -117,6 +117,15 @@ pub struct ImpactRequest {
     pub follow_http: bool,
 }
 
+/// `Session::path`: the shortest dependency path between two nodes in the head of a range.
+#[derive(Debug, Clone)]
+pub struct PathRequest {
+    pub range: Option<RangeSpec>,
+    pub from: NodeId,
+    pub to: NodeId,
+    pub follow_http: bool,
+}
+
 /// `Session::reading_order`: the changed files or symbols of a range, in reading order.
 #[derive(Debug, Clone)]
 pub struct ReadingOrderRequest {

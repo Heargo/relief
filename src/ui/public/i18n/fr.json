@@ -126,7 +126,12 @@
       "back": "Étape précédente de la navigation",
       "forward": "Étape suivante de la navigation"
     },
+    "gestures": {
+      "shift": "Maj",
+      "click": "clic"
+    },
     "shortcutsList": {
+      "path": "Plus court chemin de dépendances du nœud sélectionné au nœud cliqué",
       "rangeBase": "Choisir la base de la plage",
       "rangeHead": "Choisir le head de la plage",
       "levels": "Niveau de zoom : système, modules, fichiers, symboles",
@@ -343,6 +348,11 @@
       "withoutTests": "{{count}} sans tests",
       "withoutTests_one": "{{count}} sans test",
       "ignored": "ignoré (format seul)"
+    },
+    "path": {
+      "title": "Chemin entre deux nœuds",
+      "none": "Aucun chemin de dépendances vers {{target}}.",
+      "close": "Effacer le chemin"
     },
     "impact": {
       "layer": "Rayon d'impact",

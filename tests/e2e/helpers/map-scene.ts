@@ -33,6 +33,8 @@ export interface SceneNode extends ClientRect {
   /** K08: the labels of a repository box (front, back, ops, tools), empty elsewhere. */
   tags: string[];
   impact: 'hit' | 'box' | 'dim' | null;
+  /** R13: the node is a step of the path between two nodes shown in the inspector. */
+  onPath: boolean;
   impactCount: number;
   reading: { seen: boolean; count: { seen: number; total: number } | null } | null;
   flagged: boolean;
@@ -60,6 +62,8 @@ export interface SceneEdge {
   merged: boolean;
   coChange: boolean;
   impactPath: boolean;
+  /** R13: the edge joins two consecutive steps of the path between two nodes. */
+  onPath: boolean;
   violation: 'new' | 'old' | null;
   emphasis: 'out' | 'in' | 'picked' | 'dim' | 'hidden' | 'normal';
   label: { text: string; cls: string; visible: boolean };
@@ -272,4 +276,15 @@ export async function settledNodeCount(timeout = 8000): Promise<number> {
     { timeout, interval: 600, timeoutMsg: 'the map never settled' },
   );
   return now;
+}
+
+/** A real pointer click at the node with `Shift` held. */
+export async function shiftClickNode(id: string): Promise<void> {
+  const node = await waitForNode(id);
+  const { x, y } = clickPoint(node);
+  const SHIFT = '\uE008';
+  await browser.actions([
+    browser.action('key').down(SHIFT).pause(0).pause(0).up(SHIFT),
+    browser.action('pointer').move({ x, y }).down().up().pause(0),
+  ]);
 }

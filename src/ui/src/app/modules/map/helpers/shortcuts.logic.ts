@@ -66,6 +66,11 @@ export const SHORTCUTS: Shortcut[] = [
   },
 ];
 
+/** Pointer gestures of the map, listed in the help after the keys (labels are i18n keys). */
+export const GESTURES: { keys: string[]; descriptionKey: string }[] = [
+  { keys: ['map.gestures.shift', 'map.gestures.click'], descriptionKey: 'map.shortcutsList.path' },
+];
+
 export function actionForKey(key: string): ShortcutAction | null {
   const shortcut = SHORTCUTS.find((s) => s.keys.includes(key));
   return shortcut ? shortcut.action(key) : null;

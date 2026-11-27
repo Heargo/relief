@@ -14,6 +14,7 @@ const roots = {
   ApiError: 'api-error.schema.json',
   ReviewSummary: 'review-summary.schema.json',
   ImpactResponse: 'impact-response.schema.json',
+  PathResponse: 'path-response.schema.json',
   MetricsResponse: 'metrics-response.schema.json',
   CoChangeResponse: 'co-change-response.schema.json',
   ReviewState: 'review-state.schema.json',

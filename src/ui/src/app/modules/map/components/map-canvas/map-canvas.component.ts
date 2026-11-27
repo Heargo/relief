@@ -8,6 +8,7 @@ import {
   ElementRef,
   inject,
   input,
+  output,
   signal,
   untracked,
   viewChild,
@@ -29,6 +30,7 @@ import type { Crumb } from '../../helpers/breadcrumb.logic';
 import type { NoteBadge } from '../../../review/helpers/review-notes.logic';
 import { repeatedNodes } from '../../../review/helpers/repeated-changes.logic';
 import type { ImpactMarks } from '../../../review/helpers/impact.logic';
+import type { PathMarks } from '../../../review/helpers/path.logic';
 import type { ReadingNodeState } from '../../../review/business/reading-order.business';
 import { isClick } from '../../helpers/pointer.logic';
 import { buildMapScene, type SceneRect } from '../../helpers/map-scene.logic';
@@ -58,6 +60,10 @@ export class MapCanvasComponent {
   readonly diff = input<DiffResponse | null>(null);
   /** Impact radius painted on the map; null for none. */
   readonly impact = input<ImpactMarks | null>(null);
+  /** Path between two nodes painted on the map; null for none. */
+  readonly path = input<PathMarks | null>(null);
+  /** `Shift` + click on a node: the path from the selection to it is asked for. */
+  readonly pathTo = output<string>();
   /** Ids kept sharp by the PR focus layer; everything else is faded. Null when the layer is off. */
   readonly focus = input<ReadonlySet<string> | null>(null);
   /** Step-by-step reading: the sharp edges, the others are faded to 10 %. Null when it is off. */
@@ -141,6 +147,10 @@ export class MapCanvasComponent {
       untracked(() => this.map.setImpact(impact));
     });
     effect(() => {
+      const path = this.path();
+      untracked(() => this.map.setPath(path));
+    });
+    effect(() => {
       const draw = this.painter();
       if (!draw) return;
       // What a frame depends on: any change schedules one redraw, at most once per frame.
@@ -158,6 +168,7 @@ export class MapCanvasComponent {
       // The palette is read again when the theme changes.
       this.theme.dark();
       this.impact();
+      this.path();
       this.reading();
       this.repeated();
       this.notes();
@@ -399,6 +410,7 @@ export class MapCanvasComponent {
       info: (id) => this.map.info(id),
       t: (key, params) => this.language.t(key, params),
       impact: this.impact(),
+      path: this.path(),
       reading: this.reading(),
       focus: this.focus(),
       stepEdges: this.stepEdges(),
@@ -471,11 +483,12 @@ export class MapCanvasComponent {
   }
 
   /** A click without drag: a node box selects it, an edge too, empty map deselects. */
-  private onClick(target: Element | null, at: { x: number; y: number }): void {
+  private onClick(target: Element | null, at: { x: number; y: number }, shift = false): void {
     if (!target || target.closest('.map-levels, .map-crumbs, .map-legend, .map-tested')) return;
     // The strokes of the common path are thin, and nodes may lie under them: pick by proximity.
     const hit = this.hitAt(at.x, at.y);
-    if (hit?.kind === 'node') this.map.selectNode(hit.id);
+    if (shift && hit?.kind === 'node' && this.map.selectedNodeId()) this.pathTo.emit(hit.id);
+    else if (hit?.kind === 'node') this.map.selectNode(hit.id);
     else if (hit?.kind === 'bundle') this.map.selectBundle(hit.id);
     else if (hit) this.map.selectEdge(hit.from, hit.to);
     else this.map.deselectNode();
@@ -508,7 +521,7 @@ export class MapCanvasComponent {
     const up = (ev: PointerEvent) => {
       stop();
       if (isClick(down, { x: ev.clientX, y: ev.clientY }))
-        this.onClick(target, { x: ev.clientX, y: ev.clientY });
+        this.onClick(target, { x: ev.clientX, y: ev.clientY }, ev.shiftKey);
     };
     this.endPan = stop;
     window.addEventListener('pointermove', move);

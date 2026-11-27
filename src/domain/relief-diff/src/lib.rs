@@ -1,6 +1,6 @@
 //! Diff between two graph snapshots: node statuses and line counts.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 mod search;
 mod subgraph;
@@ -598,6 +598,84 @@ pub fn tested_nodes(snapshot: &GraphSnapshot) -> HashSet<&NodeId> {
         .filter(|edge| snapshot.node(&edge.from).is_some_and(is_test_node))
         .map(|edge| &edge.to)
         .collect()
+}
+
+/// The shortest path from `from` to `to` over the edges [`impact`] follows, in their direction.
+pub fn shortest_path(
+    snapshot: &GraphSnapshot,
+    from: &NodeId,
+    to: &NodeId,
+    options: &ImpactOptions,
+) -> Option<Reached> {
+    shortest_path_between(
+        snapshot,
+        std::slice::from_ref(from),
+        std::slice::from_ref(to),
+        options,
+    )
+}
+
+/// The shortest path from any of `from` to any of `to` (a seed is never its own target).
+pub fn shortest_path_between(
+    snapshot: &GraphSnapshot,
+    from: &[NodeId],
+    to: &[NodeId],
+    options: &ImpactOptions,
+) -> Option<Reached> {
+    let targets: HashSet<&NodeId> = to.iter().collect();
+    let mut adjacency: HashMap<&NodeId, Vec<(&NodeId, EdgeKind)>> = HashMap::new();
+    for edge in snapshot.edges() {
+        if is_followed(edge.kind, options) {
+            adjacency
+                .entry(&edge.from)
+                .or_default()
+                .push((&edge.to, edge.kind));
+        }
+    }
+    // `came_from[node]` is the node it was reached from (None for a seed); also the visited set.
+    let mut came_from: HashMap<&NodeId, Option<(&NodeId, EdgeKind)>> = HashMap::new();
+    let mut queue: VecDeque<(&NodeId, usize)> = VecDeque::new();
+    for seed in from {
+        if snapshot.node(seed).is_some() && !came_from.contains_key(seed) {
+            came_from.insert(seed, None);
+            queue.push_back((seed, 1));
+        }
+    }
+    while let Some((current, len)) = queue.pop_front() {
+        if len > options.max_depth {
+            continue;
+        }
+        for &(next, kind) in adjacency.get(current).into_iter().flatten() {
+            let Some(node) = snapshot.node(next) else {
+                continue;
+            };
+            if node.kind != NodeKind::Symbol || is_test_node(node) || came_from.contains_key(next) {
+                continue;
+            }
+            came_from.insert(next, Some((current, kind)));
+            if targets.contains(next) {
+                let mut via = Vec::new();
+                let mut at = current;
+                loop {
+                    via.push(at.clone());
+                    match came_from.get(at) {
+                        Some(Some((previous, _))) => at = previous,
+                        _ => break,
+                    }
+                }
+                via.reverse();
+                return Some(Reached {
+                    node: next.clone(),
+                    depth: via.len(),
+                    via,
+                    kind,
+                    tested: tested_nodes(snapshot).contains(next),
+                });
+            }
+            queue.push_back((next, len + 1));
+        }
+    }
+    None
 }
 
 /// Breadth-first closure of the seeds over the followed edges.

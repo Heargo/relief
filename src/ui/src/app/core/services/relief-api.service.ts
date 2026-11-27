@@ -9,6 +9,7 @@ import type {
   CodeReference,
   EdgeUsagesResponse,
   ImpactResponse,
+  PathResponse,
   LogResponse,
   MetaResponse,
   RepoComparison,
@@ -98,6 +99,16 @@ export class ReliefApiService {
       followHttp,
       range,
     });
+  }
+
+  /** Shortest dependency path between two nodes in the head of a range. */
+  path(
+    from: string,
+    to: string,
+    followHttp: boolean,
+    range: string | null = null,
+  ): Promise<PathResponse> {
+    return this.command<PathResponse>('path', { from, to, followHttp, range });
   }
 
   /** Churn, complexity, owner and tests of the files and symbols of a ref, over a window of days. */

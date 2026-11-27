@@ -9,14 +9,15 @@ use std::sync::{Arc, RwLock};
 
 use relief_app::{
     AppError, CoChangeRequest, CodeReferencesRequest, CodeRequest, CommitReadingRequest,
-    DiffRequest, EdgeUsagesRequest, ImpactRequest, MetricsRequest, RangeSpec, ReadingOrderRequest,
-    ReviewSummaryRequest, RulesResponse, SearchRequest, Session, Side, SnapshotRequest, Workspace,
+    DiffRequest, EdgeUsagesRequest, ImpactRequest, MetricsRequest, PathRequest, RangeSpec,
+    ReadingOrderRequest, ReviewSummaryRequest, RulesResponse, SearchRequest, Session, Side,
+    SnapshotRequest, Workspace,
 };
 use relief_model::{
     ApiError, CoChangeResponse, CodeReference, CommitReadingResponse, DiffResponse,
     EdgeUsagesResponse, ImpactDirection, ImpactResponse, LogResponse, MetaResponse,
-    MetricsResponse, NewReviewNote, NodeId, ReadingOrderResponse, RepoComparison, ReviewNote,
-    ReviewState, ReviewSummary, SearchResponse, Settings, SnapshotResponse,
+    MetricsResponse, NewReviewNote, NodeId, PathResponse, ReadingOrderResponse, RepoComparison,
+    ReviewNote, ReviewState, ReviewSummary, SearchResponse, Settings, SnapshotResponse,
 };
 use tauri::{AppHandle, Builder, Manager, Runtime, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -109,6 +110,7 @@ fn handlers<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         review_summary,
         rules,
         impact,
+        path,
         code,
         edge_usages,
         code_references,
@@ -302,6 +304,32 @@ async fn impact(
             follow_http,
         })
         .map_err(api_error)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn path(
+    session: Shared<'_>,
+    from: String,
+    to: String,
+    follow_http: bool,
+    range: Option<String>,
+) -> Result<PathResponse, ApiError> {
+    run(session, move |s| {
+        let node = |id: &str| {
+            id.parse::<NodeId>().map_err(|_| ApiError {
+                code: "unknown_node".to_owned(),
+                message: format!("unknown node '{id}'"),
+            })
+        };
+        let request = PathRequest {
+            range: parse_range(range)?,
+            from: node(&from)?,
+            to: node(&to)?,
+            follow_http,
+        };
+        s.path(&request).map_err(api_error)
     })
     .await
 }

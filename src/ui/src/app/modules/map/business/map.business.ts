@@ -68,6 +68,7 @@ import {
   type EdgeDetail,
 } from '../helpers/edge-culling.logic';
 import { onImpactPath, type ImpactMarks } from '../../review/helpers/impact.logic';
+import { onPathEdge, type PathMarks } from '../../review/helpers/path.logic';
 import { foldRepeatedEdges } from '../../review/helpers/repeated-changes.logic';
 import { foldTestEdges, testNodeIds } from '../helpers/test-edges.logic';
 import { buildNodeInfos, type NodeInfo } from '../helpers/node-info.logic';
@@ -719,6 +720,8 @@ export class MapBusiness {
 
   /** The impact radius painted on the map: its edges keep their full rendering. */
   private readonly _impact = signal<ImpactMarks | null>(null);
+  /** The path between two nodes painted on the map. */
+  private readonly _path = signal<PathMarks | null>(null);
 
   /** The edges that meet the screen (and its render margin), with what decides their rendering. */
   private readonly viewEdges = computed<DetailedEdgeLine[]>(() =>
@@ -727,6 +730,7 @@ export class MapBusiness {
       const states = this.edgeStates();
       const selected = this.selectedEdge();
       const impact = this._impact();
+      const path = this._path();
       const emphasis = this.selection() ? this.emphasis().edges : null;
       const layout = this._layout();
       const camera = this._cullCamera();
@@ -751,7 +755,10 @@ export class MapBusiness {
           selected !== null && selected.from === edge.from && selected.to === edge.to;
         // An edge the selection singles out (linked, picked, folded) keeps its full rendering,
         // so that the common path only holds edges the selection dims.
-        const onPath = onImpactPath(impact, edge.from, edge.to) || singledOut(edge, emphasis);
+        const onPath =
+          onImpactPath(impact, edge.from, edge.to) ||
+          onPathEdge(path, edge.from, edge.to) ||
+          singledOut(edge, emphasis);
         const detail: EdgeDetail = {
           changed: edge.changed || state.status !== 'unchanged',
           violations: state.violations,
@@ -821,6 +828,10 @@ export class MapBusiness {
 
   setRepeated(repeated: RepeatedChange[] | undefined): void {
     this._repeated.set(repeated);
+  }
+
+  setPath(path: PathMarks | null): void {
+    this._path.set(path);
   }
 
   setImpact(impact: ImpactMarks | null): void {

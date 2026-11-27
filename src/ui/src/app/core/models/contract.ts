@@ -193,6 +193,7 @@ export interface Contract {
   ApiError: ApiError;
   ReviewSummary: ReviewSummary;
   ImpactResponse: ImpactResponse;
+  PathResponse: PathResponse;
   MetricsResponse: MetricsResponse;
   CoChangeResponse: CoChangeResponse;
   ReviewState: ReviewState;
@@ -606,6 +607,15 @@ export interface ImpactedNode {
    * Shortest path from the seed to the node (seed included, node excluded).
    */
   via: NodeId[];
+}
+/**
+ * Response of the `path` command: the shortest dependency path between two nodes.
+ */
+export interface PathResponse {
+  /**
+   * Every step from the start to the target, both included; `null` when not connected.
+   */
+  path?: NodeId[] | null;
 }
 /**
  * Response of the `metrics` command: the metrics of the files and symbols of a ref, kept apart

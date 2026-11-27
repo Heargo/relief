@@ -6,6 +6,7 @@ import {
   outlineIntensity,
   type ImpactMarks,
 } from '../../review/helpers/impact.logic';
+import { onPathEdge, type PathMarks } from '../../review/helpers/path.logic';
 import type { ReadingNodeState } from '../../review/business/reading-order.business';
 import type { CoChangeLine, EdgeLine, VisibleNode } from '../business/map.business';
 import {
@@ -46,6 +47,8 @@ export interface SceneNode {
   /** Labels of a repository box, empty elsewhere. */
   tags?: string[];
   impact: 'hit' | 'box' | 'dim' | null;
+  /** The node (or a box around one) is a step of the path between two nodes. */
+  onPath?: boolean;
   impactCount: number;
   /** Outline strength of a reached node, 1 (direct) fading with depth. */
   impactStrength?: number;
@@ -86,6 +89,8 @@ export interface SceneEdge {
   merged: boolean;
   coChange: boolean;
   impactPath: boolean;
+  /** The edge joins two consecutive steps of the path between two nodes. */
+  onPath?: boolean;
   violation: 'new' | 'old' | null;
   emphasis: EdgeEmphasis;
   /** Outside the step-by-step neighbourhood: painted much lighter. */
@@ -146,6 +151,7 @@ export interface MapSceneInput {
   info: (id: string) => NodeInfo | undefined;
   t: (key: string, params?: Record<string, unknown>) => string;
   impact: ImpactMarks | null;
+  path?: PathMarks | null;
   reading: ((id: string) => ReadingNodeState | null) | null;
   focus: ReadonlySet<string> | null;
   /** Step-by-step reading: the sharp edges (`edgeKey`); the others are faded. Null when off. */
@@ -294,6 +300,7 @@ function sceneNode(node: VisibleNode, input: MapSceneInput, selecting: boolean):
     sub: content?.sub ?? null,
     tags: content?.tags ?? [],
     impact: state === '' ? null : state,
+    onPath: !!input.path?.scope.has(node.id),
     impactStrength: state === 'hit' ? outlineIntensity(impact, node.id) : 0,
     impactCount: impact && state === 'box' ? (impact.counts.get(node.id) ?? 0) : 0,
     reading: input.reading?.(node.id) ?? null,
@@ -428,6 +435,7 @@ function sceneEdge(
     merged,
     coChange: false,
     impactPath: onImpactPath(input.impact, edge.from, edge.to),
+    onPath: onPathEdge(input.path ?? null, edge.from, edge.to),
     violation: violations.introduced > 0 ? 'new' : violations.existing > 0 ? 'old' : null,
     emphasis: input.emphasis.edges.get(edgeKey(edge.from, edge.to)) ?? 'normal',
     faded: edgeFaded(edge.from, edge.to, input),
@@ -453,6 +461,7 @@ function sceneCoChange({ edge, shape }: CoChangeLine, input: MapSceneInput): Sce
     merged: false,
     coChange: true,
     impactPath: false,
+    onPath: false,
     violation: null,
     emphasis: input.emphasis.edges.get(edgeKey(edge.from, edge.to)) ?? 'normal',
     faded: edgeFaded(edge.from, edge.to, input),

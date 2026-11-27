@@ -11,6 +11,7 @@
     "allow-review-summary",
     "allow-rules",
     "allow-impact",
+    "allow-path",
     "allow-code",
     "allow-edge-usages",
     "allow-code-references",

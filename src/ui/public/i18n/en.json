@@ -126,7 +126,12 @@
       "back": "Previous step of the navigation",
       "forward": "Next step of the navigation"
     },
+    "gestures": {
+      "shift": "Shift",
+      "click": "click"
+    },
     "shortcutsList": {
+      "path": "Shortest dependency path from the selected node to the clicked one",
       "rangeBase": "Choose the base of the range",
       "rangeHead": "Choose the head of the range",
       "levels": "Zoom level: system, modules, files, symbols",
@@ -343,6 +348,11 @@
       "withoutTests": "{{count}} without tests",
       "withoutTests_one": "{{count}} without tests",
       "ignored": "ignored (format only)"
+    },
+    "path": {
+      "title": "Path between two nodes",
+      "none": "No dependency path to {{target}}.",
+      "close": "Clear the path"
     },
     "impact": {
       "layer": "Impact radius",

@@ -22,9 +22,9 @@ use relief_model::{
     CoChangePair, CoChangeResponse, CommitReadingEntry, CommitReadingResponse, DiffResponse,
     EdgeKind, FileChange, FileRename, GraphDiff, GraphSnapshot, ImpactDirection, ImpactResponse,
     ImpactedNode, MetaResponse, Metrics, MetricsResponse, NewReviewNote, NodeId, NodeKind,
-    NodeStatus, NoteStatus, ReadingItem, ReadingOrderResponse, ReadingReason, ReviewNote,
-    ReviewState, ReviewSummary, SearchHit, SearchResponse, SnapshotResponse, WorkspaceMeta,
-    WorkspaceRepoMeta,
+    NodeStatus, NoteStatus, PathResponse, ReadingItem, ReadingOrderResponse, ReadingReason,
+    ReviewNote, ReviewState, ReviewSummary, SearchHit, SearchResponse, SnapshotResponse,
+    WorkspaceMeta, WorkspaceRepoMeta,
 };
 use relief_rules::{Config, ConfigError, Rule, parse_config};
 
@@ -38,7 +38,7 @@ pub use data_dir::{DataDir, DataDirEnv};
 pub use error::AppError;
 pub use range::{
     CoChangeRequest, CodeReferencesRequest, CodeRequest, CommitReadingRequest, DiffRequest,
-    EdgeUsagesRequest, ImpactRequest, MetricsRequest, RangeSpec, ReadingOrderRequest,
+    EdgeUsagesRequest, ImpactRequest, MetricsRequest, PathRequest, RangeSpec, ReadingOrderRequest,
     ReviewSummaryRequest, SearchRequest, Side, SnapshotRequest,
 };
 pub use relief_diff::Granularity;
@@ -795,6 +795,45 @@ impl Session {
                 })
                 .collect(),
         })
+    }
+
+    /// The shortest dependency path between two nodes in the head of a range. A file or a
+    /// module stands for the symbols below it.
+    pub fn path(&self, request: &PathRequest) -> Result<PathResponse, AppError> {
+        let analysed = self.analyse_range(request.range.as_ref())?;
+        let head = &analysed.head;
+        let symbols_of = |id: &NodeId| -> Result<Vec<NodeId>, AppError> {
+            if head.node(id).is_none() {
+                return Err(AppError::UnknownNode(format!("unknown node '{id}'")));
+            }
+            let mut out = Vec::new();
+            for node in head.nodes() {
+                if node.kind != NodeKind::Symbol {
+                    continue;
+                }
+                let mut current = Some(&node.id);
+                while let Some(c) = current {
+                    if c == id {
+                        out.push(node.id.clone());
+                        break;
+                    }
+                    current = head.node(c).and_then(|n| n.parent.as_ref());
+                }
+            }
+            Ok(out)
+        };
+        let from = symbols_of(&request.from)?;
+        let to = symbols_of(&request.to)?;
+        let options = relief_diff::ImpactOptions {
+            max_depth: usize::MAX,
+            follow_http: request.follow_http,
+        };
+        let path = relief_diff::shortest_path_between(head, &from, &to, &options).map(|r| {
+            let mut steps = r.via;
+            steps.push(r.node);
+            steps
+        });
+        Ok(PathResponse { path })
     }
 
     /// Churn, owner, complexity and tests of the files and symbols of a ref. Kept apart from the

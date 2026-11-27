@@ -569,3 +569,49 @@ fn co_change_takes_an_optional_threshold_and_an_unknown_ref_is_an_error() {
         "unknown_ref",
     );
 }
+
+#[test]
+fn path_returns_the_steps_between_two_nodes_through_the_ipc() {
+    // Seam 2 of ticket R13: the `path` command, arguments `from`, `to`, `followHttp`, `range`.
+    let h = harness();
+    let page = "pkg:@acme/web/pages::file:apps/web/pages/Checkout.tsx::sym:CheckoutPage";
+    let found = call(
+        &h,
+        "path",
+        json!({ "from": page, "to": REFRESH, "followHttp": true, "range": RANGE }),
+    )
+    .unwrap();
+    let steps = found["path"].as_array().unwrap();
+    assert_eq!(steps.len(), 5);
+    assert_eq!(steps[0], page);
+    assert_eq!(steps[4], REFRESH);
+
+    let without_http = call(
+        &h,
+        "path",
+        json!({ "from": page, "to": REFRESH, "followHttp": false, "range": RANGE }),
+    )
+    .unwrap();
+    assert!(without_http["path"].is_null(), "{without_http}");
+
+    let back = call(
+        &h,
+        "path",
+        json!({ "from": REFRESH, "to": page, "followHttp": true, "range": RANGE }),
+    )
+    .unwrap();
+    assert!(back["path"].is_null(), "{back}");
+}
+
+#[test]
+fn path_of_an_unknown_node_is_unknown_node() {
+    let h = harness();
+    assert_error(
+        call(
+            &h,
+            "path",
+            json!({ "from": "nope", "to": REFRESH, "followHttp": true, "range": RANGE }),
+        ),
+        "unknown_node",
+    );
+}

@@ -97,6 +97,12 @@ The arrows between boxes are the code's dependencies: imports, calls, component 
 - **Edges at the Symbols level**: even when a file shows its symbols, the arrows between two files stay one arrow per pair of files, and its number tells how many links it holds. Select a file or a symbol to see its arrows go down to the symbols; `Esc` folds them back. The inspector of an arrow still lists every symbol-to-symbol link.
 - **Unchanged edges**: the switch in the **Layers** menu of the top bar hides or shows the arrows. In review, it keeps only the dependencies the diff touches.
 
+### Why A depends on B
+
+Select a first node, then `Shift` + click a second one: relief looks for the shortest dependency path from the first to the second, along the edges, at symbol level. A file or a module stands for the symbols it contains. The path is highlighted on the map, and the inspector's **Path between two nodes** section lists it step by step; clicking a step selects it. If the two nodes are not linked in that direction, the section says "No dependency path". HTTP calls count according to the impact radius's **via HTTP** box. **Clear the path** removes the highlight.
+
+On acme-shop, `CheckoutPage` leads to `SessionStore.refresh` through `useCheckoutTotals`, `postCheckout` (HTTP call) and `chargeCustomer`.
+
 ## Risk map
 
 The **Risk map** layer, in the Layers menu, colours each node by its risk (complexity × churn, doubled without a test, see [Hotspots](../explore/#hotspots-where-to-look-first)): four shades, from the lightest to the strongest. A box takes the shade of its riskiest element. It is off by default.

@@ -226,6 +226,9 @@ export function createMapPainter(
     if (n.oldLocation) {
       ctx.strokeStyle = palette.mov;
       ctx.setLineDash(dashed(4 * px, 3 * px));
+    } else if (n.onPath) {
+      ctx.strokeStyle = palette.accent;
+      ctx.lineWidth = 3 * px;
     } else if (n.impact === 'hit') {
       ctx.strokeStyle = palette.impact;
       ctx.lineWidth = 2 * px;

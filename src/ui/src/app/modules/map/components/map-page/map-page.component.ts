@@ -33,6 +33,9 @@ import { SignalsSectionComponent } from '../../../review/components/signals-sect
 import { StructuralOverviewComponent } from '../../../review/components/structural-overview/structural-overview.component';
 import { aggregateEdgeStatus, edgeStatus } from '../../../review/helpers/diff-layer.logic';
 import { ImpactBusiness } from '../../../review/business/impact.business';
+import { PathBusiness } from '../../../review/business/path.business';
+import { PathSectionComponent } from '../../../review/components/path-section/path-section.component';
+import { keepsPath, pathMarks } from '../../../review/helpers/path.logic';
 import { RangePickerBusiness } from '../../../review/business/range-picker.business';
 import { RangePickerComponent } from '../../../review/components/range-picker/range-picker.component';
 import { ReloadBusiness } from '../../../review/business/reload.business';
@@ -92,6 +95,7 @@ import {
   isTypingTarget,
   keyLabel,
   mouseHistoryMove,
+  GESTURES,
   SHORTCUTS,
 } from '../../helpers/shortcuts.logic';
 import { EdgeHeadComponent } from '../edge-head/edge-head.component';
@@ -124,6 +128,7 @@ const CHANGED_FILES_LEVEL = 2;
     DiffPanelComponent,
     SignalsSectionComponent,
     ImpactSectionComponent,
+    PathSectionComponent,
     LayersSectionComponent,
     RuleBoxComponent,
     RulesSectionComponent,
@@ -145,6 +150,7 @@ const CHANGED_FILES_LEVEL = 2;
     DiffBusiness,
     ReviewSummaryBusiness,
     ImpactBusiness,
+    PathBusiness,
     ReadingOrderBusiness,
     ReviewNotesBusiness,
     ReloadBusiness,
@@ -167,6 +173,7 @@ export class MapPageComponent implements OnInit {
   protected readonly review = inject(DiffBusiness);
   protected readonly overview = inject(ReviewSummaryBusiness);
   protected readonly impactState = inject(ImpactBusiness);
+  protected readonly pathState = inject(PathBusiness);
   protected readonly reading = inject(ReadingOrderBusiness);
   protected readonly notes = inject(ReviewNotesBusiness);
   protected readonly reloader = inject(ReloadBusiness);
@@ -182,6 +189,7 @@ export class MapPageComponent implements OnInit {
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   protected readonly shortcuts = SHORTCUTS;
+  protected readonly gestures = GESTURES;
   protected readonly keyLabel = keyLabel;
   protected readonly query = signal('');
   protected readonly searchOpen = signal(false);
@@ -247,6 +255,13 @@ export class MapPageComponent implements OnInit {
     return id && impact && snapshot
       ? impactMarks(snapshot.graph, id, impact, this.impactState.depth())
       : null;
+  });
+
+  /** What the map paints for the path between the selection and another node. */
+  protected readonly pathMarks = computed(() => {
+    const steps = this.pathState.result()?.steps;
+    const snapshot = this.repo.snapshot();
+    return steps && snapshot ? pathMarks(snapshot.graph, steps) : null;
   });
 
   /** Every violation of the range, introduced and existing. */
@@ -509,6 +524,18 @@ export class MapPageComponent implements OnInit {
         this.impactRange = range;
         void this.impactState.load(id, range);
       });
+    });
+    // The path belongs to the selection it was asked from.
+    effect(() => {
+      const id = this.map.selectedNodeId();
+      untracked(() => {
+        if (!keepsPath(this.pathState.result(), id)) this.pathState.clear();
+      });
+    });
+    // The path follows the "via HTTP" setting.
+    effect(() => {
+      const followHttp = this.impactState.followHttp();
+      untracked(() => void this.pathState.reload(followHttp));
     });
     // The metrics follow the displayed ref.
     effect(() => {
@@ -863,6 +890,13 @@ export class MapPageComponent implements OnInit {
   protected onCodeReference(click: { target: string; keepReading: boolean }): void {
     if (click.keepReading) this.map.queueVisit(click.target);
     else this.map.selectResult(click.target);
+  }
+
+  /** `Shift` + click on a node: the path from the selection to it. */
+  protected onPathTo(target: string): void {
+    const from = this.map.selectedNodeId();
+    if (!from || from === target) return;
+    void this.pathState.load(from, target, this.impactState.followHttp(), this.review.range());
   }
 
   private moveInHistory(move: 'back' | 'forward'): void {

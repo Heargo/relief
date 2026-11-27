@@ -443,6 +443,8 @@
                 [repoName]="repo.repoName() ?? ''"
                 [diff]="mapDiff()"
                 [impact]="impactMarks()"
+                [path]="pathMarks()"
+                (pathTo)="onPathTo($event)"
                 [reading]="reviewReading()"
                 [focus]="focusIds()"
                 [stepEdges]="stepEdges()"
@@ -617,6 +619,14 @@
               [rules]="ruleState.rules()"
               [base]="rangeBase()"
             />
+            @if (pathState.result(); as found) {
+              <app-path-section
+                [steps]="found.steps"
+                [target]="found.to"
+                (nodeSelect)="map.selectResult($event)"
+                (close)="pathState.clear()"
+              />
+            }
             @if (impactState.impact(); as impact) {
               <app-impact-section
                 [impact]="impact"
@@ -684,6 +694,16 @@
               }
             </td>
             <td>{{ shortcut.descriptionKey | translate }}</td>
+          </tr>
+        }
+        @for (gesture of gestures; track gesture.descriptionKey) {
+          <tr>
+            <td>
+              @for (key of gesture.keys; track key) {
+                <kbd>{{ key | translate }}</kbd>
+              }
+            </td>
+            <td>{{ gesture.descriptionKey | translate }}</td>
           </tr>
         }
       </table>
