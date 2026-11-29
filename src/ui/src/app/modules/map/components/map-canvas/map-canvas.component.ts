@@ -1,5 +1,7 @@
 import {
   afterNextRender,
+  HostListener,
+  Injector,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -94,6 +96,7 @@ export class MapCanvasComponent {
   private readonly language = inject(LanguageBusiness);
   private readonly theme = inject(ThemeBusiness);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
 
   protected readonly levelIndexes = computed(() => this.map.levels().map((_, i) => i));
@@ -494,8 +497,49 @@ export class MapCanvasComponent {
     else this.map.deselectNode();
   }
 
+  /** The context menu of a node: where it opens, and for which node. */
+  protected readonly menu = signal<{ id: string; x: number; y: number } | null>(null);
+
+  protected onContextMenu(event: MouseEvent): void {
+    event.preventDefault();
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('.map-levels, .map-crumbs, .map-legend, .map-tested, .map-menu')) return;
+    const hit = this.hitAt(event.clientX, event.clientY);
+    if (hit?.kind !== 'node' || this.nodeById().get(hit.id)?.kind === 'repo') {
+      this.menu.set(null);
+      return;
+    }
+    const rect = this.canvas().nativeElement.getBoundingClientRect();
+    this.tip.set(null);
+    this.menu.set({ id: hit.id, x: event.clientX - rect.left, y: event.clientY - rect.top });
+    afterNextRender(
+      () =>
+        this.canvas()
+          .nativeElement.querySelector<HTMLElement>('[data-testid="node-menu-hide"]')
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  @HostListener('document:keydown.escape')
+  protected closeMenuOnEscape(): void {
+    if (this.menu()) this.menu.set(null);
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  protected closeMenuOnOutside(event: Event): void {
+    const target = event.target instanceof Element ? event.target : null;
+    if (this.menu() && !target?.closest('.map-menu')) this.menu.set(null);
+  }
+
+  protected hideFromMenu(id: string): void {
+    this.menu.set(null);
+    void this.map.hide(id);
+  }
+
   protected startPan(event: PointerEvent): void {
     const target = event.target instanceof Element ? event.target : null;
+    if (this.menu() && !target?.closest('.map-menu')) this.menu.set(null);
     if (event.button !== 0 || target?.closest('.map-levels, .map-crumbs, .map-legend, .map-tested'))
       return;
     let x = event.clientX;

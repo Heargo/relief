@@ -8,6 +8,7 @@ import type {
   GraphDiff,
   GraphSnapshot,
   RepeatedChange,
+  ViewState,
   Violation,
   ViolationEdge,
 } from '../../../core/models/contract';
@@ -86,6 +87,15 @@ import {
   writeEdgeLabelsAlways,
   writeHideExternal,
 } from '../helpers/external.logic';
+import {
+  hiddenEntries,
+  hideNodes,
+  isHiddenNode,
+  revealAll,
+  revealFor,
+  withHidden,
+  withoutHidden,
+} from '../helpers/hidden.logic';
 import { buildSearchIndex, searchNodes, type SearchResult } from '../helpers/search.logic';
 import { edgesAround, nodeEdges } from '../helpers/node-edges.logic';
 import {
@@ -229,6 +239,13 @@ export class MapBusiness {
   private readonly _hoveredEdge = signal<{ from: string; to: string } | null>(null);
   /** The graph as received, before the display filters. */
   private sourceGraph: GraphSnapshot = EMPTY_GRAPH;
+  private readonly _source = signal<GraphSnapshot>(EMPTY_GRAPH);
+  /** The nodes the user hid, kept per repository by the core (every range). */
+  private readonly _hidden = signal<string[]>([]);
+  private readonly _hiddenNodes = signal<string[]>([]);
+  private viewState: ViewState | null = null;
+  private hiddenLoad: Promise<void> | null = null;
+  private hiddenReady = false;
   private readonly _infos = signal<Map<string, NodeInfo>>(new Map());
   private readonly _camera = signal<Camera>({ scale: 1, tx: 0, ty: 0 });
   /** The camera the modes, headers and edge shapes were computed for (it lags during a zoom). */
@@ -292,6 +309,12 @@ export class MapBusiness {
   readonly status = this._status.asReadonly();
   readonly layoutMode = this._layoutMode.asReadonly();
   readonly hideExternal = this._hideExternal.asReadonly();
+  /** The graph as received, with the hidden nodes still in it. */
+  readonly sourceGraphSignal = this._source.asReadonly();
+  /** Ids of the hidden nodes. */
+  readonly hidden = this._hidden.asReadonly();
+  /** The hidden nodes of the graph, for the "Hidden" list. */
+  readonly hiddenNodes = this._hiddenNodes.asReadonly();
   /** The labels chosen in the Display section: only the repositories that carry one are shown. */
   readonly labelFilter = this._labelFilter.asReadonly();
   readonly camera = this._camera.asReadonly();
@@ -1147,9 +1170,16 @@ export class MapBusiness {
    * goes on and lands on it.
    */
   show(received: GraphSnapshot, keepView = false): Promise<void> {
+    // The hidden nodes are read before the first layout: the map never shows them, even briefly.
+    if (!this.hiddenReady) {
+      this.hiddenLoad ??= this.loadHidden();
+      return this.hiddenLoad.then(() => this.show(received, keepView));
+    }
     this.sourceGraph = received;
+    this._source.set(received);
+    this._hiddenNodes.set(this.hiddenIds(received));
     const graph = filterReposByLabels(
-      hideExternalDeps(received, this._hideExternal()),
+      hideExternalDeps(hideNodes(received, this._hidden()), this._hideExternal()),
       this._labelFilter(),
     );
     const request = ++this.showRequest;
@@ -1237,6 +1267,76 @@ export class MapBusiness {
     this._edgeLabelsAlways.set(always);
     const source = storage();
     if (source) writeEdgeLabelsAlways(source, always);
+  }
+
+  /** Reads the hidden nodes of the repository; a failure leaves everything shown. */
+  private async loadHidden(): Promise<void> {
+    try {
+      const state = await this.api.viewState();
+      this.viewState = state;
+      this._hidden.set([...(state.hidden ?? [])]);
+    } catch {
+      // No data folder, or no API: the nodes stay shown and the choice is not kept.
+    }
+    this.hiddenReady = true;
+  }
+
+  /** The hidden entries of the list: those of the graph, then those the range does not hold. */
+  private hiddenIds(graph: GraphSnapshot): string[] {
+    const hidden = this._hidden();
+    const known = hiddenEntries(graph, hidden).map((n) => n.id);
+    const absent = hidden.filter(
+      (id) =>
+        !known.includes(id) &&
+        !graph.nodes.some((n) => n.id === id) &&
+        !hidden.some((other) => other !== id && id.startsWith(`${other}::`)),
+    );
+    return [...known, ...absent];
+  }
+
+  private reshow(): Promise<void> {
+    return this.sourceGraph.nodes.length > 0
+      ? this.show(this.sourceGraph, true)
+      : Promise.resolve();
+  }
+
+  private async setHidden(hidden: string[]): Promise<void> {
+    this._hidden.set(hidden);
+    const selected = this._selectedNodeId();
+    if (selected !== null && isHiddenNode(this.sourceGraph, hidden, selected)) {
+      this._selectedNodeId.set(null);
+      this.clearEdgeSelection();
+    }
+    const saved = this.api
+      .setViewState({ ...(this.viewState ?? { version: 1 }), hidden })
+      .catch(() => undefined);
+    await this.reshow();
+    await saved;
+  }
+
+  /** Hides a node with everything below it; the map is laid out again without it. */
+  hide(id: string): Promise<void> {
+    return this.setHidden(withHidden(this._hidden(), id));
+  }
+
+  /** Shows a hidden node again. */
+  unhide(id: string): Promise<void> {
+    return this.setHidden(withoutHidden(this._hidden(), id));
+  }
+
+  /** Shows everything again. */
+  showAllHidden(): Promise<void> {
+    return this.setHidden(revealAll());
+  }
+
+  /** True when `id` is a hidden node or sits below one. */
+  isHidden(id: string): boolean {
+    return isHiddenNode(this.sourceGraph, this._hidden(), id);
+  }
+
+  /** Shows `id` again: what hides it (itself or an ancestor) is shown, the rest stays hidden. */
+  reveal(id: string): Promise<void> {
+    return this.setHidden(revealFor(this.sourceGraph, this._hidden(), id));
   }
 
   /** Hides or shows the external dependencies; the map is laid out again where it is. */

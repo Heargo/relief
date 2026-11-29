@@ -6,7 +6,7 @@ use crate::{
     ApiError, CoChangeResponse, CodeReference, CommitReadingResponse, DiffResponse,
     EdgeUsagesResponse, GraphDiff, GraphSnapshot, ImpactResponse, LogResponse, MetaResponse,
     MetricsResponse, NewReviewNote, PathResponse, ReadingOrderResponse, RepoComparison, ReviewNote,
-    ReviewState, ReviewSummary, SearchResponse, Settings, SnapshotResponse,
+    ReviewState, ReviewSummary, SearchResponse, Settings, SnapshotResponse, ViewState,
 };
 
 fn render<T: JsonSchema>() -> String {
@@ -63,6 +63,11 @@ pub fn impact_response_schema() -> String {
 /// JSON Schema of [`ReviewState`] (the `review_state` commands).
 pub fn review_state_schema() -> String {
     render::<ReviewState>()
+}
+
+/// JSON Schema of [`ViewState`] (the `view_state` commands).
+pub fn view_state_schema() -> String {
+    render::<ViewState>()
 }
 
 /// JSON Schema of [`Settings`] (the `settings` commands).

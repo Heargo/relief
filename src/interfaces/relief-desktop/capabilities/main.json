@@ -17,6 +17,8 @@
     "allow-code-references",
     "allow-review-state",
     "allow-set-review-state",
+    "allow-view-state",
+    "allow-set-view-state",
     "allow-review-notes",
     "allow-add-review-note",
     "allow-update-review-note",

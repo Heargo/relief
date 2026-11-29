@@ -186,6 +186,12 @@
       "button": "Comparaisons par dépôt",
       "title": "Comparaisons par dépôt",
       "back": "Retour au panneau"
+    },
+    "hide": {
+      "title": "Masqués",
+      "show": "Réafficher",
+      "showAll": "Tout réafficher",
+      "action": "Masquer"
     }
   },
   "review": {
@@ -256,7 +262,8 @@
       "modified_one": "{{count}} modifié",
       "removed_one": "{{count}} supprimé",
       "moved_one": "{{count}} déplacé",
-      "formatOnly_one": "{{count}} format seul"
+      "formatOnly_one": "{{count}} format seul",
+      "hidden": "{{count}} masqués sur la carte"
     },
     "legend": {
       "added": "Ajouté",
@@ -401,7 +408,8 @@
       },
       "commit": "Commit",
       "showAll": "Voir tous les commits",
-      "otherFiles": "{{count}} sans changement structurel"
+      "otherFiles": "{{count}} sans changement structurel",
+      "hidden": "masqué"
     },
     "notes": {
       "badge": "✎ {{count}}",

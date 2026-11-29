@@ -17,7 +17,7 @@ use relief_model::{
     ApiError, CoChangeResponse, CodeReference, CommitReadingResponse, DiffResponse,
     EdgeUsagesResponse, ImpactDirection, ImpactResponse, LogResponse, MetaResponse,
     MetricsResponse, NewReviewNote, NodeId, PathResponse, ReadingOrderResponse, RepoComparison,
-    ReviewNote, ReviewState, ReviewSummary, SearchResponse, Settings, SnapshotResponse,
+    ReviewNote, ReviewState, ReviewSummary, SearchResponse, Settings, SnapshotResponse, ViewState,
 };
 use tauri::{AppHandle, Builder, Manager, Runtime, State, WebviewUrl, WebviewWindowBuilder};
 
@@ -116,6 +116,8 @@ fn handlers<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         code_references,
         review_state,
         set_review_state,
+        view_state,
+        set_view_state,
         review_notes,
         add_review_note,
         update_review_note,
@@ -451,6 +453,19 @@ async fn set_review_state(
     run(session, move |s| {
         s.set_review_state(&required_range(range)?, &state)
             .map_err(api_error)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn view_state(session: Shared<'_>) -> Result<ViewState, ApiError> {
+    run(session, move |s| s.view_state().map_err(api_error)).await
+}
+
+#[tauri::command]
+async fn set_view_state(session: Shared<'_>, state: ViewState) -> Result<(), ApiError> {
+    run(session, move |s| {
+        s.set_view_state(&state).map_err(api_error)
     })
     .await
 }

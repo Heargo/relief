@@ -26,6 +26,8 @@ export class ReadingOrderSectionComponent {
   readonly persisted = input(true);
   /** Groups of files that make the same change: the entry stands for the whole group. */
   readonly repeated = input<RepeatedChange[]>([]);
+  /** Entries inside a hidden node of the map: they stay in the list, with a mention. */
+  readonly hiddenIds = input<ReadonlySet<string>>(new Set());
   readonly stepByStep = input(false);
   /** The current element of the step-by-step reading, null while it is off. */
   readonly current = input<string | null>(null);

@@ -413,3 +413,12 @@ app-map-canvas {
   margin: 8px 12px;
   font-size: 12px;
 }
+
+.hidden-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}

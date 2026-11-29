@@ -197,6 +197,7 @@ export interface Contract {
   MetricsResponse: MetricsResponse;
   CoChangeResponse: CoChangeResponse;
   ReviewState: ReviewState;
+  ViewState: ViewState;
   ReviewNote: ReviewNote;
   NewReviewNote: NewReviewNote;
   Settings: Settings;
@@ -672,6 +673,14 @@ export interface CoChangePair {
  */
 export interface ReviewState {
   seen: NodeId[];
+}
+/**
+ * How the repository is shown, whatever the range: the nodes the user hid from the map.
+ * Stored versioned; unknown fields are ignored when reading.
+ */
+export interface ViewState {
+  hidden?: NodeId[];
+  version?: number;
 }
 /**
  * A review note saved with the seen state of a range.

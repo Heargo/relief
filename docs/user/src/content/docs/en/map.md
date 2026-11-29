@@ -97,6 +97,12 @@ The arrows between boxes are the code's dependencies: imports, calls, component 
 - **Edges at the Symbols level**: even when a file shows its symbols, the arrows between two files stay one arrow per pair of files, and its number tells how many links it holds. Select a file or a symbol to see its arrows go down to the symbols; `Esc` folds them back. The inspector of an arrow still lists every symbol-to-symbol link.
 - **Unchanged edges**: the switch in the **Layers** menu of the top bar hides or shows the arrows. In review, it keeps only the dependencies the diff touches.
 
+### Hide elements
+
+A generated or tooling module clutters the map? Right-click its box, then **Hide**: the node, what it contains and their arrows go away, and the layout is redone without them. The **Hidden** section of the left sidebar, under Display, lists them: **Show again** brings one back, **Show all** brings them all back.
+
+Hiding is saved per repository in `.relief/state/view.json`, for every range. In review, a hidden element that holds changes is still counted in the PR card ("n hidden on the map") and in the reading order, marked "hidden"; picking it in the reading order shows it again.
+
 ### Why A depends on B
 
 Select a first node, then `Shift` + click a second one: relief looks for the shortest dependency path from the first to the second, along the edges, at symbol level. A file or a module stands for the symbols it contains. The path is highlighted on the map, and the inspector's **Path between two nodes** section lists it step by step; clicking a step selects it. If the two nodes are not linked in that direction, the section says "No dependency path". HTTP calls count according to the impact radius's **via HTTP** box. **Clear the path** removes the highlight.

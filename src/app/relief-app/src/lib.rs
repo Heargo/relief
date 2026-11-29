@@ -23,7 +23,7 @@ use relief_model::{
     EdgeKind, FileChange, FileRename, GraphDiff, GraphSnapshot, ImpactDirection, ImpactResponse,
     ImpactedNode, MetaResponse, Metrics, MetricsResponse, NewReviewNote, NodeId, NodeKind,
     NodeStatus, NoteStatus, PathResponse, ReadingItem, ReadingOrderResponse, ReadingReason,
-    ReviewNote, ReviewState, ReviewSummary, SearchHit, SearchResponse, SnapshotResponse,
+    ReviewNote, ReviewState, ReviewSummary, SearchHit, SearchResponse, SnapshotResponse, ViewState,
     WorkspaceMeta, WorkspaceRepoMeta,
 };
 use relief_rules::{Config, ConfigError, Rule, parse_config};
@@ -629,6 +629,40 @@ impl Session {
         let mut stored = self.read_stored_review(range)?;
         stored.state = state.clone();
         self.write_stored_review(range, &stored)
+    }
+
+    /// How the repository is shown (hidden nodes), whatever the range; the default when never saved.
+    pub fn view_state(&self) -> Result<ViewState, AppError> {
+        let file = self.view_state_file()?;
+        match fs::read_to_string(&file) {
+            Ok(text) => serde_json::from_str(&text)
+                .map_err(|e| AppError::DataDir(format!("cannot read {}: {e}", file.display()))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(ViewState::default()),
+            Err(e) => Err(AppError::DataDir(format!(
+                "cannot read {}: {e}",
+                file.display()
+            ))),
+        }
+    }
+
+    /// Saves the view state (temporary file, then `rename`).
+    pub fn set_view_state(&self, state: &ViewState) -> Result<(), AppError> {
+        let file = self.view_state_file()?;
+        let io =
+            |e: std::io::Error| AppError::DataDir(format!("cannot write {}: {e}", file.display()));
+        if let Some(dir) = file.parent() {
+            fs::create_dir_all(dir).map_err(io)?;
+        }
+        let text = serde_json::to_string_pretty(state)
+            .map_err(|e| AppError::DataDir(format!("cannot write {}: {e}", file.display())))?;
+        let tmp = file.with_extension(format!("json.{}.tmp", std::process::id()));
+        fs::write(&tmp, text).map_err(io)?;
+        fs::rename(&tmp, &file).map_err(io)
+    }
+
+    fn view_state_file(&self) -> Result<PathBuf, AppError> {
+        let data = self.data_dir.as_ref().ok_or(AppError::NoDataDir)?;
+        Ok(data.state_dir().join("view.json"))
     }
 
     /// The review notes of a range, in creation order.

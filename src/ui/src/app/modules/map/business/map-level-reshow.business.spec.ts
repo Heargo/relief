@@ -38,10 +38,10 @@ describe('MapBusiness.show keeping the view', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('aims at the forced level again on the new layout when the bounds change', () => {
+  it('aims at the forced level again on the new layout when the bounds change', async () => {
     const map = TestBed.inject(MapBusiness);
     map.setViewport(1000, 600);
-    map.show(GRAPH);
+    await map.show(GRAPH);
     map.setLevel(2);
     vi.advanceTimersByTime(1000);
     const before = map.camera();
@@ -52,10 +52,10 @@ describe('MapBusiness.show keeping the view', () => {
     expect(map.camera()).not.toEqual(before);
   });
 
-  it('leaves the camera alone when the bounds do not change', () => {
+  it('leaves the camera alone when the bounds do not change', async () => {
     const map = TestBed.inject(MapBusiness);
     map.setViewport(1000, 600);
-    map.show(GRAPH);
+    await map.show(GRAPH);
     map.setLevel(2);
     vi.advanceTimersByTime(1000);
     const before = map.camera();

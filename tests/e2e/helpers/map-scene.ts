@@ -288,3 +288,9 @@ export async function shiftClickNode(id: string): Promise<void> {
     browser.action('pointer').move({ x, y }).down().up().pause(0),
   ]);
 }
+
+/** A real pointer right click (context menu) at the node. */
+export async function rightClickNode(id: string): Promise<void> {
+  const { x, y } = await nodePoint(id);
+  await browser.action('pointer').move({ x, y }).down({ button: 2 }).up({ button: 2 }).perform();
+}

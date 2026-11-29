@@ -106,6 +106,7 @@ import { NodePanelComponent } from '../node-panel/node-panel.component';
 import { EdgeUsagesComponent } from '../edge-usages/edge-usages.component';
 import { EdgeUsagesBusiness } from '../../business/edge-usages.business';
 import { hasCodeUsages } from '../../helpers/edge-usages.logic';
+import { markHiddenReading } from '../../helpers/hidden.logic';
 
 /** Level of the map at which the files are drawn: where a big review starts. */
 const CHANGED_FILES_LEVEL = 2;
@@ -360,6 +361,7 @@ export class MapPageComponent implements OnInit {
     const id = this.map.selectedNodeId();
     return (id && this.riskState.metrics()[id]) || null;
   });
+  protected readonly hiddenLabel = nodeLabel;
   protected readonly labelOf = (id: string): string => this.map.label(id);
 
   /** What the step-by-step reading keeps sharp; null while it is off. */
@@ -380,6 +382,25 @@ export class MapPageComponent implements OnInit {
     const changed = diff.diff.nodes.map((n) => n.id).filter((id) => id.includes('::sym:'));
     return focusSet(snapshot.graph, changed);
   });
+
+  /** The reading entries inside a hidden node: they stay in the list, marked hidden. */
+  protected readonly hiddenReadingIds = computed(
+    () =>
+      new Set(
+        markHiddenReading(this.map.sourceGraphSignal(), this.map.hidden(), this.reading.items())
+          .filter((m) => m.hidden)
+          .map((m) => m.item.id),
+      ),
+  );
+
+  /** Selects a reading entry; a hidden one is shown again first. */
+  protected selectReading(id: string): void {
+    if (!this.map.isHidden(id)) {
+      this.map.selectResult(id);
+      return;
+    }
+    void this.map.reveal(id).then(() => this.map.selectResult(id));
+  }
 
   /** The ids of the entries of the list that are seen, for the boxes. */
   protected readonly seenIds = computed(() => {
@@ -730,7 +751,7 @@ export class MapPageComponent implements OnInit {
     const target = this.reading.stepByStep()
       ? this.reading.stepCurrent(move === 'next' ? 1 : -1)
       : this.reading.step(current, move === 'next' ? 1 : -1);
-    if (target) this.map.selectResult(target);
+    if (target) this.selectReading(target);
   }
 
   protected selectRule(ruleId: string): void {
@@ -789,7 +810,7 @@ export class MapPageComponent implements OnInit {
     const current = this.map.selectedNodeId();
     if (!current || !this.reading.has(current)) return;
     const next = this.reading.markSeenAndNext(current);
-    if (next) this.map.selectResult(next);
+    if (next) this.selectReading(next);
   }
 
   protected onQuery(value: string): void {

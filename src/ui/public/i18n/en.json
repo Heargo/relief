@@ -186,6 +186,12 @@
       "button": "Comparisons per repository",
       "title": "Comparisons per repository",
       "back": "Back to the panel"
+    },
+    "hide": {
+      "title": "Hidden",
+      "show": "Show again",
+      "showAll": "Show all",
+      "action": "Hide"
     }
   },
   "review": {
@@ -256,7 +262,8 @@
       "modified_one": "{{count}} modified",
       "removed_one": "{{count}} removed",
       "moved_one": "{{count}} moved",
-      "formatOnly_one": "{{count}} format only"
+      "formatOnly_one": "{{count}} format only",
+      "hidden": "{{count}} hidden on the map"
     },
     "legend": {
       "added": "Added",
@@ -401,7 +408,8 @@
       },
       "commit": "Commit",
       "showAll": "See all the commits",
-      "otherFiles": "{{count}} without structural change"
+      "otherFiles": "{{count}} without structural change",
+      "hidden": "hidden"
     },
     "notes": {
       "badge": "✎ {{count}}",

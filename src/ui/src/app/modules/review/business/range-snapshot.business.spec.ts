@@ -127,7 +127,7 @@ describe('the map snapshot follows the head of the range', () => {
     await repo.load();
     await diff.load('main...feat/promo-codes');
     map.setViewport(1000, 600);
-    map.show(repo.snapshot()!.graph);
+    await map.show(repo.snapshot()!.graph);
     expect(map.search('brand-new')).toEqual([]);
     map.setLevel(1);
 

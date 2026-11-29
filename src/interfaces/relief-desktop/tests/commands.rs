@@ -420,6 +420,36 @@ fn review_state_without_a_data_dir_is_no_data_dir() {
 }
 
 #[test]
+fn view_state_round_trips_through_the_ipc() {
+    let h = harness_with(true);
+    let empty = call(&h, "view_state", json!({})).unwrap();
+    assert_eq!(empty["hidden"], json!([]));
+    call(
+        &h,
+        "set_view_state",
+        json!({ "state": { "version": 1, "hidden": ["pkg:@acme/db", INVOICE_FILE] } }),
+    )
+    .unwrap();
+    let got = call(&h, "view_state", json!({})).unwrap();
+    assert_eq!(got["version"], 1);
+    assert_eq!(got["hidden"], json!(["pkg:@acme/db", INVOICE_FILE]));
+}
+
+#[test]
+fn view_state_without_a_data_dir_is_no_data_dir() {
+    let h = harness();
+    assert_error(call(&h, "view_state", json!({})), "no_data_dir");
+    assert_error(
+        call(
+            &h,
+            "set_view_state",
+            json!({ "state": { "version": 1, "hidden": ["pkg:@acme/db"] } }),
+        ),
+        "no_data_dir",
+    );
+}
+
+#[test]
 fn review_summary_of_an_unknown_ref_is_unknown_ref() {
     let h = harness();
     assert_error(

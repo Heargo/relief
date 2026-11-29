@@ -10,6 +10,7 @@ use relief_model::contract::{
     new_review_note_schema, path_response_schema, reading_order_response_schema,
     repo_comparison_schema, review_note_schema, review_state_schema, review_summary_schema,
     search_response_schema, settings_schema, snapshot_response_schema, snapshot_schema,
+    view_state_schema,
 };
 
 fn main() -> ExitCode {
@@ -33,6 +34,7 @@ fn main() -> ExitCode {
             co_change_response_schema(),
         ),
         ("review-state.schema.json", review_state_schema()),
+        ("view-state.schema.json", view_state_schema()),
         ("review-note.schema.json", review_note_schema()),
         ("new-review-note.schema.json", new_review_note_schema()),
         ("settings.schema.json", settings_schema()),

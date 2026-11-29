@@ -142,6 +142,11 @@
         />
         <span class="body">
           <code>{{ label(item.id) }}</code>
+          @if (hiddenIds().has(item.id)) {
+            <span class="tag" data-testid="reading-hidden">{{
+              'review.reading.hidden' | translate
+            }}</span>
+          }
           @if (groupSize(item.id); as size) {
             <span class="tag" data-testid="reading-group-size">
               {{ 'review.repeated.identical' | translate: { count: size } }}

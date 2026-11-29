@@ -15,6 +15,8 @@ fn main() {
         "code_references",
         "review_state",
         "set_review_state",
+        "view_state",
+        "set_view_state",
         "review_notes",
         "add_review_note",
         "update_review_note",

@@ -4,6 +4,7 @@
   data-testid="map-canvas"
   (pointerdown)="startPan($event)"
   (dblclick)="onDoubleClick($event)"
+  (contextmenu)="onContextMenu($event)"
 >
   <canvas
     #surface
@@ -18,6 +19,26 @@
   <div class="map-announce" data-testid="map-announce" aria-live="polite">
     {{ announcement() }}
   </div>
+  @if (menu(); as m) {
+    <div
+      class="map-menu"
+      data-testid="node-menu"
+      role="menu"
+      [style.left.px]="m.x"
+      [style.top.px]="m.y"
+      (pointerdown)="$event.stopPropagation()"
+    >
+      <button
+        type="button"
+        class="iconbtn"
+        role="menuitem"
+        data-testid="node-menu-hide"
+        (click)="hideFromMenu(m.id)"
+      >
+        {{ 'map.hide.action' | translate }}
+      </button>
+    </div>
+  }
   @if (tip(); as t) {
     <div class="map-tooltip" data-testid="map-tooltip" [style.left.px]="t.x" [style.top.px]="t.y">
       {{ t.text }}

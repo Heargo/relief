@@ -19,6 +19,7 @@ import type {
   NewReviewNote,
   ReviewNote,
   ReviewState,
+  ViewState,
   Settings,
   ReviewSummary,
   RulesResponse,
@@ -168,6 +169,16 @@ export class ReliefApiService {
   /** Saves what is marked seen in a range. */
   setReviewState(range: string, state: ReviewState): Promise<void> {
     return this.command<void>('set_review_state', { range, state });
+  }
+
+  /** The nodes hidden from the map, whatever the range (nothing hidden when never saved). */
+  viewState(): Promise<ViewState> {
+    return this.command<ViewState>('view_state');
+  }
+
+  /** Saves the nodes hidden from the map. */
+  setViewState(state: ViewState): Promise<void> {
+    return this.command<void>('set_view_state', { state });
   }
 
   /** The comparison to open with: the opening range, else the saved defaults, else the working tree against main. */

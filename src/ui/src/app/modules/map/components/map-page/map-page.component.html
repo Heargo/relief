@@ -307,6 +307,11 @@
                           | translate: { seen: progress.seen, total: progress.total }
                       }}
                     </p>
+                    @if (hiddenReadingIds().size > 0) {
+                      <p class="hint" data-testid="pr-hidden">
+                        {{ 'review.card.hidden' | translate: { count: hiddenReadingIds().size } }}
+                      </p>
+                    }
                   }
                 }
               </section>
@@ -329,7 +334,8 @@
                 (commitSelect)="reading.selectCommit($event)"
                 (showAll)="reading.selectCommit(null)"
                 (modeChange)="reading.setMode($event)"
-                (nodeSelect)="map.selectResult($event)"
+                [hiddenIds]="hiddenReadingIds()"
+                (nodeSelect)="selectReading($event)"
                 (toggle)="reading.toggle($event)"
                 (groupMark)="reading.markGroup($event)"
                 (markNext)="markSeenAndNext()"
@@ -422,6 +428,35 @@
                   </button>
                 </div>
               </section>
+              @if (map.hiddenNodes().length > 0) {
+                <section class="sec" data-testid="hidden-section">
+                  <h3>{{ 'map.hide.title' | translate }}</h3>
+                  <ul class="hidden-list">
+                    @for (id of map.hiddenNodes(); track id) {
+                      <li>
+                        <button
+                          type="button"
+                          class="iconbtn"
+                          data-testid="hidden-item"
+                          [attr.data-node-id]="id"
+                          [title]="'map.hide.show' | translate"
+                          (click)="map.unhide(id)"
+                        >
+                          {{ hiddenLabel(id) }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                  <button
+                    type="button"
+                    class="iconbtn"
+                    data-testid="hidden-show-all"
+                    (click)="map.showAllHidden()"
+                  >
+                    {{ 'map.hide.showAll' | translate }}
+                  </button>
+                </section>
+              }
             </div>
           }
         }

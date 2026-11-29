@@ -304,6 +304,34 @@ pub struct ReviewState {
     pub seen: Vec<NodeId>,
 }
 
+/// How the repository is shown, whatever the range: the nodes the user hid from the map.
+/// Stored versioned; unknown fields are ignored when reading.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ViewState {
+    #[serde(default = "ViewState::current_version")]
+    pub version: u32,
+    #[serde(default)]
+    pub hidden: Vec<NodeId>,
+}
+
+impl ViewState {
+    /// The version written to `view.json`.
+    pub const VERSION: u32 = 1;
+
+    fn current_version() -> u32 {
+        Self::VERSION
+    }
+}
+
+impl Default for ViewState {
+    fn default() -> Self {
+        Self {
+            version: Self::VERSION,
+            hidden: Vec::new(),
+        }
+    }
+}
+
 /// The kind of a review note, from the least to the most serious.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

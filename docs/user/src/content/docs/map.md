@@ -97,6 +97,12 @@ Les flèches entre les boîtes sont les dépendances du code : imports, appels, 
 - **Arêtes au niveau Symboles** : même quand un fichier montre ses symboles, les flèches entre deux fichiers restent une flèche par paire de fichiers, et son nombre dit combien de liens elle porte. Sélectionnez un fichier ou un symbole pour voir ses flèches descendre jusqu'aux symboles ; `Échap` les replie. L'inspecteur d'une flèche liste toujours tous les liens de symbole à symbole.
 - **Arêtes inchangées** : l'interrupteur du menu **Calques**, dans la barre du haut, masque ou affiche les flèches. En relecture, il ne garde que les dépendances touchées par le diff.
 
+### Masquer des éléments
+
+Un module généré ou d'outillage encombre la carte ? Clic droit sur sa boîte, puis **Masquer** : le nœud, ce qu'il contient et leurs flèches disparaissent, et la disposition se refait sans eux. La section **Masqués** de la barre de gauche, sous Affichage, les liste : **Réafficher** remet un élément, **Tout réafficher** les remet tous.
+
+Le masquage est enregistré par dépôt dans `.relief/state/view.json`, pour toutes les plages. En relecture, un élément masqué qui contient des changements reste compté dans la carte de la PR (« n masqués sur la carte ») et dans l'ordre de lecture, avec la mention « masqué » ; le choisir dans l'ordre de lecture le réaffiche.
+
 ### Pourquoi A dépend de B
 
 Sélectionnez un premier nœud, puis `Maj` + clic sur un second : relief cherche le plus court chemin de dépendances du premier vers le second, dans le sens des arêtes, au niveau des symboles. Un fichier ou un module vaut pour les symboles qu'il contient. Le chemin est surligné sur la carte, et la section **Chemin entre deux nœuds** de l'inspecteur le liste étape par étape ; un clic sur une étape la sélectionne. Si les deux nœuds ne sont pas reliés dans ce sens, la section dit « Aucun chemin de dépendances ». Les appels HTTP comptent selon la case **via HTTP** du rayon d'impact. **Effacer le chemin** retire le surlignage.
