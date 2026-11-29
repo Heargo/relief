@@ -228,3 +228,9 @@ Sur la carte, un badge sur le nœud compte ses notes ouvertes, de la couleur du 
 La section **Notes** de la barre de gauche liste les notes, filtrables par type et par état ; un clic sélectionne et cadre le nœud. Une note dont le nœud a disparu (après un rechargement du working tree, par exemple) reste listée, marquée « nœud disparu ».
 
 Les notes sont enregistrées avec la progression « vu », par dépôt et par plage, dans `.relief/state/review/`.
+
+## Exporter la relecture
+
+Sans sélection, **Copier la relecture**, en haut de la vue d'ensemble du panneau de droite, copie dans le presse-papiers un résumé Markdown à coller dans la PR : la plage, la progression (« 1/14 vus »), les signaux (signatures cassantes, nouveaux couplages, violations introduites) et les notes ouvertes, groupées par fichier, chacune avec `chemin:ligne`, son type et son symbole. Les notes réglées ne sont pas copiées. Le bouton affiche « Copié » un instant.
+
+Le texte est en anglais, pour être lu par tous les relecteurs de la PR.

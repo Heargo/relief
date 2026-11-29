@@ -228,3 +228,7 @@ On the map, a badge on the node counts its open notes, in the color of the most 
 The **Notes** section of the left sidebar lists the notes, filterable by kind and state; a click selects and frames the node. A note whose node has gone (after a working-tree reload, for example) stays listed, marked "node gone".
 
 Notes are saved with the "seen" progress, per repository and per range, in `.relief/state/review/`.
+
+## Export the review
+
+With nothing selected, **Copy review**, at the top of the overview in the right panel, copies a Markdown summary to the clipboard, ready to paste into the PR: the range, the progress ("1/14 seen"), the signals (breaking signatures, new couplings, introduced violations) and the open notes, grouped by file, each with `path:line`, its kind and its symbol. Settled notes are left out. The button shows "Copied" for a moment.

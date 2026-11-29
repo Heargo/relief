@@ -19,7 +19,7 @@ ul {
   list-style: none;
 }
 
-button {
+button:not(.iconbtn) {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;

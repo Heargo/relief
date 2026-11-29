@@ -79,6 +79,32 @@ describe('ReliefApiService', () => {
     }
   });
 
+  it('copyText pushes into window.__reliefE2eCopies when it is an array, without the clipboard (R10, e2e only)', async () => {
+    const holder = window as unknown as { __reliefE2eCopies?: string[] };
+    holder.__reliefE2eCopies = [];
+    try {
+      await service.copyText('# Review');
+      expect(holder.__reliefE2eCopies).toEqual(['# Review']);
+    } finally {
+      delete holder.__reliefE2eCopies;
+    }
+  });
+
+  it('copyText writes to the clipboard otherwise', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await service.copyText('# Review');
+    expect(writeText).toHaveBeenCalledWith('# Review');
+  });
+
+  it('reviewMarkdown invokes review_markdown', async () => {
+    const calls = mockTauri(() => '# Review');
+    expect(await service.reviewMarkdown('a...b')).toBe('# Review');
+    expect(calls).toEqual([
+      { cmd: 'review_markdown', args: { range: 'a...b', includeResolved: false } },
+    ]);
+  });
+
   it('openRepo rejects with the API message', async () => {
     mockTauri(() => {
       throw { code: 'not_a_repository', message: 'not a git repository: /tmp/x' };

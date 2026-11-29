@@ -149,6 +149,30 @@ export class ReliefApiService {
     return this.command<ReviewNote[]>('review_notes', { range });
   }
 
+  /** The Markdown of the review of a range; the resolved notes only when asked for. */
+  reviewMarkdown(range: string, includeResolved = false): Promise<string> {
+    return this.command<string>('review_markdown', { range, includeResolved });
+  }
+
+  /**
+   * Copies a text to the clipboard.
+   *
+   * E2E ONLY: tauri-driver cannot read the clipboard, so when `window.__reliefE2eCopies` is an
+   * array, the text is pushed into it instead. Only the e2e specs set it; inert in normal use.
+   */
+  async copyText(text: string): Promise<void> {
+    const sink = (window as unknown as { __reliefE2eCopies?: unknown }).__reliefE2eCopies;
+    if (Array.isArray(sink)) {
+      sink.push(text);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (error) {
+      throw new Error(messageOf(error));
+    }
+  }
+
   addReviewNote(range: string, note: NewReviewNote): Promise<ReviewNote> {
     return this.command<ReviewNote>('add_review_note', { range, note });
   }

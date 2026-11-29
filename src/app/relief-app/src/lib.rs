@@ -31,6 +31,7 @@ use relief_rules::{Config, ConfigError, Rule, parse_config};
 mod data_dir;
 mod error;
 mod range;
+mod review_markdown;
 mod union;
 mod workspace;
 
@@ -668,6 +669,54 @@ impl Session {
     /// The review notes of a range, in creation order.
     pub fn review_notes(&self, range: &RangeSpec) -> Result<Vec<ReviewNote>, AppError> {
         Ok(self.read_stored_review(range)?.notes)
+    }
+
+    /// The Markdown of the review of a range: progress, signals and notes (the resolved ones
+    /// only when `include_resolved`).
+    pub fn review_markdown(
+        &self,
+        range: &RangeSpec,
+        include_resolved: bool,
+    ) -> Result<String, AppError> {
+        let stored = self.read_stored_review(range)?;
+        let summary = self.review_summary(&ReviewSummaryRequest {
+            range: Some(range.clone()),
+        })?;
+        let order = |granularity| {
+            self.reading_order(&ReadingOrderRequest {
+                range: Some(range.clone()),
+                granularity,
+            })
+        };
+        let files = order(relief_diff::Granularity::File)?.items;
+        let symbols = order(relief_diff::Granularity::Symbol)?.items;
+        let seen = |id: &NodeId| stored.state.seen.contains(id);
+        let seen_files = files
+            .iter()
+            .filter(|f| {
+                let own: Vec<&ReadingItem> =
+                    symbols.iter().filter(|s| s.id.file_id() == f.id).collect();
+                if own.is_empty() {
+                    seen(&f.id)
+                } else {
+                    own.iter().all(|s| seen(&s.id))
+                }
+            })
+            .count();
+        let notes: Vec<ReviewNote> = stored
+            .notes
+            .into_iter()
+            .filter(|n| include_resolved || n.status == NoteStatus::Open)
+            .collect();
+        Ok(review_markdown::format_review(
+            range.text(),
+            review_markdown::Progress {
+                seen: seen_files,
+                total: files.len(),
+            },
+            &summary,
+            &notes,
+        ))
     }
 
     /// Adds an open note to a range.

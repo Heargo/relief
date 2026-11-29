@@ -20,6 +20,8 @@ export class ReviewNotesBusiness {
   private readonly _filter = signal<NoteFilter>({ kind: 'all', status: 'all' });
   private readonly _error = signal<string | null>(null);
   private readonly _form = signal<NoteAnchor | null>(null);
+  private readonly _copied = signal(false);
+  private copiedTimer: ReturnType<typeof setTimeout> | null = null;
   private range = 'HEAD';
   private token = 0;
 
@@ -29,6 +31,8 @@ export class ReviewNotesBusiness {
   readonly filter = this._filter.asReadonly();
   /** The anchor of the note being written; null while the form is closed. */
   readonly form = this._form.asReadonly();
+  /** The review was just copied (shown for a moment). */
+  readonly copied = this._copied.asReadonly();
   readonly shown = computed(() => filterNotes(this._notes(), this._filter()));
 
   async load(range: string | null): Promise<void> {
@@ -40,6 +44,16 @@ export class ReviewNotesBusiness {
     } catch {
       if (token === this.token) this._notes.set([]);
     }
+  }
+
+  /** Copies the Markdown of the review (open notes only) to the clipboard. */
+  async copyReview(): Promise<void> {
+    await this.attempt(async () => {
+      await this.api.copyText(await this.api.reviewMarkdown(this.range, false));
+      this._copied.set(true);
+      if (this.copiedTimer !== null) clearTimeout(this.copiedTimer);
+      this.copiedTimer = setTimeout(() => this._copied.set(false), 2000);
+    });
   }
 
   setFilter(filter: NoteFilter): void {

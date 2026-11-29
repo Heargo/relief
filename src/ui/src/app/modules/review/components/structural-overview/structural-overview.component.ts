@@ -36,7 +36,9 @@ export class StructuralOverviewComponent {
   private readonly language = inject(LanguageBusiness);
 
   readonly summary = input.required<ReviewSummary>();
+  readonly copied = input(false);
   readonly nodeSelect = output<string>();
+  readonly copyReview = output<void>();
 
   protected readonly label = nodeLabel;
   protected readonly violations = computed(() => splitViolations(this.summary().violations));

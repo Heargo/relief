@@ -20,6 +20,7 @@
     "allow-view-state",
     "allow-set-view-state",
     "allow-review-notes",
+    "allow-review-markdown",
     "allow-add-review-note",
     "allow-update-review-note",
     "allow-delete-review-note",

@@ -119,6 +119,7 @@ fn handlers<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         view_state,
         set_view_state,
         review_notes,
+        review_markdown,
         add_review_note,
         update_review_note,
         delete_review_note,
@@ -474,6 +475,19 @@ async fn set_view_state(session: Shared<'_>, state: ViewState) -> Result<(), Api
 async fn review_notes(session: Shared<'_>, range: String) -> Result<Vec<ReviewNote>, ApiError> {
     run(session, move |s| {
         s.review_notes(&required_range(range)?).map_err(api_error)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn review_markdown(
+    session: Shared<'_>,
+    range: String,
+    include_resolved: bool,
+) -> Result<String, ApiError> {
+    run(session, move |s| {
+        s.review_markdown(&required_range(range)?, include_resolved)
+            .map_err(api_error)
     })
     .await
 }

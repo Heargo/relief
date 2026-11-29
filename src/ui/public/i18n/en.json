@@ -327,6 +327,8 @@
       "repeated": "Repeated changes",
       "repeatedRow": "{{count}} files: {{summary}}",
       "repeatedMembers": "Show the files of the group",
+      "copy": "Copy review",
+      "copied": "Copied",
       "title": "Structural changes",
       "signatures": "Modified signatures",
       "violations": "Rule violations introduced",

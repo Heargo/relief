@@ -593,7 +593,12 @@
           review.reviewMode()
         ) {
           @if (overview.summary(); as summary) {
-            <app-structural-overview [summary]="summary" (nodeSelect)="map.selectResult($event)" />
+            <app-structural-overview
+              [summary]="summary"
+              [copied]="notes.copied()"
+              (nodeSelect)="map.selectResult($event)"
+              (copyReview)="notes.copyReview()"
+            />
           }
         }
         @if (!map.selectedEdge() && map.selectedNodeId(); as nodeId) {

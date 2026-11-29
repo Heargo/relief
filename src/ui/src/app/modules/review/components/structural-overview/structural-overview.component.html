@@ -1,5 +1,8 @@
 <div class="overview" data-testid="structural-overview">
   <h3>{{ 'review.overview.title' | translate }}</h3>
+  <button type="button" class="iconbtn" data-testid="copy-review" (click)="copyReview.emit()">
+    {{ (copied() ? 'review.overview.copied' : 'review.overview.copy') | translate }}
+  </button>
 
   @if (summary().signatures.length > 0) {
     <section data-testid="overview-group" data-group="signatures">

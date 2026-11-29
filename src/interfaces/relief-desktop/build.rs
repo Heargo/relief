@@ -18,6 +18,7 @@ fn main() {
         "view_state",
         "set_view_state",
         "review_notes",
+        "review_markdown",
         "add_review_note",
         "update_review_note",
         "delete_review_note",
