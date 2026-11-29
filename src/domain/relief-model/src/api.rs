@@ -304,7 +304,8 @@ pub struct ReviewState {
     pub seen: Vec<NodeId>,
 }
 
-/// How the repository is shown, whatever the range: the nodes the user hid from the map.
+/// How the repository is shown, whatever the range: the nodes the user hid from the map and the
+/// order of the children of the containers the user arranged.
 /// Stored versioned; unknown fields are ignored when reading.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct ViewState {
@@ -312,6 +313,9 @@ pub struct ViewState {
     pub version: u32,
     #[serde(default)]
     pub hidden: Vec<NodeId>,
+    /// Children of a container in the order the user chose (parent id -> child ids).
+    #[serde(default)]
+    pub order: std::collections::BTreeMap<NodeId, Vec<NodeId>>,
 }
 
 impl ViewState {
@@ -328,6 +332,7 @@ impl Default for ViewState {
         Self {
             version: Self::VERSION,
             hidden: Vec::new(),
+            order: std::collections::BTreeMap::new(),
         }
     }
 }

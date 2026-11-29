@@ -69,6 +69,19 @@ type Sized = Placed;
 /** Order of the children of each container (key `null`: the children of the repo). */
 export type ChildOrder = Map<string | null, string[]>;
 
+/**
+ * An order with some containers fixed by the user (`manual` holds their keys). The top level of
+ * such an order packs at least two boxes per row, so a box can sit to the left of another.
+ */
+export class ManualChildOrder extends Map<string | null, string[]> {
+  constructor(
+    entries: Iterable<readonly [string | null, string[]]>,
+    readonly manual: ReadonlySet<string | null>,
+  ) {
+    super(entries);
+  }
+}
+
 /** The nodes of the graph grouped by container: what the layout needs, whatever the order. */
 export interface LayoutInput {
   rootNodes: Node[];
@@ -126,7 +139,7 @@ export function layoutInput(input: LayoutInput, order?: ChildOrder): MapLayout {
   rootNodes = [...rootNodes].sort((a, b) => rankOf(a.kind) - rankOf(b.kind));
 
   const sized = rootNodes.map((n) => size(n, childrenOf));
-  const placed = shelfPack(sized);
+  const placed = shelfPack(sized, order instanceof ManualChildOrder && order.manual.has(null));
 
   const nodes = new Map<string, LaidOutNode>();
   const roots: string[] = [];
@@ -170,10 +183,13 @@ function size(node: Node, childrenOf: Map<string, Node[]>): Sized {
 }
 
 /** Rows of roots, wrapped so the whole map stays roughly 4:3 instead of one long line. */
-function shelfPack(roots: Sized[]): Placed[] {
+function shelfPack(roots: Sized[], pairs = false): Placed[] {
   const area = roots.reduce((sum, r) => sum + r.w * r.h, 0);
-  const widest = roots.reduce((max, r) => Math.max(max, r.w), 0);
-  const maxRowW = Math.max(widest, Math.sqrt(area) * 1.35);
+  const widths = roots.map((r) => r.w).sort((a, b) => b - a);
+  const widest = widths[0] ?? 0;
+  // `pairs`: the order is the user's, a row holds at least the two widest boxes
+  const two = pairs && widths.length > 1 ? widths[0] + ROOT_GAP + widths[1] : 0;
+  const maxRowW = Math.max(widest, two, Math.sqrt(area) * 1.35);
   const placed: Placed[] = [];
   let x = 0;
   let y = 0;

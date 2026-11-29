@@ -69,6 +69,10 @@ export interface SceneNode {
   repeated?: { count: number } | null;
   /** Open review notes on the node or below it (kind = most serious), null without. */
   notes?: NoteBadge | null;
+  /** The user ordered the children of this container by hand ("manual order"). */
+  manual?: boolean;
+  /** Added after the order was made: it comes last, with the "new" chip. */
+  fresh?: boolean;
   emphasis: NodeEmphasis | null;
   rect: SceneRect;
   /** Height in pixels of the header of an open container, 0 for the others. */
@@ -171,6 +175,10 @@ export interface MapSceneInput {
   repeated?: { counts: ReadonlyMap<string, number>; faded: ReadonlySet<string> };
   /** Open review notes by node, rolled up into the boxes. */
   notes?: ReadonlyMap<string, NoteBadge>;
+  /** The containers ordered by hand. */
+  manual?: ReadonlySet<string>;
+  /** The nodes that came after the order was made. */
+  fresh?: ReadonlySet<string>;
   /** Width in pixels of a text in a CSS font; the component measures with a canvas. */
   measureLabel?: (text: string, font: string) => number;
 }
@@ -311,6 +319,8 @@ function sceneNode(node: VisibleNode, input: MapSceneInput, selecting: boolean):
     faded: (!!input.focus && fadedNode(node.id, input)) || !!input.repeated?.faded.has(node.id),
     repeated: repeatedCount === undefined ? null : { count: repeatedCount },
     notes: input.notes?.get(node.id) ?? null,
+    manual: input.manual?.has(node.id) || undefined,
+    fresh: input.fresh?.has(node.id) || undefined,
     test: input.tests?.isTest(node.id) ?? false,
     testedBy: input.tests?.badges.get(node.id) ?? null,
     deepFade: !!input.stepEdges && !!input.focus && fadedNode(node.id, input),

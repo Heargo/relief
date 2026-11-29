@@ -109,7 +109,14 @@
     "layout": {
       "title": "Layout",
       "fewerCrossings": "Fewer crossings",
-      "rawGrid": "Raw grid"
+      "rawGrid": "Raw grid",
+      "reset": "Reset layout",
+      "personal": "Personal layout",
+      "resetShort": "Reset",
+      "manual": "✋ manual order",
+      "new": "new",
+      "moved": "Moved",
+      "undo": "Undo"
     },
     "repoLabels": {
       "title": "Labels",

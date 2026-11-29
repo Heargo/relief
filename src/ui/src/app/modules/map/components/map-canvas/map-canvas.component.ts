@@ -35,10 +35,14 @@ import type { ImpactMarks } from '../../../review/helpers/impact.logic';
 import type { PathMarks } from '../../../review/helpers/path.logic';
 import type { ReadingNodeState } from '../../../review/business/reading-order.business';
 import { isClick } from '../../helpers/pointer.logic';
+import { dragStarted } from '../../helpers/layout-drag.logic';
 import { buildMapScene, type SceneRect } from '../../helpers/map-scene.logic';
 import { symbolIcon } from '../../helpers/node-content.logic';
 import { hitTest, type MapHit } from '../../helpers/map-hit.logic';
 import { createMapPainter, readPalette, type Palette } from './map-painter';
+
+/** Height, in screen pixels, of the band at the top of a box that grabs it. */
+const DRAG_BAND_PX = 24;
 
 /** Distance, in screen pixels, a pointer must move within one frame to be tested again. */
 const HOVER_STEP_PX = 3;
@@ -51,7 +55,7 @@ const HOVER_STEP_PX = 3;
   selector: 'app-map-canvas',
   imports: [TranslatePipe],
   templateUrl: './map-canvas.component.html',
-  styleUrl: './map-canvas.component.scss',
+  styleUrls: ['./map-canvas.component.scss', './map-canvas-drag.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
@@ -183,6 +187,8 @@ export class MapCanvasComponent {
       this.risk();
       this.loading();
       this.map.testBadges();
+      this.map.manualContainers();
+      this.map.newNodes();
       untracked(() => this.schedule(draw));
     });
     afterNextRender(() => this.listen());
@@ -272,7 +278,25 @@ export class MapCanvasComponent {
     });
   }
 
+  /** The grip of a header that can be dragged, at its right end. */
+  private showGrip(id: string | null): void {
+    const node = id === null ? undefined : this.nodeById().get(id);
+    if (!node) {
+      if (this.grip()) this.grip.set(null);
+      return;
+    }
+    const { scale, tx, ty } = this.map.camera();
+    const header = Math.max(node.headerHeight, DRAG_BAND_PX);
+    const next = {
+      x: (node.rect.x + node.rect.w) * scale + tx - 14,
+      y: node.rect.y * scale + ty + Math.min(header, node.rect.h * scale) / 2,
+    };
+    const now = this.grip();
+    if (!now || now.x !== next.x || now.y !== next.y) this.grip.set(next);
+  }
+
   protected onHoverLeave(): void {
+    this.grip.set(null);
     cancelAnimationFrame(this.hoverFrame);
     this.hoverFrame = 0;
     this.hoverEvent = null;
@@ -283,7 +307,9 @@ export class MapCanvasComponent {
 
   private hover(event: PointerEvent): void {
     const hit = this.hitAt(event.clientX, event.clientY);
-    this.surface().nativeElement.style.cursor = hit ? 'pointer' : '';
+    const handle = this.dragHandleAt(event.clientX, event.clientY);
+    this.surface().nativeElement.style.cursor = handle ? 'grab' : hit ? 'pointer' : '';
+    this.showGrip(handle);
     this.map.setHoveredEdge(
       hit && (hit.kind === 'edge' || hit.kind === 'label') ? { from: hit.from, to: hit.to } : null,
     );
@@ -429,6 +455,8 @@ export class MapCanvasComponent {
       ),
       tests: { isTest: (id) => this.map.isTest(id), badges: this.map.testBadges() },
       notes: this.notes(),
+      manual: this.map.manualContainers(),
+      fresh: this.map.newNodes(),
       measureLabel,
     });
   }
@@ -537,6 +565,59 @@ export class MapCanvasComponent {
     void this.map.hide(id);
   }
 
+  /** The box whose header is under a client point, when it can be dragged among its siblings. */
+  private dragHandleAt(clientX: number, clientY: number): string | null {
+    const hit = this.hitAt(clientX, clientY);
+    if (hit?.kind !== 'node') return null;
+    const node = this.nodeById().get(hit.id);
+    if (!node || !this.map.canDrag(node.id)) return null;
+    const rect = this.canvas().nativeElement.getBoundingClientRect();
+    const { scale, tx, ty } = this.map.camera();
+    const x = (clientX - rect.left - tx) / scale;
+    const y = (clientY - rect.top - ty) / scale;
+    const inTab =
+      node.tabRect !== null &&
+      x >= node.tabRect.x &&
+      x <= node.tabRect.x + node.tabRect.w &&
+      y >= node.tabRect.y &&
+      y <= node.tabRect.y + node.tabRect.h;
+    const band = Math.max(node.headerHeight, DRAG_BAND_PX) / scale;
+    return inTab || y - node.rect.y <= band ? node.id : null;
+  }
+
+  /** The grip shown on the header of a box that can be dragged, under the pointer. */
+  protected readonly grip = signal<{ x: number; y: number } | null>(null);
+
+  /** The box being dragged, in screen pixels, for the overlay. */
+  protected readonly dragView = computed(() => {
+    const drag = this.map.drag();
+    if (!drag) return null;
+    const { scale, tx, ty } = this.map.camera();
+    const box = (r: { x: number; y: number; w: number; h: number }) => ({
+      left: r.x * scale + tx,
+      top: r.y * scale + ty,
+      width: r.w * scale,
+      height: r.h * scale,
+    });
+    return {
+      inside: drag.inside,
+      label: this.map.info(drag.id)?.label ?? '',
+      slot: box(drag.slot),
+      container: box(drag.container),
+      floating: box(drag.floating),
+    };
+  });
+
+  @HostListener('document:keydown', ['$event'])
+  protected undoOnShortcut(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z')
+      return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('input, textarea, [contenteditable="true"]') || !this.map.moved()) return;
+    event.preventDefault();
+    void this.map.undoMove();
+  }
+
   protected startPan(event: PointerEvent): void {
     const target = event.target instanceof Element ? event.target : null;
     if (this.menu() && !target?.closest('.map-menu')) this.menu.set(null);
@@ -545,11 +626,31 @@ export class MapCanvasComponent {
     let x = event.clientX;
     let y = event.clientY;
     const root = this.canvas().nativeElement;
+    // A press on the header of a box that can be moved among its siblings: a drag once the
+    // pointer has moved enough, a click before; elsewhere the map is panned.
+    const handle = target?.closest('.map-surface') ? this.dragHandleAt(x, y) : null;
+    let dragging = false;
+    let handleLost = false;
     root.classList.add('panning');
     this.panning = true;
     this.map.setHoveredEdge(null);
     this.tip.set(null);
+    this.grip.set(null);
+    const world = (ev: PointerEvent) => {
+      const rect = root.getBoundingClientRect();
+      const { scale, tx, ty } = this.map.camera();
+      return { x: (ev.clientX - rect.left - tx) / scale, y: (ev.clientY - rect.top - ty) / scale };
+    };
     const move = (ev: PointerEvent) => {
+      if (handle !== null) {
+        if (!dragging && dragStarted(down, { x: ev.clientX, y: ev.clientY })) {
+          dragging = this.map.beginDrag(handle, world(ev));
+          if (!dragging) handleLost = true;
+        } else if (dragging) {
+          this.map.moveDrag(world(ev));
+        }
+        if (!handleLost) return;
+      }
       this.map.pan(ev.clientX - x, ev.clientY - y);
       x = ev.clientX;
       y = ev.clientY;
@@ -558,14 +659,21 @@ export class MapCanvasComponent {
     const stop = () => {
       root.classList.remove('panning');
       this.panning = false;
+      if (dragging) {
+        dragging = false;
+        void this.map.endDrag();
+      }
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       this.endPan = null;
     };
     const up = (ev: PointerEvent) => {
+      const dropped = dragging;
       stop();
-      if (isClick(down, { x: ev.clientX, y: ev.clientY }))
-        this.onClick(target, { x: ev.clientX, y: ev.clientY }, ev.shiftKey);
+      const here = { x: ev.clientX, y: ev.clientY };
+      // On a header a click lasts until the drag threshold: no dead zone between the two.
+      const click = handle !== null ? !dragStarted(down, here) : isClick(down, here);
+      if (!dropped && click) this.onClick(target, { x: ev.clientX, y: ev.clientY }, ev.shiftKey);
     };
     this.endPan = stop;
     window.addEventListener('pointermove', move);

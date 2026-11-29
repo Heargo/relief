@@ -39,6 +39,59 @@
       </button>
     </div>
   }
+  @if (grip(); as g) {
+    <span
+      class="map-grip"
+      data-testid="drag-grip"
+      aria-hidden="true"
+      [style.left.px]="g.x"
+      [style.top.px]="g.y"
+      >⠿</span
+    >
+  }
+  @if (dragView(); as d) {
+    <div
+      class="map-drag-frame"
+      data-testid="drag-frame"
+      [class.out]="!d.inside"
+      [style.left.px]="d.container.left"
+      [style.top.px]="d.container.top"
+      [style.width.px]="d.container.width"
+      [style.height.px]="d.container.height"
+    ></div>
+    <div
+      class="map-drag-slot"
+      data-testid="drag-slot"
+      [style.left.px]="d.slot.left"
+      [style.top.px]="d.slot.top"
+      [style.width.px]="d.slot.width"
+      [style.height.px]="d.slot.height"
+    ></div>
+    <div
+      class="map-drag-ghost"
+      data-testid="drag-ghost"
+      [class.out]="!d.inside"
+      [style.left.px]="d.floating.left"
+      [style.top.px]="d.floating.top"
+      [style.width.px]="d.floating.width"
+      [style.height.px]="d.floating.height"
+    >
+      <span>{{ d.label }}</span>
+    </div>
+  }
+  @if (map.moved()) {
+    <div
+      class="map-moved"
+      data-testid="moved-banner"
+      role="status"
+      (pointerdown)="$event.stopPropagation()"
+    >
+      {{ 'map.layout.moved' | translate }} ·
+      <button type="button" class="iconbtn" data-testid="moved-undo" (click)="map.undoMove()">
+        {{ 'map.layout.undo' | translate }}
+      </button>
+    </div>
+  }
   @if (tip(); as t) {
     <div class="map-tooltip" data-testid="map-tooltip" [style.left.px]="t.x" [style.top.px]="t.y">
       {{ t.text }}
@@ -103,6 +156,14 @@
       @if (!last) {
         <i> › </i>
       }
+    }
+    @if (map.layoutPersonal()) {
+      <span class="personal" data-testid="layout-personal">
+        · {{ 'map.layout.personal' | translate }} ·
+        <button type="button" data-testid="layout-personal-reset" (click)="map.resetLayout()">
+          {{ 'map.layout.resetShort' | translate }}
+        </button>
+      </span>
     }
   </nav>
   <div class="map-current" data-testid="current-level" [attr.data-level]="map.level()">

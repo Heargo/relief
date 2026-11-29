@@ -267,7 +267,9 @@ export function createMapPainter(
           ? palette.del
           : kind === 'archi'
             ? palette.rule
-            : null;
+            : kind === 'new'
+              ? palette.add
+              : null;
     const solid = kind === 'archi' || kind === 'breaking-api';
     const top = cy - 7;
     if (accent) {
@@ -348,6 +350,8 @@ export function createMapPainter(
             : palette.accent,
       ]);
     if (n.flagged) badges.push(['archi', t('rules.badge')]);
+    if (n.fresh) badges.push(['new', t('map.layout.new')]);
+    if (n.manual && n.mode === 'open') badges.push(['manual', t('map.layout.manual')]);
     if (n.loading) badges.push(['loading', t('map.loading')]);
     // Chips sit on the right; the rest flows from the left while there is room.
     let chipsLeft = right;

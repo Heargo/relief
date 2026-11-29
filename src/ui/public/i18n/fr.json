@@ -109,7 +109,14 @@
     "layout": {
       "title": "Disposition",
       "fewerCrossings": "Moins de croisements",
-      "rawGrid": "Grille brute"
+      "rawGrid": "Grille brute",
+      "reset": "Réinitialiser la disposition",
+      "personal": "Disposition personnelle",
+      "resetShort": "Réinitialiser",
+      "manual": "✋ ordre manuel",
+      "new": "nouveau",
+      "moved": "Déplacé",
+      "undo": "Annuler"
     },
     "repoLabels": {
       "title": "Étiquettes",

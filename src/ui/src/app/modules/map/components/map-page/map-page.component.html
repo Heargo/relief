@@ -427,6 +427,15 @@
                     {{ 'map.layout.rawGrid' | translate }}
                   </button>
                 </div>
+                <button
+                  type="button"
+                  class="iconbtn"
+                  data-testid="layout-reset"
+                  [disabled]="!map.layoutPersonal()"
+                  (click)="map.resetLayout()"
+                >
+                  {{ 'map.layout.reset' | translate }}
+                </button>
               </section>
               @if (map.hiddenNodes().length > 0) {
                 <section class="sec" data-testid="hidden-section">

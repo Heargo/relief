@@ -57,7 +57,15 @@ import {
   writeLayoutMode,
 } from '../helpers/layout-mode.logic';
 import { bundleEdges, type BundleInput, type EdgeBundle } from '../helpers/edge-bundles.logic';
-import { interpolateLayout, type MapLayout, type Rect } from '../helpers/layout.logic';
+import { interpolateLayout, layoutGraph, type MapLayout, type Rect } from '../helpers/layout.logic';
+import { dropSlot, type Point } from '../helpers/layout-drag.logic';
+import {
+  dragTarget,
+  newNodeIds,
+  orderWithSlot,
+  type DragTarget,
+  type ManualOrder,
+} from '../helpers/layout-manual.logic';
 import { createBoxGrid } from '../helpers/box-grid.logic';
 import { type EdgeState } from '../helpers/edge-state.logic';
 import { createEdgeAggregator } from '../helpers/edge-aggregator.logic';
@@ -201,6 +209,19 @@ const MAX_SCALE = 2.6;
 const RENDER_MARGIN = 120;
 const ANIMATION_MS = 480;
 const FIT_OPTIONS = { pad: 50, maxScale: 9 };
+/** How long the "Moved" banner stays. */
+const UNDO_MS = 10000;
+
+/** The box being dragged, in world units. */
+export interface DragView {
+  id: string;
+  /** False when the pointer left the container: the box goes back at the drop. */
+  inside: boolean;
+  slot: Rect;
+  container: Rect;
+  floating: Rect;
+}
+
 const EMPTY_LAYOUT: MapLayout = {
   nodes: new Map(),
   roots: [],
@@ -255,6 +276,22 @@ export class MapBusiness {
   private readonly _hidden = signal<string[]>([]);
   private readonly _hiddenNodes = signal<string[]>([]);
   private viewState: ViewState | null = null;
+  /** The order of the containers the user arranged (container id -> children), kept by the core. */
+  private readonly _order = signal<ManualOrder>({});
+  /** The order before the last move, for "Undo"; null when there is nothing to undo. */
+  private readonly _undo = signal<ManualOrder | null>(null);
+  private undoTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Id of the box being dragged; its edges and its drawing wait for the drop. */
+  private readonly _dragId = signal<string | null>(null);
+  private readonly _drag = signal<DragView | null>(null);
+  private dragState: {
+    id: string;
+    target: DragTarget;
+    layout: MapLayout;
+    original: string[];
+    order: string[];
+    grab: Point;
+  } | null = null;
   private hiddenLoad: Promise<void> | null = null;
   private hiddenReady = false;
   private readonly _infos = signal<Map<string, NodeInfo>>(new Map());
@@ -388,6 +425,7 @@ export class MapBusiness {
       const viewport = this._viewport();
       const modes = this.modes();
       const marks = this.marks();
+      const dragged = this._dragId();
       // A ring around the screen is drawn too, so that nodes just out of sight do not pop in.
       const padded: Viewport = {
         width: viewport.width + 2 * RENDER_MARGIN,
@@ -402,6 +440,7 @@ export class MapBusiness {
       for (const node of layout.nodes.values()) {
         const mode = modes.get(node.id);
         if (!mode || mode === 'hidden' || !isInViewport(node, shifted, padded)) continue;
+        if (dragged !== null && this.within(node.id, dragged)) continue;
         result.push({
           id: node.id,
           kind: node.kind,
@@ -530,6 +569,15 @@ export class MapBusiness {
   });
   /** Aggregated edges drawn: after the "Tests" layer, then the "unchanged edges" layer. */
   readonly edges = computed(() => {
+    const all = this.shownEdges();
+    const dragged = this._dragId();
+    // The edges of the box being dragged are hidden until it is dropped.
+    return dragged === null
+      ? all
+      : all.filter((e) => !this.within(e.from, dragged) && !this.within(e.to, dragged));
+  });
+
+  private readonly shownEdges = computed(() => {
     const tested = this.testFold().edges;
     const selected = this._selectedNodeId();
     // The changed edges of the faded members of a repeated change count on their representative.
@@ -1203,6 +1251,7 @@ export class MapBusiness {
     }
     this.sourceGraph = received;
     this._source.set(received);
+    this.purgeOrder(received);
     this._hiddenNodes.set(this.hiddenIds(received));
     const graph = filterReposByLabels(
       hideExternalDeps(hideNodes(received, this._hidden()), this._hideExternal()),
@@ -1211,10 +1260,13 @@ export class MapBusiness {
     const request = ++this.showRequest;
     if (!keepView) this.layingOut = true;
     if (this.executeLayout === onThreadExecutor) {
-      this.applyShow(graph, computeLayouts(graph), keepView);
+      this.applyShow(graph, computeLayouts(graph, this._order()), keepView);
       return Promise.resolve();
     }
-    return this.executeLayout(graph)
+    const order = this._order();
+    return (
+      Object.keys(order).length > 0 ? this.executeLayout(graph, order) : this.executeLayout(graph)
+    )
       .then((layouts) => {
         // The graph was replaced while the layouts were computed: the map keeps the newer one.
         if (request === this.showRequest) this.applyShow(graph, layouts, keepView);
@@ -1301,6 +1353,7 @@ export class MapBusiness {
       const state = await this.api.viewState();
       this.viewState = state;
       this._hidden.set([...(state.hidden ?? [])]);
+      this._order.set({ ...state.order });
     } catch {
       // No data folder, or no API: the nodes stay shown and the choice is not kept.
     }
@@ -1333,11 +1386,176 @@ export class MapBusiness {
       this._selectedNodeId.set(null);
       this.clearEdgeSelection();
     }
-    const saved = this.api
-      .setViewState({ ...(this.viewState ?? { version: 1 }), hidden })
-      .catch(() => undefined);
+    const saved = this.persistView();
     await this.reshow();
     await saved;
+  }
+
+  private orderPurged = false;
+
+  /** Drops once the orders of containers the repository no longer has; nothing written if none. */
+  private purgeOrder(graph: GraphSnapshot): void {
+    if (this.orderPurged || graph.nodes.length === 0) return;
+    this.orderPurged = true;
+    const ids = new Set(graph.nodes.map((n) => n.id));
+    const known = (key: string) =>
+      ids.has(key) || graph.nodes.some((n) => n.id.startsWith(`${key}::`));
+    const order = this._order();
+    const kept = Object.entries(order).filter(([key]) => known(key));
+    if (kept.length === Object.keys(order).length) return;
+    this._order.set(Object.fromEntries(kept));
+    void this.persistView();
+  }
+
+  /** Saves what the user chose (hidden nodes and order); a failure keeps it for this session. */
+  private persistView(): Promise<void> {
+    const state: ViewState = {
+      ...(this.viewState ?? { version: 1 }),
+      hidden: this._hidden(),
+      order: this._order(),
+    };
+    this.viewState = state;
+    return this.api.setViewState(state).catch(() => undefined);
+  }
+
+  /** True once the user arranged at least one container. */
+  readonly layoutPersonal = computed(() => Object.keys(this._order()).length > 0);
+  /** The containers drawn with "manual order" on their header. */
+  readonly manualContainers = computed<ReadonlySet<string>>(
+    () => new Set(Object.keys(this._order())),
+  );
+  /** The nodes added since the order was made: they go last, with the "new" chip. */
+  readonly newNodes = computed<ReadonlySet<string>>(() => newNodeIds(this._graph(), this._order()));
+  /** A move can be undone: the banner is shown. */
+  readonly moved = computed(() => this._undo() !== null);
+  /** The box being dragged, with its slot and its container, for the overlay; null for none. */
+  readonly drag = this._drag.asReadonly();
+
+  /** Applies an order: saved with the hidden nodes, then the map is laid out again. */
+  private async setOrder(order: ManualOrder): Promise<void> {
+    this._order.set(order);
+    const saved = this.persistView();
+    await this.reshow();
+    await saved;
+  }
+
+  /** Back to the automatic layout. */
+  resetLayout(): Promise<void> {
+    this.clearUndo();
+    return this.setOrder({});
+  }
+
+  /** Undoes the last move. */
+  undoMove(): Promise<void> {
+    const previous = this._undo();
+    if (previous === null) return Promise.resolve();
+    this.clearUndo();
+    return this.setOrder(previous);
+  }
+
+  private clearUndo(): void {
+    if (this.undoTimer !== null) clearTimeout(this.undoTimer);
+    this.undoTimer = null;
+    this._undo.set(null);
+  }
+
+  /** The key of the top level in the stored order: the id of the repository node. */
+  private containerId(parent: string | null): string | null {
+    if (parent !== null) return parent;
+    return this._graph().nodes.find((n) => n.kind === 'repo' && !n.parent)?.id ?? null;
+  }
+
+  /** Where a box can be dragged: its siblings, null when it cannot (a symbol, an only child). */
+  canDrag(id: string): boolean {
+    return this.dragCandidate(id) !== null;
+  }
+
+  private dragCandidate(id: string): DragTarget | null {
+    const target = dragTarget(this._targetLayout(), id);
+    return target && this.containerId(target.parent) !== null ? target : null;
+  }
+
+  /** Starts dragging `id`; `grab` is the pointer in world units. */
+  beginDrag(id: string, grab: Point): boolean {
+    const target = this.dragCandidate(id);
+    const layout = this._targetLayout();
+    const node = layout.nodes.get(id);
+    if (!target || !node) return false;
+    this.stopAnimation();
+    const original = target.siblings.map((s) => s.id);
+    this.dragState = {
+      id,
+      target,
+      layout,
+      original,
+      order: original,
+      grab: { x: grab.x - node.x, y: grab.y - node.y },
+    };
+    this._dragId.set(id);
+    this.moveDrag(grab);
+    return true;
+  }
+
+  /** Moves the dragged box with the pointer (world units): the siblings make room live. */
+  moveDrag(pointer: Point): void {
+    const state = this.dragState;
+    if (!state) return;
+    const current = this._targetLayout();
+    const node = current.nodes.get(state.id);
+    if (!node) return;
+    const siblings = dragTarget(current, state.id)?.siblings ?? state.target.siblings;
+    const slot = dropSlot(siblings, state.id, pointer, state.target.container);
+    // Outside the container the box goes back to where it was.
+    const order = slot.inside ? slot.order : state.original;
+    let layout = current;
+    if (order.join('\u0000') !== state.order.join('\u0000')) {
+      state.order = order;
+      layout = layoutGraph(this._graph(), orderWithSlot(state.layout, state.target.parent, order));
+      this._layout.set(layout);
+      this._targetLayout.set(layout);
+    }
+    const placed = layout.nodes.get(state.id) ?? node;
+    const parent = state.target.parent === null ? undefined : layout.nodes.get(state.target.parent);
+    const b = layout.bounds;
+    const container = parent
+      ? { x: parent.x, y: parent.y, w: parent.w, h: parent.h }
+      : { x: b.x - 80, y: b.y - 80, w: b.w + 160, h: b.h + 160 };
+    state.target = { ...state.target, container };
+    this._drag.set({
+      id: state.id,
+      inside: slot.inside,
+      slot: { x: placed.x, y: placed.y, w: placed.w, h: placed.h },
+      container,
+      floating: {
+        x: pointer.x - state.grab.x,
+        y: pointer.y - state.grab.y,
+        w: placed.w,
+        h: placed.h,
+      },
+    });
+  }
+
+  /** Drops the box: its container keeps the order shown, or the box goes back when outside. */
+  endDrag(): Promise<void> {
+    const state = this.dragState;
+    const view = this._drag();
+    this.dragState = null;
+    this._drag.set(null);
+    this._dragId.set(null);
+    if (!state || !view) return Promise.resolve();
+    const changed = state.order.join('\u0000') !== state.original.join('\u0000');
+    if (!view.inside || !changed) {
+      this._layout.set(state.layout);
+      this._targetLayout.set(state.layout);
+      return Promise.resolve();
+    }
+    const key = this.containerId(state.target.parent);
+    if (key === null) return Promise.resolve();
+    const previous = this._order();
+    this.clearUndo();
+    this._undo.set(previous);
+    this.undoTimer = setTimeout(() => this.clearUndo(), UNDO_MS);
+    return this.setOrder({ ...previous, [key]: state.order });
   }
 
   /** Hides a node with everything below it; the map is laid out again without it. */

@@ -133,6 +133,14 @@ La section **Disposition**, dans la barre de gauche, choisit comment les boîtes
 - **Grille brute** : les boîtes sont rangées par ordre alphabétique.
 - Passer d'une disposition à l'autre déplace les boîtes avec une animation. Le choix est retenu pour la prochaine ouverture.
 
+### Ranger à la main
+
+Pour mettre le front à gauche et l'API à droite, glissez une boîte par son en-tête (une poignée apparaît au survol) parmi ses sœurs. Ailleurs, glisser déplace toujours la carte, et un clic sélectionne toujours. Pendant le glisser, les sœurs se décalent autour d'un emplacement en pointillés et le conteneur est encadré ; hors du conteneur, le cadre passe au rouge et la boîte revient à sa place au lâcher. On ne range pas les symboles.
+
+Au lâcher, tout l'ordre de ce conteneur devient manuel (« ✋ ordre manuel » sur son en-tête), les autres restent automatiques. Le bandeau **Déplacé · Annuler** (ou `Ctrl` + `Z`) défait le dernier déplacement. Le fil d'Ariane affiche **Disposition personnelle · Réinitialiser**, et **Réinitialiser la disposition** est aussi dans cette section.
+
+L'ordre est enregistré par dépôt avec les éléments masqués (`.relief/state/view.json`). Un nœud nouveau (ajouté par le diff ou le working tree) se place à la fin de ses sœurs, avec la puce « nouveau ».
+
 ## Étiqueter les dépôts d'un espace
 
 Dans un espace de travail, l'en-tête de la barre de gauche liste chaque dépôt avec sa branche et ses étiquettes. Le bouton **+** d'un dépôt ouvre la liste des étiquettes disponibles (`front`, `back`, `ops`, `tools`, plus celles déclarées dans le champ `labels` du fichier d'espace) : un clic ajoute ou retire une étiquette. Le choix est enregistré dans le fichier `<nom>.relief.json` et la carte l'affiche aussitôt sur la boîte du dépôt.

@@ -675,11 +675,18 @@ export interface ReviewState {
   seen: NodeId[];
 }
 /**
- * How the repository is shown, whatever the range: the nodes the user hid from the map.
+ * How the repository is shown, whatever the range: the nodes the user hid from the map and the
+ * order of the children of the containers the user arranged.
  * Stored versioned; unknown fields are ignored when reading.
  */
 export interface ViewState {
   hidden?: NodeId[];
+  /**
+   * Children of a container in the order the user chose (parent id -> child ids).
+   */
+  order?: {
+    [k: string]: NodeId[];
+  };
   version?: number;
 }
 /**

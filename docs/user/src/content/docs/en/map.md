@@ -133,6 +133,14 @@ The **Layout** section, in the left sidebar, chooses how boxes are arranged insi
 - **Raw grid**: boxes are arranged in alphabetical order.
 - Switching layouts moves the boxes with an animation. The choice is remembered for the next visit.
 
+### Arrange by hand
+
+To put the front end on the left and the API on the right, drag a box by its header (a handle shows on hover) among its siblings. Elsewhere, dragging still moves the map, and a click still selects. While dragging, the siblings shift around a dotted slot and the container is outlined; outside the container, the outline turns red and the box goes back to its place when released. Symbols are not arranged.
+
+On release, the whole order of that container becomes manual ("✋ manual order" on its header); the others stay automatic. The **Moved · Undo** banner (or `Ctrl` + `Z`) undoes the last move. The breadcrumbs show **Personal layout · Reset**, and **Reset layout** is also in this section.
+
+The order is saved per repository with the hidden elements (`.relief/state/view.json`). A new node (added by the diff or the working tree) goes at the end of its siblings, with the "new" chip.
+
 ## Labelling the repositories of a workspace
 
 In a workspace, the header of the left sidebar lists each repository with its branch and its labels. The **+** button of a repository opens the available labels (`front`, `back`, `ops`, `tools`, plus the ones declared in the `labels` field of the workspace file): a click adds or removes a label. The choice is saved in the `<name>.relief.json` file and the map shows it at once on the repository box.
