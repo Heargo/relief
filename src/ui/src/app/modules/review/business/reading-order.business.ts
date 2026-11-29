@@ -236,6 +236,11 @@ export class ReadingOrderBusiness {
     this._persisted.set(state !== null);
   }
 
+  /** Resolves once what was marked seen has been written by the core. */
+  whenSaved(): Promise<void> {
+    return this.saving;
+  }
+
   isSeen(id: string): boolean {
     return isSeen(this._seen(), id, this.changed());
   }

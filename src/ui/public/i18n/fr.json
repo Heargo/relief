@@ -20,7 +20,8 @@
       "openWorkspace": "Ouvrir un espace de travail…",
       "createWorkspace": "Créer un espace de travail…",
       "addRepo": "Ajouter un dépôt à l'espace…",
-      "openAsWorkspace": "Ouvrir ce dépôt comme espace de travail"
+      "openAsWorkspace": "Ouvrir ce dépôt comme espace de travail",
+      "detachInspector": "Ouvrir l’inspecteur dans une fenêtre"
     }
   },
   "welcome": {
@@ -151,7 +152,9 @@
       "previous": "Entrée précédente de l'ordre de lecture",
       "seen": "Marquer l'entrée sélectionnée comme vue",
       "note": "Ajouter une note sur le nœud sélectionné",
-      "backToEntry": "Revenir à l'entrée de lecture en cours"
+      "backToEntry": "Revenir à l'entrée de lecture en cours",
+      "detachJourney": "Ouvrir ou rattacher la fenêtre du parcours",
+      "detachInspector": "Ouvrir ou rattacher la fenêtre de l’inspecteur"
     },
     "kinds": {
       "repo": "dépôt",
@@ -204,6 +207,24 @@
       "label": "Mini-carte",
       "hide": "Masquer la mini-carte",
       "show": "Afficher la mini-carte"
+    },
+    "detach": {
+      "title": {
+        "journey": "relief · Parcours · {{repo}}",
+        "inspector": "relief · Inspecteur · {{repo}}"
+      },
+      "open": "Ouvrir dans une fenêtre",
+      "attach": "Rattacher",
+      "synced": "synchronisé",
+      "elsewhere": "dans une autre fenêtre",
+      "attachTitle": "Rattacher le panneau à la fenêtre principale",
+      "focusTitle": "Mettre la fenêtre au premier plan",
+      "panel": {
+        "journey": "Parcours",
+        "inspector": "Inspecteur"
+      },
+      "empty": "Sélectionnez un nœud sur la carte pour l’inspecter ici.",
+      "loading": "Chargement…"
     }
   },
   "review": {

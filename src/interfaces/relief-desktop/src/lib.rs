@@ -19,7 +19,10 @@ use relief_model::{
     MetricsResponse, NewReviewNote, NodeId, PathResponse, ReadingOrderResponse, RepoComparison,
     ReviewNote, ReviewState, ReviewSummary, SearchResponse, Settings, SnapshotResponse, ViewState,
 };
-use tauri::{AppHandle, Builder, Manager, Runtime, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{
+    AppHandle, Builder, Emitter, Manager, Runtime, State, WebviewUrl, WebviewWindowBuilder,
+    WindowEvent,
+};
 
 mod recents;
 
@@ -102,47 +105,52 @@ pub fn register_welcome<R: Runtime>(
 }
 
 fn handlers<R: Runtime>(builder: Builder<R>) -> Builder<R> {
-    builder.invoke_handler(tauri::generate_handler![
-        meta,
-        snapshot,
-        diff,
-        search,
-        review_summary,
-        rules,
-        impact,
-        path,
-        code,
-        edge_usages,
-        code_references,
-        review_state,
-        set_review_state,
-        view_state,
-        set_view_state,
-        review_notes,
-        review_markdown,
-        add_review_note,
-        update_review_note,
-        delete_review_note,
-        settings,
-        set_settings,
-        reading_order,
-        commit_reading,
-        log,
-        metrics,
-        co_change,
-        open_docs,
-        open_repo,
-        create_workspace,
-        open_workspace,
-        open_repo_as_workspace,
-        add_workspace_repo,
-        remove_workspace_repo,
-        workspace_labels,
-        set_workspace_repo_labels,
-        workspace_comparisons,
-        set_workspace_repo_comparison,
-        recents
-    ])
+    builder
+        .on_window_event(panel_window_event)
+        .invoke_handler(tauri::generate_handler![
+            meta,
+            snapshot,
+            diff,
+            search,
+            review_summary,
+            rules,
+            impact,
+            path,
+            code,
+            edge_usages,
+            code_references,
+            review_state,
+            set_review_state,
+            view_state,
+            set_view_state,
+            review_notes,
+            review_markdown,
+            add_review_note,
+            update_review_note,
+            delete_review_note,
+            settings,
+            set_settings,
+            reading_order,
+            commit_reading,
+            log,
+            metrics,
+            co_change,
+            open_docs,
+            open_panel_window,
+            close_panel_window,
+            focus_panel_window,
+            open_repo,
+            create_workspace,
+            open_workspace,
+            open_repo_as_workspace,
+            add_workspace_repo,
+            remove_workspace_repo,
+            workspace_labels,
+            set_workspace_repo_labels,
+            workspace_comparisons,
+            set_workspace_repo_comparison,
+            recents
+        ])
 }
 
 fn api_error(err: AppError) -> ApiError {
@@ -668,6 +676,137 @@ async fn open_docs<R: Runtime>(app: AppHandle<R>, lang: String) -> Result<(), Ap
             .map_err(failed)?;
     }
     Ok(())
+}
+
+/// Where a detached panel window opens, in logical pixels; without a position, on the main screen.
+#[derive(serde::Deserialize)]
+struct PanelGeometry {
+    x: Option<f64>,
+    y: Option<f64>,
+    width: f64,
+    height: f64,
+}
+
+/// The label of the window of a panel (`journey` or `inspector`).
+fn panel_label(panel: &str) -> Result<String, ApiError> {
+    match panel {
+        "journey" | "inspector" => Ok(format!("panel-{panel}")),
+        other => Err(ApiError {
+            code: "bad_request".to_owned(),
+            message: format!("unknown panel: {other}"),
+        }),
+    }
+}
+
+fn window_failed(e: tauri::Error) -> ApiError {
+    ApiError {
+        code: "index".to_owned(),
+        message: e.to_string(),
+    }
+}
+
+/// Opens the panel in its own window, labelled `panel-<panel>` (one per panel: an open one is
+/// brought to the front). The window shows the panel route of the UI, a view of the session the
+/// main window holds.
+#[tauri::command]
+async fn open_panel_window<R: Runtime>(
+    app: AppHandle<R>,
+    panel: String,
+    title: String,
+    geometry: Option<PanelGeometry>,
+) -> Result<(), ApiError> {
+    let label = panel_label(&panel)?;
+    if let Some(window) = app.get_webview_window(&label) {
+        window.set_focus().map_err(window_failed)?;
+        return Ok(());
+    }
+    let mut builder = WebviewWindowBuilder::new(
+        &app,
+        &label,
+        WebviewUrl::App(format!("panel/{panel}").into()),
+    )
+    .title(title)
+    .inner_size(560.0, 800.0);
+    if let Some(g) = geometry {
+        builder = builder.inner_size(g.width, g.height);
+        if let (Some(x), Some(y)) = (g.x, g.y) {
+            builder = builder.position(x, y);
+        }
+    }
+    builder.build().map_err(window_failed)?;
+    Ok(())
+}
+
+/// Closes the window of a panel; nothing to do when it is not open.
+#[tauri::command]
+async fn close_panel_window<R: Runtime>(app: AppHandle<R>, panel: String) -> Result<(), ApiError> {
+    let label = panel_label(&panel)?;
+    if let Some(window) = app.get_webview_window(&label) {
+        window.destroy().map_err(window_failed)?;
+        // Destruction is asynchronous: wait for the label to be free for a new window.
+        for _ in 0..50 {
+            if app.get_webview_window(&label).is_none() {
+                break;
+            }
+            pause().await;
+        }
+    }
+    Ok(())
+}
+
+/// Brings the window of a panel to the front; nothing to do when it is not open.
+#[tauri::command]
+async fn focus_panel_window<R: Runtime>(app: AppHandle<R>, panel: String) -> Result<(), ApiError> {
+    let label = panel_label(&panel)?;
+    if let Some(window) = app.get_webview_window(&label) {
+        window.show().map_err(window_failed)?;
+        window.set_focus().map_err(window_failed)?;
+    }
+    Ok(())
+}
+
+/// The windows of the detached panels follow the main window: closing it closes them. The main
+/// window hears about the user closing one (`panel-window-closed`) and about where it is
+/// (`panel-window-geometry`, in logical pixels) to remember it.
+fn panel_window_event<R: Runtime>(window: &tauri::Window<R>, event: &WindowEvent) {
+    let label = window.label();
+    if label == "main" {
+        if matches!(event, WindowEvent::Destroyed) {
+            for (name, panel) in window.app_handle().webview_windows() {
+                if name.starts_with("panel-") {
+                    let _ = panel.destroy();
+                }
+            }
+        }
+        return;
+    }
+    let Some(panel) = label.strip_prefix("panel-") else {
+        return;
+    };
+    match event {
+        WindowEvent::Destroyed => {
+            // Closing the main window closes the panels too: that is not a panel being attached.
+            if window.app_handle().get_webview_window("main").is_some() {
+                let _ = window.app_handle().emit("panel-window-closed", panel);
+            }
+        }
+        WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
+            let scale = window.scale_factor().unwrap_or(1.0);
+            if let (Ok(position), Ok(size)) = (window.outer_position(), window.inner_size()) {
+                let _ = window.app_handle().emit(
+                    "panel-window-geometry",
+                    serde_json::json!({
+                        "panel": panel,
+                        "x": f64::from(position.x) / scale,
+                        "y": f64::from(position.y) / scale,
+                        "width": f64::from(size.width) / scale,
+                        "height": f64::from(size.height) / scale,
+                    }),
+                );
+            }
+        }
+        _ => {}
+    }
 }
 
 /// A short pause that does not block the async runtime.

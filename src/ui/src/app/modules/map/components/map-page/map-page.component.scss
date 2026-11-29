@@ -61,7 +61,16 @@
   white-space: nowrap;
 }
 
+.detach-journey {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 1px 7px;
+  font-size: 11px;
+}
+
 .ws-head {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -279,6 +288,34 @@ kbd {
   &.right {
     border-left: 1px solid var(--relief-line);
   }
+}
+
+.panel.away,
+.handle.away {
+  display: none;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.rail-name {
+  writing-mode: vertical-rl;
+  color: var(--relief-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.rail button {
+  padding: 1px 5px;
+  font-size: 11px;
 }
 
 .center {

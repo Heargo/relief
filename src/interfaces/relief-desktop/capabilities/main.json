@@ -32,6 +32,9 @@
     "allow-metrics",
     "allow-co-change",
     "allow-open-docs",
+    "allow-open-panel-window",
+    "allow-close-panel-window",
+    "allow-focus-panel-window",
     "allow-open-repo",
     "allow-recents",
     "allow-open-workspace",
@@ -42,6 +45,10 @@
     "allow-set-workspace-repo-labels",
     "allow-workspace-comparisons",
     "allow-set-workspace-repo-comparison",
+    "core:event:allow-listen",
+    "core:event:allow-emit",
+    "core:event:allow-unlisten",
+    "core:window:allow-available-monitors",
     "dialog:allow-open"
   ]
 }

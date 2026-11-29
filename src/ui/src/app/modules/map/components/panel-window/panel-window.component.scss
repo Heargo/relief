@@ -1,0 +1,57 @@
+:host {
+  display: block;
+  height: 100vh;
+  overflow: auto;
+  background: var(--relief-panel);
+  color: var(--relief-text);
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--relief-line);
+  background: var(--relief-panel);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.repo {
+  color: var(--relief-muted);
+  font-weight: 400;
+}
+
+.sync {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--relief-muted);
+  font-size: 11px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--relief-accent);
+}
+
+.selected-node {
+  padding: 12px 14px;
+}
+
+.state {
+  padding: 2rem;
+  color: var(--relief-muted);
+
+  &.error {
+    color: var(--relief-danger);
+  }
+}

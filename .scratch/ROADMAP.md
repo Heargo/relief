@@ -221,7 +221,7 @@ Brainstorm du 2026-11-20 (`quicknotes.md`) : en relecture on se perd dans les d�
 | ✓ | 63 | **R10** Exporter la relecture en Markdown | Coller notes et signaux dans la PR. | R09 |
 | ✓ | 64 | **U26** Mini-carte | Savoir où on est, zoomé dans un gros dépôt. | U02, S06 |
 | ✓ | 65 | **U28** Ranger la carte à la main | Disposition personnelle ; maquette d'abord. | U04, U27 |
-| ☐ | 66 | **N11** Détacher un panneau dans sa propre fenêtre | Multi-écran : la carte d'un côté, le code de l'autre ; maquette d'abord. | N05 |
+| ✓ | 66 | **N11** Détacher un panneau dans sa propre fenêtre | Multi-écran : la carte d'un côté, le code de l'autre ; maquette d'abord. | N05 |
 
 ## Phase 14 : lisibilité des grosses PR
 

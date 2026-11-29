@@ -21,6 +21,7 @@ interface Emitted {
   createWorkspace: number;
   addRepo: number;
   openAsWorkspace: number;
+  detachInspector: number;
 }
 
 describe('MenuBarComponent', () => {
@@ -68,6 +69,7 @@ describe('MenuBarComponent', () => {
       createWorkspace: 0,
       addRepo: 0,
       openAsWorkspace: 0,
+      detachInspector: 0,
     };
     const c = fixture.componentInstance;
     c.themeChange.subscribe((v: string) => emitted.theme.push(v));
@@ -79,6 +81,7 @@ describe('MenuBarComponent', () => {
     c.createWorkspace.subscribe(() => emitted.createWorkspace++);
     c.addRepo.subscribe(() => emitted.addRepo++);
     c.openAsWorkspace.subscribe(() => emitted.openAsWorkspace++);
+    c.detachInspector.subscribe(() => emitted.detachInspector++);
     host = fixture.nativeElement;
     await settle();
   });
@@ -95,7 +98,7 @@ describe('MenuBarComponent', () => {
     expect(q('menu-panel')).toBeNull();
   });
 
-  it('the Workspace menu lists the five entries', async () => {
+  it('the Workspace menu lists the six entries', async () => {
     await click('menu-trigger-workspace');
     expect(must('menu-trigger-workspace').getAttribute('aria-expanded')).toBe('true');
     const labels = [...host.querySelectorAll('[data-testid="menu-panel"] [role="menuitem"]')].map(
@@ -107,6 +110,7 @@ describe('MenuBarComponent', () => {
       'Create a workspace…',
       'Add a repository to the workspace…',
       'Open this repository as a workspace',
+      'Open the inspector in a window',
     ]);
   });
 
@@ -155,6 +159,13 @@ describe('MenuBarComponent', () => {
     await click('menu-trigger-workspace');
     await click('menu-item-add-repo');
     expect(emitted.addRepo).toBe(1);
+    expect(q('menu-panel')).toBeNull();
+  });
+
+  it('Open the inspector in a window emits detachInspector and closes the menu', async () => {
+    await click('menu-trigger-workspace');
+    await click('menu-item-detach-inspector');
+    expect(emitted.detachInspector).toBe(1);
     expect(q('menu-panel')).toBeNull();
   });
 
@@ -276,6 +287,8 @@ describe('MenuBarComponent', () => {
     // "Add a repository" is disabled on a single repository: the focus skips it
     await key(document.activeElement as Element, { key: 'ArrowDown' });
     expect(focusedId()).toBe('menu-item-open-as-workspace');
+    await key(document.activeElement as Element, { key: 'ArrowDown' });
+    expect(focusedId()).toBe('menu-item-detach-inspector');
     await key(document.activeElement as Element, { key: 'ArrowDown' });
     expect(focusedId()).toBe('menu-item-open-repo');
 

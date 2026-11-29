@@ -15,4 +15,5 @@ export class InspectorHeaderComponent {
   readonly kind = input.required<InspectorKind>();
   readonly subtitle = input<string>('');
   readonly close = output<void>();
+  readonly detach = output<void>();
 }

@@ -8,6 +8,7 @@ export type ShortcutAction =
   | { type: 'note' }
   | { type: 'range'; side: 'base' | 'head' }
   | { type: 'back-to-entry' }
+  | { type: 'detach'; panel: 'journey' | 'inspector' }
   | { type: 'reading'; move: 'next' | 'previous' | 'seen' };
 
 export interface Shortcut {
@@ -57,6 +58,16 @@ export const SHORTCUTS: Shortcut[] = [
     keys: ['h'],
     descriptionKey: 'map.shortcutsList.rangeHead',
     action: () => ({ type: 'range', side: 'head' }),
+  },
+  {
+    keys: ['j'],
+    descriptionKey: 'map.shortcutsList.detachJourney',
+    action: () => ({ type: 'detach', panel: 'journey' }),
+  },
+  {
+    keys: ['d'],
+    descriptionKey: 'map.shortcutsList.detachInspector',
+    action: () => ({ type: 'detach', panel: 'inspector' }),
   },
   { keys: ['?'], descriptionKey: 'map.shortcutsList.help', action: () => ({ type: 'help' }) },
   {

@@ -10,15 +10,27 @@
   @if (subtitle()) {
     <span class="subtitle" data-testid="inspector-subtitle">{{ subtitle() }}</span>
   }
-  @if (kind() !== 'none') {
+  <span class="actions">
     <button
       type="button"
-      class="close iconbtn"
-      data-testid="inspector-close"
-      [attr.aria-label]="'map.edges.close' | translate"
-      (click)="close.emit()"
+      class="iconbtn"
+      data-testid="detach-inspector"
+      [title]="'map.detach.open' | translate"
+      [attr.aria-label]="'map.detach.open' | translate"
+      (click)="detach.emit()"
     >
-      ✕
+      ⧉
     </button>
-  }
+    @if (kind() !== 'none') {
+      <button
+        type="button"
+        class="close iconbtn"
+        data-testid="inspector-close"
+        [attr.aria-label]="'map.edges.close' | translate"
+        (click)="close.emit()"
+      >
+        ✕
+      </button>
+    }
+  </span>
 </header>

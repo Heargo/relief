@@ -39,8 +39,13 @@
   font-size: 12px;
 }
 
-button.close {
+.actions {
+  display: flex;
+  gap: 6px;
   margin-left: auto;
+}
+
+.actions button {
   padding: 1px 7px;
   font-size: 11px;
 }

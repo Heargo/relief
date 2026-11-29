@@ -28,6 +28,7 @@
       (createWorkspace)="onCreateWorkspace()"
       (addRepo)="onAddRepo()"
       (openAsWorkspace)="onOpenAsWorkspace()"
+      (detachInspector)="windows.detach('inspector')"
       [layers]="map.status() === 'ready'"
     >
       @if (map.status() === 'ready') {
@@ -123,14 +124,48 @@
   } @else {
     <main
       class="main"
-      [style.--lw.px]="panels.widths().left"
-      [style.--rw.px]="panels.widths().right"
+      [style.--lw.px]="windows.journeyDetached() ? 28 : panels.widths().left"
+      [style.--rw.px]="windows.inspectorDetached() ? 28 : panels.widths().right"
     >
-      <aside class="panel left" data-testid="left-panel">
+      <aside
+        class="panel rail left"
+        role="button"
+        tabindex="0"
+        data-testid="panel-rail-journey"
+        [class.away]="!windows.journeyDetached()"
+        [title]="'map.detach.focusTitle' | translate"
+        (click)="windows.focus('journey')"
+        (keydown.enter)="windows.focus('journey')"
+      >
+        <button
+          type="button"
+          class="iconbtn"
+          data-testid="attach-journey"
+          [title]="'map.detach.attachTitle' | translate"
+          [attr.aria-label]="'map.detach.attachTitle' | translate"
+          (click)="$event.stopPropagation(); windows.attach('journey')"
+        >
+          ⇤
+        </button>
+        <span class="rail-name">
+          {{ 'map.detach.panel.journey' | translate }} · {{ 'map.detach.elsewhere' | translate }}
+        </span>
+      </aside>
+      <aside class="panel left" data-testid="left-panel" [class.away]="windows.journeyDetached()">
         @if (repoComparisons.menuOpen()) {
           <app-repo-comparisons />
         } @else {
           <div class="ws-head" data-testid="workspace-header">
+            <button
+              type="button"
+              class="iconbtn detach-journey"
+              data-testid="detach-journey"
+              [title]="'map.detach.open' | translate"
+              [attr.aria-label]="'map.detach.open' | translate"
+              (click)="windows.detach('journey')"
+            >
+              ⧉
+            </button>
             @if (repo.repoName(); as name) {
               <div class="repo">
                 <span data-testid="repo-name"
@@ -505,7 +540,35 @@
           }
         }
       </section>
-      <aside class="panel right" data-testid="right-panel">
+      <aside
+        class="panel rail right"
+        role="button"
+        tabindex="0"
+        data-testid="panel-rail-inspector"
+        [class.away]="!windows.inspectorDetached()"
+        [title]="'map.detach.focusTitle' | translate"
+        (click)="windows.focus('inspector')"
+        (keydown.enter)="windows.focus('inspector')"
+      >
+        <button
+          type="button"
+          class="iconbtn"
+          data-testid="attach-inspector"
+          [title]="'map.detach.attachTitle' | translate"
+          [attr.aria-label]="'map.detach.attachTitle' | translate"
+          (click)="$event.stopPropagation(); windows.attach('inspector')"
+        >
+          ⇥
+        </button>
+        <span class="rail-name">
+          {{ 'map.detach.panel.inspector' | translate }} · {{ 'map.detach.elsewhere' | translate }}
+        </span>
+      </aside>
+      <aside
+        class="panel right"
+        data-testid="right-panel"
+        [class.away]="windows.inspectorDetached()"
+      >
         <button
           type="button"
           class="expand iconbtn"
@@ -519,6 +582,7 @@
           [kind]="inspectorKind()"
           [subtitle]="inspectorSubtitle()"
           (close)="clearSelection()"
+          (detach)="windows.detach('inspector')"
         />
         @if (inspectorKind() === 'none' && !review.reviewMode()) {
           <p class="hint inspector-hint">{{ 'map.inspector.hint' | translate }}</p>
@@ -711,12 +775,14 @@
       </aside>
       <div
         class="handle left"
+        [class.away]="windows.journeyDetached()"
         data-testid="resize-left"
         (pointerdown)="startDrag('left', $event)"
         (dblclick)="resetPanel('left')"
       ></div>
       <div
         class="handle right"
+        [class.away]="windows.inspectorDetached()"
         data-testid="resize-right"
         (pointerdown)="startDrag('right', $event)"
         (dblclick)="resetPanel('right')"

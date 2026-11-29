@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "panel",
+  "description": "The detached panel windows: a view that reads the session and syncs with the main window by events.",
+  "windows": ["panel-*"],
+  "permissions": [
+    "allow-meta",
+    "allow-snapshot",
+    "allow-diff",
+    "allow-code",
+    "allow-code-references",
+    "allow-review-state",
+    "allow-reading-order",
+    "allow-commit-reading",
+    "allow-settings",
+    "allow-close-panel-window",
+    "core:event:allow-listen",
+    "core:event:allow-emit",
+    "core:event:allow-unlisten"
+  ]
+}

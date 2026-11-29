@@ -79,6 +79,12 @@ import { HotspotsSectionComponent } from '../../../explore/components/hotspots-s
 import { hotspots, riskLevel, riskMap } from '../../../explore/helpers/risk.logic';
 import { MapBusiness } from '../../business/map.business';
 import { PanelsBusiness } from '../../business/panels.business';
+import {
+  type PanelId,
+  PanelWindowsBusiness,
+  type UiIntent,
+} from '../../business/panel-windows.business';
+import { uiState } from '../../helpers/ui-state.logic';
 import { RepoComparisonsBusiness } from '../../business/repo-comparisons.business';
 import { RepoComparisonsComponent } from '../repo-comparisons/repo-comparisons.component';
 import { RepoBusiness } from '../../business/repo.business';
@@ -148,6 +154,7 @@ const CHANGED_FILES_LEVEL = 2;
     WelcomeBusiness,
     SubgraphBusiness,
     PanelsBusiness,
+    PanelWindowsBusiness,
     MapBusiness,
     EdgeUsagesBusiness,
     DiffBusiness,
@@ -173,6 +180,7 @@ export class MapPageComponent implements OnInit {
   protected readonly usages = inject(EdgeUsagesBusiness);
   protected readonly subgraph = inject(SubgraphBusiness);
   protected readonly panels = inject(PanelsBusiness);
+  protected readonly windows = inject(PanelWindowsBusiness);
   protected readonly review = inject(DiffBusiness);
   protected readonly overview = inject(ReviewSummaryBusiness);
   protected readonly impactState = inject(ImpactBusiness);
@@ -481,6 +489,23 @@ export class MapPageComponent implements OnInit {
   });
 
   constructor() {
+    // The detached panels are views of this state: it is shown to them at each change.
+    effect(() => {
+      const state = uiState(
+        this.map.selectedNodeId(),
+        this.review.range(),
+        {
+          diff: this.review.showDiffLayer(),
+          focus: this.review.focusLayer(),
+          impact: this.impactState.layer(),
+          rules: this.ruleState.layer(),
+          risk: this.riskState.layer(),
+          'co-change': this.coChangeState.layer(),
+        },
+        this.reading.current() ?? this.reading.entry(),
+      );
+      untracked(() => this.windows.publish(state));
+    });
     // A label that no longer exists leaves the active filter.
     effect(() => {
       const available = this.repo.availableLabels();
@@ -620,6 +645,14 @@ export class MapPageComponent implements OnInit {
   protected start(): Promise<void> {
     return this.repo.load().then(() => {
       if (this.repo.noSession()) return;
+      const name = this.repo.repoName();
+      if (name) {
+        // The detached panels are an extra: the map works without them.
+        void this.windows
+          .start(name, (intent) => this.applyIntent(intent))
+          .then(() => this.windows.trackGeometry())
+          .catch(() => undefined);
+      }
       // The page is stable once the map is drawn, not as soon as the diff is read.
       const done = this.pending.add();
       return this.review
@@ -634,6 +667,33 @@ export class MapPageComponent implements OnInit {
         })
         .finally(done);
     });
+  }
+
+  /** What a detached panel asks for: the main window applies it, the core records "seen". */
+  private applyIntent(intent: UiIntent): void {
+    switch (intent.kind) {
+      case 'select':
+        this.selectReading(intent.node);
+        break;
+      case 'mark-seen':
+      case 'toggle-seen': {
+        const { node } = intent;
+        if (!this.reading.has(node)) break;
+        if (intent.kind === 'toggle-seen' || !this.reading.isSeen(node)) this.reading.toggle(node);
+        // The views read "seen" from the core: tell them once it is written.
+        void this.reading.whenSaved().then(() => this.windows.republish());
+        break;
+      }
+      case 'next':
+        this.onReading('next');
+        break;
+    }
+  }
+
+  /** Opens the panel in its own window, or attaches it again. */
+  protected togglePanel(panel: PanelId): void {
+    if (this.windows.isDetached(panel)) void this.windows.attach(panel);
+    else void this.windows.detach(panel);
   }
 
   /** The menu entry "Open a repository": folder picker, then the map of the chosen one. */
@@ -726,6 +786,9 @@ export class MapPageComponent implements OnInit {
         else if (current) this.notes.openForm(current);
         break;
       }
+      case 'detach':
+        this.togglePanel(action.panel);
+        break;
       case 'escape':
         this.map.escape();
         break;

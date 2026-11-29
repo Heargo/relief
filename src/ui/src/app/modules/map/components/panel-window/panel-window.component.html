@@ -1,0 +1,60 @@
+<div class="panel-window" [attr.data-panel]="panelId()">
+  <header class="bar">
+    <span class="name" data-testid="panel-window-title">
+      {{ 'map.detach.panel.' + panelId() | translate }}
+      @if (repo.repoName(); as name) {
+        <span class="repo">· {{ name }}</span>
+      }
+    </span>
+    <span class="sync" data-testid="panel-sync-badge">
+      <i class="dot" aria-hidden="true"></i>{{ 'map.detach.synced' | translate }}
+    </span>
+    <button
+      type="button"
+      class="iconbtn"
+      [attr.data-testid]="'attach-' + panelId()"
+      [title]="'map.detach.attachTitle' | translate"
+      (click)="view.attach(panelId())"
+    >
+      {{ 'map.detach.attach' | translate }}
+    </button>
+  </header>
+
+  @if (repo.status() === 'error') {
+    <p class="state error" data-testid="error">{{ repo.error() }}</p>
+  } @else if (repo.status() === 'loading' || !view.state()) {
+    <p class="state">{{ 'map.detach.loading' | translate }}</p>
+  } @else if (isJourney()) {
+    <app-reading-order-section
+      [items]="reading.items()"
+      [mode]="reading.mode()"
+      [selected]="view.state()?.selection ?? null"
+      [seenIds]="seenIds()"
+      [progress]="reading.progress() ?? { seen: 0, total: 0 }"
+      [persisted]="reading.persisted()"
+      [commits]="reading.commitRows()"
+      [selectedCommit]="reading.selectedCommit()"
+      [current]="view.state()?.cursor ?? null"
+      (modeChange)="reading.setMode($event)"
+      (nodeSelect)="view.select($event)"
+      (toggle)="view.toggleSeen($event)"
+      (markNext)="markSelected()"
+      (move)="onMove($event)"
+    />
+  } @else {
+    @if (view.state()?.selection; as nodeId) {
+      @if (repo.snapshot(); as snapshot) {
+        <section class="selected-node" data-testid="selected-node" [attr.data-node-id]="nodeId">
+          <app-node-panel
+            [graph]="snapshot.graph"
+            [nodeId]="nodeId"
+            (selectNode)="view.select($event)"
+            (codeReference)="view.select($event.target)"
+          />
+        </section>
+      }
+    } @else {
+      <p class="state" data-testid="panel-empty">{{ 'map.detach.empty' | translate }}</p>
+    }
+  }
+</div>

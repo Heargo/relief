@@ -20,7 +20,8 @@
       "openWorkspace": "Open a workspace…",
       "createWorkspace": "Create a workspace…",
       "addRepo": "Add a repository to the workspace…",
-      "openAsWorkspace": "Open this repository as a workspace"
+      "openAsWorkspace": "Open this repository as a workspace",
+      "detachInspector": "Open the inspector in a window"
     }
   },
   "welcome": {
@@ -151,7 +152,9 @@
       "previous": "Previous entry of the reading order",
       "seen": "Mark the selected entry seen",
       "note": "Add a note on the selected node",
-      "backToEntry": "Back to the current reading entry"
+      "backToEntry": "Back to the current reading entry",
+      "detachJourney": "Open or attach the journey window",
+      "detachInspector": "Open or attach the inspector window"
     },
     "kinds": {
       "repo": "repository",
@@ -204,6 +207,24 @@
       "label": "Minimap",
       "hide": "Hide minimap",
       "show": "Show minimap"
+    },
+    "detach": {
+      "title": {
+        "journey": "relief · Journey · {{repo}}",
+        "inspector": "relief · Inspector · {{repo}}"
+      },
+      "open": "Open in a window",
+      "attach": "Attach",
+      "synced": "synchronized",
+      "elsewhere": "in another window",
+      "attachTitle": "Attach the panel to the main window",
+      "focusTitle": "Bring the window to the front",
+      "panel": {
+        "journey": "Journey",
+        "inspector": "Inspector"
+      },
+      "empty": "Select a node on the map to inspect it here.",
+      "loading": "Loading…"
     }
   },
   "review": {

@@ -14,6 +14,7 @@ The repository as a zoomable map.
 - **Left sidebar**: at the top, the repository name, followed by the languages read and the detector used (for example "TypeScript · workspaces"; hidden in a narrow window), and the current branch (in a workspace, the list of its repositories, each with its branch and labels). Then the **Review the PR / Explore the repo** switch; in review, the comparison (commit range) shows below it, or, in a workspace, the **Comparisons per repository** button. Then the **Tools** block, specific to the mode: the PR card, reading order, signals and rules in review; entry points, hotspots and rules in exploration. Last, the **Display** block, shared by both modes: the label filter (in a workspace) and the layout. The layers are in the **Layers** menu of the top bar.
 - **Resize**: drag the handle on a column's edge. relief remembers the width for next time. Double-click the handle to restore the default width.
 - **Widen**: the button at the top of the right panel makes it larger for easier reading; click it again to restore its width.
+- **Detach a panel (multi-screen)**: the ⧉ button in the header of the left sidebar (journey) or of the right panel (inspector) opens the panel in its own window, to put on another screen; "Open the inspector in a window" is also in the **Workspace** menu, and the `j` (journey) and `d` (inspector) keys open or attach the window. In its place stays a narrow "in another window" rail: a click brings the window to the front, its button attaches it back, and the map takes the freed width. The detached window (titled "relief · Inspector · <repository>") follows the main window, with the **synchronized** marker: the selection, the range, the layers and the reading order; picking a node or marking it seen there acts on the main window. **Attach**, or closing the window, puts the panel back. Closing the main window closes the detached windows. Detached panels and the windows' position and size are remembered per repository; if the screen is gone, the window opens on the main screen.
 - Language and theme switch immediately, without reloading the page, and are remembered.
 - If the API answers with an error, its message is shown instead of the map. A repository with no commits says so too.
 
@@ -60,6 +61,7 @@ The `?` key (or Settings › Shortcuts) opens the shortcut list; Escape closes i
 | `n` / `p`         | Next / previous entry of the reading order                         |
 | `v`               | Mark the selected entry as seen (verified, out of the diff)        |
 | `r`               | Back to the current reading entry                                  |
+| `j` / `d`         | Open or attach the journey / inspector window                      |
 | `c`               | Add a review note (selected node or hovered line)                  |
 | `h` / `b`         | Pick the source / the destination of the comparison                |
 | `?`               | Show the shortcut help                                             |

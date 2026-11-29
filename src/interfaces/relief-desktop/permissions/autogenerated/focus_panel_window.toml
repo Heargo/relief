@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-focus-panel-window"
+description = "Enables the focus_panel_window command without any pre-configured scope."
+commands.allow = ["focus_panel_window"]
+
+[[permission]]
+identifier = "deny-focus-panel-window"
+description = "Denies the focus_panel_window command without any pre-configured scope."
+commands.deny = ["focus_panel_window"]

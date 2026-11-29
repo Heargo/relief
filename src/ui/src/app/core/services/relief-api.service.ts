@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
+import { emit, listen } from '@tauri-apps/api/event';
+import { availableMonitors } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
 
 import type {
@@ -35,6 +37,42 @@ export class ApiRequestError extends Error {
   ) {
     super(message);
   }
+}
+
+/** The panels that can live in their own window. */
+export type PanelId = 'journey' | 'inspector';
+
+/** What the main window keeps of the UI and shows to the detached panels (event `ui-state`). */
+export interface UiState {
+  selection: string | null;
+  range: string | null;
+  layers: string[];
+  cursor: string | null;
+}
+
+/** What a detached panel asks of the main window (event `ui-intent`). */
+export type UiIntent =
+  | { kind: 'select'; node: string }
+  | { kind: 'mark-seen'; node: string }
+  /** The checkbox of the list: seen becomes unseen and the other way round. */
+  | { kind: 'toggle-seen'; node: string }
+  | { kind: 'next' }
+  | { kind: 'ready' };
+
+/** Where a window is, in logical pixels. */
+export interface WindowGeometry {
+  x?: number;
+  y?: number;
+  width: number;
+  height: number;
+}
+
+/** A screen, in logical pixels. */
+export interface Screen {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 /** A repository or workspace opened before. */
@@ -242,6 +280,68 @@ export class ReliefApiService {
   /** Opens the embedded user docs (second window) in `fr` or `en`. */
   openDocs(lang: 'en' | 'fr'): Promise<void> {
     return this.command<void>('open_docs', { lang });
+  }
+
+  /** Opens a panel in its own window (`geometry`: where it was; null on the main screen). */
+  openPanelWindow(panel: PanelId, title: string, geometry: WindowGeometry | null): Promise<void> {
+    return this.command<void>('open_panel_window', { panel, title, geometry });
+  }
+
+  /** Closes the window of a panel. */
+  closePanelWindow(panel: PanelId): Promise<void> {
+    return this.command<void>('close_panel_window', { panel });
+  }
+
+  /** Brings the window of a panel to the front. */
+  focusPanelWindow(panel: PanelId): Promise<void> {
+    return this.command<void>('focus_panel_window', { panel });
+  }
+
+  /** The screens, in logical pixels. */
+  async screens(): Promise<Screen[]> {
+    try {
+      const monitors = await availableMonitors();
+      return monitors.map((m) => {
+        const position = m.position.toLogical(m.scaleFactor);
+        const size = m.size.toLogical(m.scaleFactor);
+        return { x: position.x, y: position.y, width: size.width, height: size.height };
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  /** The main window shares its UI state with the detached panels. */
+  emitUiState(state: UiState): Promise<void> {
+    return emit('ui-state', state);
+  }
+
+  onUiState(handler: (state: UiState) => void): Promise<() => void> {
+    return listen<UiState>('ui-state', (event) => handler(event.payload));
+  }
+
+  /** A detached panel asks the main window to change something. */
+  emitUiIntent(intent: UiIntent): Promise<void> {
+    return emit('ui-intent', intent);
+  }
+
+  onUiIntent(handler: (intent: UiIntent) => void): Promise<() => void> {
+    return listen<UiIntent>('ui-intent', (event) => handler(event.payload));
+  }
+
+  /** A detached panel window was closed (by the user or by the main window). */
+  onPanelWindowClosed(handler: (panel: PanelId) => void): Promise<() => void> {
+    return listen<PanelId>('panel-window-closed', (event) => handler(event.payload));
+  }
+
+  /** A detached panel window moved or was resized. */
+  onPanelWindowGeometry(
+    handler: (panel: PanelId, geometry: WindowGeometry) => void,
+  ): Promise<() => void> {
+    return listen<WindowGeometry & { panel: PanelId }>('panel-window-geometry', (event) => {
+      const { panel, ...geometry } = event.payload;
+      handler(panel, geometry);
+    });
   }
 
   /** The repositories and workspaces opened before, most recent first. */
