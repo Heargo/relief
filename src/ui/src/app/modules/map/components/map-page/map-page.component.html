@@ -491,6 +491,7 @@
                 [repeated]="repeated()"
                 [notes]="noteBadges()"
               />
+              <app-minimap [reached]="impactMarks()?.reached ?? null" />
             }
           }
         }

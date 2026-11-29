@@ -32,6 +32,7 @@ The map is nested: systems (packages, services, external dependencies when shown
 - **Zoom**: the mouse wheel zooms around the pointer; the `+` and `−` buttons zoom around the centre.
 - **Fit everything**: the `⤢` button (or the `0` key) frames the whole map.
 - **Dive in**: double-click a box to frame and open it.
+- **Minimap**: in a corner of the map, it shows the systems and modules, the frame of what you see, the changed nodes as dots of their diff color, and the reached nodes when the Impact radius layer is on. A click or a drag in the minimap moves the view. Its button hides or shows it, and the choice is remembered.
 - Framing changes are animated. Boxes outside the screen are not drawn, which keeps the map smooth on a large repository.
 
 ## Search and find your way

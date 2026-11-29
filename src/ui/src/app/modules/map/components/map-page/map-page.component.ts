@@ -102,6 +102,7 @@ import { EdgeHeadComponent } from '../edge-head/edge-head.component';
 import { InspectorHeaderComponent } from '../inspector-header/inspector-header.component';
 import { NodeEdgesComponent } from '../node-edges/node-edges.component';
 import { MapCanvasComponent } from '../map-canvas/map-canvas.component';
+import { MinimapComponent } from '../minimap/minimap.component';
 import { NodePanelComponent } from '../node-panel/node-panel.component';
 import { EdgeUsagesComponent } from '../edge-usages/edge-usages.component';
 import { EdgeUsagesBusiness } from '../../business/edge-usages.business';
@@ -119,6 +120,7 @@ const CHANGED_FILES_LEVEL = 2;
     RangePickerComponent,
     InputText,
     MapCanvasComponent,
+    MinimapComponent,
     NodePanelComponent,
     EdgeUsagesComponent,
     InspectorHeaderComponent,

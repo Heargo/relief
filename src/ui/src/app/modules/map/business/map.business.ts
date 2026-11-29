@@ -16,6 +16,7 @@ import type { Split } from '../../rules/helpers/rules.logic';
 import { ReliefApiService } from '../../../core/services/relief-api.service';
 import {
   type Camera,
+  cameraAt,
   currentLevel,
   easeInOutCubic,
   fitRect,
@@ -184,6 +185,16 @@ function storage(): Storage | null {
   }
 }
 
+const MINIMAP_KEY = 'relief.minimap';
+
+function readMinimapShown(): boolean {
+  try {
+    return storage()?.getItem(MINIMAP_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
 const EMPTY_GRAPH: GraphSnapshot = { commit: '', nodes: [], edges: [] };
 const MAX_SCALE = 2.6;
 /** Pixels around the screen where nodes are drawn already. */
@@ -320,6 +331,21 @@ export class MapBusiness {
   readonly camera = this._camera.asReadonly();
   /** The whole camera, as the CSS transform of the layer that holds the nodes and the edges. */
   readonly layerTransform = computed(() => layerTransform(this._camera()));
+  /** The layout drawn now, for the minimap. */
+  readonly layout = this._layout.asReadonly();
+  /** Whether the minimap is shown: the choice is remembered. */
+  readonly minimapShown = signal(readMinimapShown());
+  /** Status of each changed file and symbol, for the dots of the minimap. */
+  readonly changedStatuses = computed(() => {
+    const infos = this._infos();
+    const statuses = new Map<string, string>();
+    for (const [id, mark] of this.marks()) {
+      const kind = infos.get(id)?.kind;
+      if (mark.status === 'unchanged' || mark.oldLocation) continue;
+      if (kind === 'file' || kind === 'symbol') statuses.set(id, mark.status);
+    }
+    return statuses;
+  });
   /** Scale the modes, headers and edge shapes are drawn for (the scale at rest). */
   readonly modesScale = computed(() => this._modesCamera().scale);
   readonly viewport = this._viewport.asReadonly();
@@ -1437,6 +1463,26 @@ export class MapBusiness {
     this._zoomPoint.set(null);
     this._diveTarget.set(null);
     this.setCamera(panBy(this._camera(), dx, dy));
+  }
+
+  /** Shows or hides the minimap, and remembers it. */
+  toggleMinimap(): void {
+    const shown = !this.minimapShown();
+    this.minimapShown.set(shown);
+    try {
+      storage()?.setItem(MINIMAP_KEY, shown ? '1' : '0');
+    } catch {
+      // The choice is not kept.
+    }
+  }
+
+  /** Centres the view on a world point, at the current zoom. */
+  centerOn(center: { x: number; y: number }): void {
+    if (this.deferUntilLaidOut(() => this.centerOn(center))) return;
+    this.interrupt();
+    this._zoomPoint.set(null);
+    this._diveTarget.set(null);
+    this.setCamera(cameraAt(this._camera().scale, center, this._viewport()));
   }
 
   fitAll(): void {

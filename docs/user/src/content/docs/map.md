@@ -32,6 +32,7 @@ La carte est imbriquée : les systèmes (paquets, services, dépendances externe
 - **Zoomer** : la molette zoome autour du curseur ; les boutons `+` et `−` zooment autour du centre.
 - **Tout voir** : le bouton `⤢` (ou la touche `0`) recadre la carte entière.
 - **Plonger** : un double-clic sur une boîte la cadre et l'ouvre.
+- **Mini-carte** : dans un coin de la carte, elle montre les systèmes et les modules, le cadre de ce que vous voyez, les nœuds changés en points de leur couleur de diff, et les nœuds atteints quand le calque Rayon d'impact est actif. Un clic ou un glisser dans la mini-carte déplace la vue. Son bouton la masque ou l'affiche, et le choix est mémorisé.
 - Les changements de cadrage sont animés. Les boîtes hors de l'écran ne sont pas dessinées, ce qui garde la carte fluide sur un gros dépôt.
 
 ## Rechercher et se repérer

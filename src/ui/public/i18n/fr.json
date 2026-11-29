@@ -192,6 +192,11 @@
       "show": "Réafficher",
       "showAll": "Tout réafficher",
       "action": "Masquer"
+    },
+    "minimap": {
+      "label": "Mini-carte",
+      "hide": "Masquer la mini-carte",
+      "show": "Afficher la mini-carte"
     }
   },
   "review": {

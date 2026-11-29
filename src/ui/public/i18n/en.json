@@ -192,6 +192,11 @@
       "show": "Show again",
       "showAll": "Show all",
       "action": "Hide"
+    },
+    "minimap": {
+      "label": "Minimap",
+      "hide": "Hide minimap",
+      "show": "Show minimap"
     }
   },
   "review": {

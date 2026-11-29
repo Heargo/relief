@@ -7,7 +7,7 @@
 // the `relief:*` self times (computeds / `sync*` writes); `layout` = the forced style and layout.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { browser } from '@wdio/globals';
+import { $, browser } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
 import { root } from '../wdio.base';
 
@@ -265,6 +265,12 @@ export function benchRepository(name: string): void {
   it(`measures the map render on ${name}`, async () => {
     await openRelief({ size: SIZE });
     await browser.waitUntil(async () => (await counts()).nodes > 0, { timeout: 120_000 });
+    // U26: the budget is held with the minimap shown (it is on by default), so a bench without it
+    // would measure something else.
+    await $('[data-testid="minimap"]').waitForDisplayed({
+      timeout: 10_000,
+      timeoutMsg: 'the minimap is not displayed: the bench must run with it',
+    });
     await browser.pause(2000);
     const result: BenchResult = {
       repo: name,
