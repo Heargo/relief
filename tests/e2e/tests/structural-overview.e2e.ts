@@ -6,6 +6,9 @@ import { tid } from '../helpers/ui';
 //  - with nothing selected, the right panel shows the overview: groups are
 //    `data-testid="overview-group"` with `data-group` (signatures | violations | files | out-of-diff),
 //    rows are `overview-row` with `data-node-id`, badges `tested-badge` with `data-tested`;
+//  - above the groups, four tiles `overview-tile` (`data-group` = signatures | violations |
+//    couplings | out-of-diff, `data-count`); a click filters the list on that group, a second click
+//    removes the filter (`aria-pressed` on the tile);
 //  - the left bar has a "Signals" section whose rows are `signal-row` with `data-kind`.
 const REQUIRE_AUTH = 'pkg:@acme/api/routes::file:apps/api/routes/middleware.ts::sym:requireAuth';
 const RENEW = 'pkg:@acme/api/jobs::file:apps/api/jobs/renewals.ts::sym:renewSubscriptions';
@@ -51,4 +54,37 @@ it('the signals section flags the breaking signature and the new couplings', asy
   await expect(
     $$(`${left} [data-testid="quiet-row"][data-kind="removed-coupling"]`),
   ).toBeElementsArrayOfSize(1);
+});
+
+const TILE = (group: string) => `[data-testid="overview-tile"][data-group="${group}"]`;
+const GROUPS = '[data-testid="overview-group"]';
+
+it('the overview opens on four tiles: breaking signatures, violations, new couplings, callers at risk', async () => {
+  await openRelief();
+
+  const groups: string[] = [];
+  for (const tile of await $$('[data-testid="overview-tile"]')) {
+    groups.push(await tile.getAttribute('data-group'));
+  }
+  expect(groups).toEqual(['signatures', 'violations', 'couplings', 'out-of-diff']);
+  await expect($(TILE('signatures'))).toHaveAttribute('data-count', '1');
+  await expect($(TILE('couplings'))).toHaveAttribute('data-count', '4');
+});
+
+it('a click on the breaking signature tile keeps only that group, a second click brings the rest back', async () => {
+  await openRelief();
+  await expect($(OUT_OF_DIFF)).toBeDisplayed();
+
+  await $(TILE('signatures')).click();
+
+  await expect($(TILE('signatures'))).toHaveAttribute('aria-pressed', 'true');
+  await expect($$(GROUPS)).toBeElementsArrayOfSize(1);
+  await expect($(`${GROUPS}[data-group="signatures"]`)).toBeDisplayed();
+  await expect($(OUT_OF_DIFF)).not.toBeExisting();
+
+  await $(TILE('signatures')).click();
+
+  await expect($(TILE('signatures'))).toHaveAttribute('aria-pressed', 'false');
+  await expect($(OUT_OF_DIFF)).toBeDisplayed();
+  await expect($(`${GROUPS}[data-group="signatures"]`)).toBeDisplayed();
 });

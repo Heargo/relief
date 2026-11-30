@@ -1,7 +1,7 @@
 import { $, browser, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
 import { clickEdge, waitForNode, waitForScene } from '../helpers/map-scene';
-import { tid } from '../helpers/ui';
+import { openInspectorTab, tid } from '../helpers/ui';
 
 // Contract with the UI (ticket U25), on acme-shop (main...feat/promo-codes): `Alt+ArrowLeft` /
 // `Alt+ArrowRight` and the buttons `history-back` / `history-forward` of the breadcrumbs go to the
@@ -24,6 +24,7 @@ async function walk() {
   await clickEdge(WEB, DB);
   await tid('inspector-from').click();
   await expect(tid('selected-node')).toHaveAttribute('data-node-id', WEB);
+  await openInspectorTab('dependencies');
   await $(WEB_DB_ROW).click();
   await expect(tid('inspector-badge')).toHaveAttribute('data-kind', 'edge');
   await tid('inspector-to').click();

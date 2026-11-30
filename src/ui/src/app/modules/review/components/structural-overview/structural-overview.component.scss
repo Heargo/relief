@@ -76,3 +76,32 @@ code {
 .members {
   padding-left: 16px;
 }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tile {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 11px;
+
+  strong {
+    color: var(--relief-fg);
+    font-size: 18px;
+  }
+
+  &.on {
+    border-color: var(--relief-fg);
+    color: var(--relief-fg);
+  }
+}
+
+.couplings li {
+  padding: 4px 6px;
+  font-size: 12px;
+}

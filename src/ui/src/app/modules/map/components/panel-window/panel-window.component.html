@@ -48,6 +48,9 @@
           <app-node-panel
             [graph]="snapshot.graph"
             [nodeId]="nodeId"
+            [tab]="inspector.tab()"
+            [tabs]="tabs"
+            (tabChange)="inspector.setTab($event)"
             (selectNode)="view.select($event)"
             (codeReference)="view.select($event.target)"
           />

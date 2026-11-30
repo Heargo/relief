@@ -48,7 +48,7 @@ import {
   noteBadges,
   withVanished,
 } from '../../../review/helpers/review-notes.logic';
-import type { NoteKind } from '../../../../core/models/contract';
+import type { NoteKind, ReviewSummary } from '../../../../core/models/contract';
 import { ReadingOrderBusiness } from '../../../review/business/reading-order.business';
 import { ReadingOrderSectionComponent } from '../../../review/components/reading-order-section/reading-order-section.component';
 import { LayersSectionComponent } from '../../../review/components/layers-section/layers-section.component';
@@ -57,6 +57,8 @@ import { ImpactSectionComponent } from '../../../review/components/impact-sectio
 import { hasStructuralChange } from '../../../review/helpers/diff-panel.logic';
 import { scopeDiff } from '../../../review/helpers/commit-replay.logic';
 import { impactMarks } from '../../../review/helpers/impact.logic';
+import { InspectorBusiness } from '../../business/inspector.business';
+import { impactStats, nodeChangeSummary } from '../../helpers/inspector.logic';
 import { whereAmI } from '../../../review/helpers/orientation.logic';
 import { nodeLabel, symbolStatusCounts } from '../../../review/helpers/review-summary.logic';
 import { RulesBusiness } from '../../../rules/business/rules.business';
@@ -160,6 +162,7 @@ const CHANGED_FILES_LEVEL = 2;
     DiffBusiness,
     ReviewSummaryBusiness,
     ImpactBusiness,
+    InspectorBusiness,
     PathBusiness,
     ReadingOrderBusiness,
     ReviewNotesBusiness,
@@ -184,6 +187,19 @@ export class MapPageComponent implements OnInit {
   protected readonly review = inject(DiffBusiness);
   protected readonly overview = inject(ReviewSummaryBusiness);
   protected readonly impactState = inject(ImpactBusiness);
+  protected readonly inspector = inject(InspectorBusiness);
+  /** The overview while the summary loads: its tiles are there, at zero. */
+  protected readonly emptySummary: ReviewSummary = {
+    addedFiles: [],
+    couplingsAdded: [],
+    couplingsRemoved: [],
+    formatOnlyFiles: [],
+    movedFiles: [],
+    outOfDiff: [],
+    removedFiles: [],
+    signatures: [],
+    violations: [],
+  };
   protected readonly pathState = inject(PathBusiness);
   protected readonly reading = inject(ReadingOrderBusiness);
   protected readonly notes = inject(ReviewNotesBusiness);
@@ -371,6 +387,23 @@ export class MapPageComponent implements OnInit {
     const id = this.map.selectedNodeId();
     return (id && this.riskState.metrics()[id]) || null;
   });
+  /** The three figures of the inspector; none until the impact of the node is loaded. */
+  protected readonly selectedImpactStats = computed(() => {
+    const impact = this.impactState.impact();
+    return impact ? impactStats(impact.reached) : null;
+  });
+  /** What the diff changes in the selected node (nothing outside the review mode). */
+  protected readonly selectedChange = computed(() =>
+    nodeChangeSummary(
+      this.review.reviewMode() ? (this.panelView()?.diff.diff ?? null) : null,
+      this.map.selectedNodeId() ?? '',
+    ),
+  );
+  /** The diff view of the panel when the node has a change to show in review; else null. */
+  protected diffViewOf(id: string) {
+    const view = this.review.reviewMode() ? this.panelView() : null;
+    return view?.has(id) ? view : null;
+  }
   protected readonly hiddenLabel = nodeLabel;
   protected readonly labelOf = (id: string): string => this.map.label(id);
 
@@ -514,10 +547,18 @@ export class MapPageComponent implements OnInit {
       const kept = pruneLabels(chosen, available);
       if (kept.length !== chosen.length) untracked(() => this.map.setLabelFilter(kept));
     });
-    // The unchanged edges layer has a default and a memory per mode.
+    // The unchanged edges layer has a default and a memory per mode, and so does the tab.
     effect(() => {
       const review = this.review.reviewMode();
-      untracked(() => this.map.setReviewMode(review));
+      untracked(() => {
+        this.map.setReviewMode(review);
+        this.inspector.setReviewMode(review);
+      });
+    });
+    // The tab of the inspector stays while the selection moves.
+    effect(() => {
+      const id = this.map.selectedNodeId();
+      untracked(() => this.inspector.selectNode(id));
     });
     // The usages follow the selected edge.
     effect(() => {
@@ -907,6 +948,14 @@ export class MapPageComponent implements OnInit {
     if (!current) return;
     const next = this.reading.markSeenAndNext(current);
     if (next) this.selectReading(next);
+  }
+
+  /** Toggles the seen mark of the selected node: an entry of the order, else a verified caller. */
+  protected markSelectedSeen(): void {
+    const current = this.map.selectedNodeId();
+    if (!current) return;
+    if (this.reading.has(current)) this.reading.toggle(current);
+    else if (this.review.reviewMode()) this.reading.toggleVerified(current);
   }
 
   protected markSeenAndNext(): void {

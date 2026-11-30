@@ -97,7 +97,9 @@ La barre de gauche s'intitule **Mon parcours** en relecture de PR, et **Explorat
 
 ![Les changements structurels, dans le panneau de droite](../../assets/screens/fr/review-overview.png)
 
-Sans sélection, le panneau de droite liste ce que la PR change, calculé depuis le graphe par le cœur de relief (pas de résumé par IA) :
+Sans sélection, le panneau de droite s'ouvre sur **quatre tuiles** : signatures cassantes, violations introduites, nouveaux couplages, appelants à risque, chacune avec son compte. Un clic sur une tuile ne garde dans la liste dessous que ce groupe ; un second clic retire le filtre.
+
+Dessous, la liste donne ce que la PR change, calculé depuis le graphe par le cœur de relief (pas de résumé par IA) :
 
 - **Signatures modifiées** : chaque symbole dont la signature change, avec le badge **cassante** ou **compatible**, et le nombre d'appelants directs et transitifs (par exemple « 3 appelants directs · 6 transitifs »).
 - **Violations de règles introduites** : les dépendances que la plage ajoute et qu'une règle de `relief.config.yaml` interdit (voir [Règles d'architecture](../rules/)). Les violations qui existaient déjà sur la base sont listées à part, sous **Violations de règles déjà existantes**. Sans règles, ces groupes n'apparaissent pas.
@@ -108,6 +110,16 @@ Sans sélection, le panneau de droite liste ce que la PR change, calculé depuis
 Un clic sur une ligne sélectionne son nœud et le cadre sur la carte.
 
 Sur la carte, le premier fichier d'un groupe de changements répétitifs (le représentant) reste normal et porte « ×4 identiques » ; les autres membres sont atténués et leurs arêtes modifiées sont repliées dans celles du représentant, avec un compteur. Sélectionner un membre le déplie : ses arêtes et son badge reviennent.
+
+## L'inspecteur d'un nœud
+
+Sélectionner un nœud remplace la vue d'ensemble par l'inspecteur :
+
+- **En-tête** : le type, le nom, le chemin, le statut (ajouté, modifié, supprimé, déplacé, inchangé), les lignes `+` / `−`, et les actions **Marquer vu**, **Vu, suivant** et **Centrer** (cadre le nœud sur la carte).
+- **Trois chiffres** : appelants directs, appelants transitifs, appelants sans test.
+- **Quatre onglets**, chacun avec son compte : **Diff**, **Impact**, **Dépendances** et **Détails** (métriques, contenu, code). Seul l'onglet choisi est affiché.
+
+L'onglet choisi **reste le même d'un nœud à l'autre**, avec un onglet retenu par mode : **Diff** par défaut en relecture, **Détails** en exploration. La ligne « où suis-je », le retour à l'entrée de lecture, **Ajouter une note** et les règles restent au-dessus des onglets. La fenêtre détachée de l'inspecteur n'a que Dépendances et Détails.
 
 ## Signaux
 

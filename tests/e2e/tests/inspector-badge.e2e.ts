@@ -1,7 +1,7 @@
 import { $, $$, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
 import { clickEdge, sceneEdge, waitForScene } from '../helpers/map-scene';
-import { press, tid } from '../helpers/ui';
+import { openInspectorTab, press, tid } from '../helpers/ui';
 
 // Contract with the UI (data attributes, no i18n dependency):
 //  - the sticky header of the right panel is `data-testid="inspector-badge"` with
@@ -32,6 +32,7 @@ it('a node, then one of its edges, then Escape: Node, Edge, Overview', async () 
   await expect(tid('selected-node')).toHaveAttribute('data-node-id', WEB);
 
   // Its edge to packages/db is in "depends on": a click selects the edge.
+  await openInspectorTab('dependencies');
   const row = $(
     `[data-testid="node-edges-depends-on"] [data-testid="node-edge-row"][data-from="${WEB}"][data-to="${DB}"]`,
   );

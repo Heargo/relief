@@ -740,14 +740,14 @@
           !map.selectedBundle() &&
           review.reviewMode()
         ) {
-          @if (overview.summary(); as summary) {
-            <app-structural-overview
-              [summary]="summary"
-              [copied]="notes.copied()"
-              (nodeSelect)="map.selectResult($event)"
-              (copyReview)="notes.copyReview()"
-            />
-          }
+          <app-structural-overview
+            [summary]="overview.summary() ?? emptySummary"
+            [copied]="notes.copied()"
+            [filter]="inspector.tileFilter()"
+            (tileToggle)="inspector.toggleTile($event)"
+            (nodeSelect)="map.selectResult($event)"
+            (copyReview)="notes.copyReview()"
+          />
         }
         @if (!map.selectedEdge() && map.selectedNodeId(); as nodeId) {
           <section class="selected-node" data-testid="selected-node" [attr.data-node-id]="nodeId">
@@ -757,92 +757,115 @@
                 [nodeId]="nodeId"
                 [metrics]="selectedMetrics()"
                 [focusLine]="usageFocus()?.file === nodeId ? (usageFocus()?.line ?? null) : null"
+                [tab]="inspector.tab()"
+                [diffCount]="selectedChange().changes"
+                [impactCount]="selectedImpactStats()?.transitive ?? 0"
+                [stats]="selectedImpactStats()"
+                [change]="selectedChange()"
+                [actions]="true"
+                [canMarkSeen]="review.reviewMode()"
+                [canNextSeen]="review.reviewMode() && reading.has(nodeId)"
+                (tabChange)="inspector.setTab($event)"
+                (markSeen)="markSelectedSeen()"
+                (nextSeen)="markSeenAndNext()"
+                (center)="map.selectResult(nodeId)"
                 (selectNode)="map.selectResult($event)"
                 (codeReference)="onCodeReference($event)"
-              />
-            }
-            @if (orientation(); as where) {
-              <p
-                class="where-am-i"
-                data-testid="where-am-i"
-                [attr.data-in-diff]="where.inDiff"
-                [attr.data-hops]="where.hops"
-                [attr.data-relation]="where.relation"
               >
-                {{ where.key | translate: where.params }}
-              </p>
-            }
-            @if (entryLabel(); as entry) {
-              <div class="add-note">
-                <button
-                  type="button"
-                  class="iconbtn"
-                  data-testid="back-to-entry"
-                  (click)="backToEntry()"
-                >
-                  {{ 'review.orientation.back' | translate: { position: entry.count } }}
-                </button>
-              </div>
-            }
-            <div class="add-note">
-              <button
-                type="button"
-                class="iconbtn"
-                data-testid="add-note"
-                (click)="notes.openForm(nodeId)"
-              >
-                {{ 'review.notes.add' | translate }}
-              </button>
-            </div>
-            @if (notes.form()) {
-              <app-note-form (save)="onNoteSave($event)" (cancel)="notes.closeForm()" />
-            }
-            <app-node-edges
-              [edges]="map.selectedNodeEdges()"
-              [label]="labelOf"
-              (edgeSelect)="map.selectListedEdge($event)"
-            />
-            <app-rule-box
-              [violations]="nodeRules()"
-              [rules]="ruleState.rules()"
-              [base]="rangeBase()"
-            />
-            @if (pathState.result(); as found) {
-              <app-path-section
-                [steps]="found.steps"
-                [target]="found.to"
-                (nodeSelect)="map.selectResult($event)"
-                (close)="pathState.clear()"
-              />
-            }
-            @if (impactState.impact(); as impact) {
-              <app-impact-section
-                [impact]="impact"
-                [direction]="impactState.direction()"
-                [followHttp]="impactState.followHttp()"
-                [depth]="impactState.depth()"
-                (depthChange)="impactState.setDepth($event)"
-                [verified]="reading.seenList()"
-                (directionChange)="impactState.setDirection($event)"
-                (followHttpChange)="impactState.setFollowHttp($event)"
-                (nodeSelect)="map.selectResult($event)"
-              />
-            }
-            @if (review.reviewMode() && panelView(); as view) {
-              @if (view.has(nodeId)) {
-                <app-diff-panel
-                  [nodeId]="nodeId"
-                  [diff]="view.diff"
-                  [range]="view.range"
-                  [baseGraph]="view.base"
-                  [headGraph]="view.head"
-                  [wide]="panels.rightWide()"
-                  (toggleWide)="toggleRightWide()"
-                  (noteLine)="notes.openForm($event.node, null, $event.line)"
-                  (lineHover)="hoveredLine.set($event)"
-                  (codeReference)="onCodeReference($event)"
-                />
-              }
+                <div before-tabs>
+                  @if (orientation(); as where) {
+                    <p
+                      class="where-am-i"
+                      data-testid="where-am-i"
+                      [attr.data-in-diff]="where.inDiff"
+                      [attr.data-hops]="where.hops"
+                      [attr.data-relation]="where.relation"
+                    >
+                      {{ where.key | translate: where.params }}
+                    </p>
+                  }
+                  @if (entryLabel(); as entry) {
+                    <div class="add-note">
+                      <button
+                        type="button"
+                        class="iconbtn"
+                        data-testid="back-to-entry"
+                        (click)="backToEntry()"
+                      >
+                        {{ 'review.orientation.back' | translate: { position: entry.count } }}
+                      </button>
+                    </div>
+                  }
+                  <div class="add-note">
+                    <button
+                      type="button"
+                      class="iconbtn"
+                      data-testid="add-note"
+                      (click)="notes.openForm(nodeId)"
+                    >
+                      {{ 'review.notes.add' | translate }}
+                    </button>
+                  </div>
+                  @if (notes.form()) {
+                    <app-note-form (save)="onNoteSave($event)" (cancel)="notes.closeForm()" />
+                  }
+                  <app-rule-box
+                    [violations]="nodeRules()"
+                    [rules]="ruleState.rules()"
+                    [base]="rangeBase()"
+                  />
+                </div>
+                <div class="tab-pane" [hidden]="inspector.tab() !== 'diff'">
+                  @if (diffViewOf(nodeId); as view) {
+                    <app-diff-panel
+                      [nodeId]="nodeId"
+                      [diff]="view.diff"
+                      [range]="view.range"
+                      [baseGraph]="view.base"
+                      [headGraph]="view.head"
+                      [wide]="panels.rightWide()"
+                      (toggleWide)="toggleRightWide()"
+                      (noteLine)="notes.openForm($event.node, null, $event.line)"
+                      (lineHover)="hoveredLine.set($event)"
+                      (codeReference)="onCodeReference($event)"
+                    />
+                  } @else {
+                    <p class="hint" data-testid="no-diff">
+                      {{ 'map.inspector.noDiff' | translate }}
+                    </p>
+                  }
+                </div>
+                <div class="tab-pane" [hidden]="inspector.tab() !== 'impact'">
+                  @if (pathState.result(); as found) {
+                    <app-path-section
+                      [steps]="found.steps"
+                      [target]="found.to"
+                      (nodeSelect)="map.selectResult($event)"
+                      (close)="pathState.clear()"
+                    />
+                  }
+                  @if (impactState.impact(); as impact) {
+                    <app-impact-section
+                      [impact]="impact"
+                      [direction]="impactState.direction()"
+                      [followHttp]="impactState.followHttp()"
+                      [depth]="impactState.depth()"
+                      (depthChange)="impactState.setDepth($event)"
+                      [verified]="reading.seenList()"
+                      (directionChange)="impactState.setDirection($event)"
+                      (followHttpChange)="impactState.setFollowHttp($event)"
+                      (nodeSelect)="map.selectResult($event)"
+                    />
+                  }
+                </div>
+                <div class="tab-pane" [hidden]="inspector.tab() !== 'dependencies'">
+                  <app-node-edges
+                    [edges]="map.selectedNodeEdges()"
+                    [label]="labelOf"
+                    (edgeSelect)="map.selectListedEdge($event)"
+                  />
+                </div>
+              </app-node-panel>
             }
           </section>
         }

@@ -2,7 +2,7 @@
 import { $$, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
 import { clickNode, settledNode } from '../helpers/map-scene';
-import { press, tid, typeText } from '../helpers/ui';
+import { openInspectorTab, press, tid, typeText } from '../helpers/ui';
 
 // Ticket K16, on the workspace `tests/fixtures/shop-space` (web: branch feat/order-badge, api:
 // branch feat/order-total, both compared with main): the use cases that read one repository work
@@ -30,6 +30,7 @@ it('shows the code of a file clicked on the map', async () => {
   await settledNode(WEB_MAIN);
   await clickNode(WEB_MAIN);
   await expect(tid('selected-node')).toHaveAttribute('data-node-id', WEB_MAIN);
+  await openInspectorTab('details');
   await expect(tid('node-code')).toHaveText(
     expect.stringContaining('import { loadOrders, renderOrders } from "./OrderList";'),
   );
@@ -41,12 +42,14 @@ it('shows the text diff of a modified symbol, on the range of its repository', a
   await expect(tid('diff-panel')).toBeDisplayed();
   await expect($$(line('added', 'orders.length'))).toBeElementsArrayOfSize(1);
   await expect($$(line('removed', 'return orders.map'))).toBeElementsArrayOfSize(1);
+  await openInspectorTab('details');
   await expect(tid('node-code')).toHaveText(expect.stringContaining('orders.length'));
 });
 
 it('finds a symbol of the other repository and shows its code', async () => {
   await openRelief({ size: SIZE });
   await search('createOrder', /^repo:api\/.*sym:createOrder$/);
+  await openInspectorTab('details');
   await expect(tid('node-code')).toHaveText(expect.stringContaining('lines.reduce'));
   await expect($$(line('removed', 'total: 0'))).toBeElementsArrayOfSize(1);
 });

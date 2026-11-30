@@ -188,6 +188,12 @@ async function pickRoute(fixture: Fixture, el: HTMLElement) {
   await settleScene(fixture);
 }
 
+/** Opens a tab of the node inspector (the explore mode opens on Details). */
+async function openTab(fixture: Fixture, el: HTMLElement, tab: string) {
+  el.querySelector<HTMLElement>(`[data-testid="inspector-tab"][data-tab="${tab}"]`)?.click();
+  await fixture.whenStable();
+}
+
 beforeEach(() => {
   localStorage.clear();
   api.meta.mockReset().mockResolvedValue(META);
@@ -296,6 +302,7 @@ describe('MapPageComponent, the panel of a node lists its edges', () => {
   it('lists what the node depends on and what uses it, one row per edge', async () => {
     const { fixture, el } = await render(EXPLORE);
     await pickRoute(fixture, el);
+    await openTab(fixture, el, 'dependencies');
     const dependsOn = q(el, 'node-edges-depends-on');
     expect(
       qa(dependsOn!, 'node-edge-row').map((r) => [r.dataset['from'], r.dataset['to']]),
@@ -306,6 +313,7 @@ describe('MapPageComponent, the panel of a node lists its edges', () => {
   it('a row selects the edge: the badge turns to Edge with its ends', async () => {
     const { fixture, el } = await render(EXPLORE);
     await pickRoute(fixture, el);
+    await openTab(fixture, el, 'dependencies');
     qa(el, 'node-edge-row')[0].click();
     await fixture.whenStable();
     expect(badge(el)?.dataset['kind']).toBe('edge');
@@ -316,6 +324,7 @@ describe('MapPageComponent, the panel of a node lists its edges', () => {
   it('after a click on the other end, that node lists the edge as used by', async () => {
     const { fixture, el } = await render(EXPLORE);
     await pickRoute(fixture, el);
+    await openTab(fixture, el, 'dependencies');
     qa(el, 'node-edge-row')[0].click();
     await fixture.whenStable();
     q(el, 'inspector-to')?.click();

@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
 import { waitForScene } from '../helpers/map-scene';
-import { press, tid, tids, typeText } from '../helpers/ui';
+import { openInspectorTab, press, tid, tids, typeText } from '../helpers/ui';
 
 // Contract with the UI (data attributes, no i18n dependency):
 //  - the impact section has a depth selector `impact-depth` carrying `data-depth="1"|"2"|"3"|"all"`
@@ -41,6 +41,7 @@ async function selectRefresh(): Promise<void> {
     'data-node-id',
     expect.stringMatching(/sym:SessionStore\.refresh$/),
   );
+  await openInspectorTab('impact');
 }
 
 it('depth 1 then "all" changes the number of highlighted nodes of SessionStore.refresh, and is remembered', async () => {

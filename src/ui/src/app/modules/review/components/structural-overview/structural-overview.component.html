@@ -4,11 +4,29 @@
     {{ (copied() ? 'review.overview.copied' : 'review.overview.copy') | translate }}
   </button>
 
-  @if (summary().signatures.length > 0) {
+  <div class="tiles" role="group" [attr.aria-label]="'review.overview.tiles.label' | translate">
+    @for (tile of tiles(); track tile.group) {
+      <button
+        type="button"
+        class="iconbtn tile"
+        data-testid="overview-tile"
+        [attr.data-group]="tile.group"
+        [attr.data-count]="tile.count"
+        [attr.aria-pressed]="filter() === tile.group"
+        [class.on]="filter() === tile.group"
+        (click)="tileToggle.emit(tile.group)"
+      >
+        <strong>{{ tile.count }}</strong>
+        <span>{{ tile.key | translate }}</span>
+      </button>
+    }
+  </div>
+
+  @if (shows('signatures') && summary().signatures.length > 0) {
     <section data-testid="overview-group" data-group="signatures">
       <h4>{{ 'review.overview.signatures' | translate }}</h4>
       <ul>
-        @for (sig of summary().signatures; track sig.node) {
+        @for (sig of signatureRows(); track sig.node) {
           <li>
             <button
               type="button"
@@ -35,7 +53,7 @@
     </section>
   }
 
-  @if (violations().introduced.length > 0) {
+  @if (shows('violations') && violations().introduced.length > 0) {
     <section data-testid="overview-group" data-group="violations">
       <h4>{{ 'review.overview.violations' | translate }}</h4>
       <ul>
@@ -56,7 +74,7 @@
     </section>
   }
 
-  @if (violations().existing.length > 0) {
+  @if (filter() === null && violations().existing.length > 0) {
     <section class="quiet" data-testid="overview-group" data-group="existing-violations">
       <h4>{{ 'rules.overviewExisting' | translate }}</h4>
       <ul>
@@ -77,7 +95,7 @@
     </section>
   }
 
-  @if (fileRows().length > 0) {
+  @if (filter() === null && fileRows().length > 0) {
     <section data-testid="overview-group" data-group="files">
       <h4>{{ 'review.overview.files' | translate }}</h4>
       <ul>
@@ -103,7 +121,7 @@
     </section>
   }
 
-  @if (groups().length > 0) {
+  @if (filter() === null && groups().length > 0) {
     <section data-testid="overview-group" data-group="repeated">
       <h4>{{ 'review.overview.repeated' | translate }}</h4>
       <ul>
@@ -149,7 +167,20 @@
     </section>
   }
 
-  @if (summary().outOfDiff.length > 0) {
+  @if (shows('couplings') && summary().couplingsAdded.length > 0) {
+    <section data-testid="overview-group" data-group="couplings">
+      <h4>{{ 'review.overview.couplings' | translate }}</h4>
+      <ul class="couplings">
+        @for (coupling of summary().couplingsAdded; track $index) {
+          <li data-testid="overview-coupling">
+            <code>{{ coupling.from }} → {{ coupling.to }}</code>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (shows('out-of-diff') && summary().outOfDiff.length > 0) {
     <section data-testid="overview-group" data-group="out-of-diff">
       <h4>{{ 'review.overview.outOfDiff' | translate }}</h4>
       <ul>

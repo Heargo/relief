@@ -97,7 +97,9 @@ The sidebar is titled **My journey** while you review the PR, and **Exploration*
 
 ![The structural changes, in the right panel](../../../assets/screens/en/review-overview.png)
 
-With nothing selected, the right panel lists what the PR changes, computed from the graph by relief's core (no AI summary):
+With nothing selected, the right panel opens on **four tiles**: breaking signatures, violations introduced, new couplings, callers at risk, each with its count. A click on a tile keeps only that group in the list below; a second click removes the filter.
+
+Below, the list gives what the PR changes, computed from the graph by relief's core (no AI summary):
 
 - **Modified signatures**: each symbol whose signature changes, with a **breaking** or **compatible** badge, and its number of direct and transitive callers (for example "3 direct callers · 6 transitive").
 - **Rule violations introduced**: the dependencies the range adds that a rule of `relief.config.yaml` forbids (see [Architecture rules](../rules/)). The violations that already existed on the base are listed apart, under **Rule violations already existing**. Without rules, these groups do not show.
@@ -108,6 +110,16 @@ With nothing selected, the right panel lists what the PR changes, computed from 
 Clicking a row selects its node and frames it on the map.
 
 On the map, the first file of a group of repeated changes (the representative) stays normal and carries "×4 identical"; the other members are faded and their changed edges are folded into those of the representative, with a counter. Selecting a member unfolds it: its edges and badge come back.
+
+## The inspector of a node
+
+Selecting a node replaces the overview with the inspector:
+
+- **Header**: the type, name, path, status (added, modified, removed, moved, unchanged), the `+` / `−` lines, and the actions **Mark seen**, **Seen, next** and **Center** (frames the node on the map).
+- **Three figures**: direct callers, transitive callers, callers without a test.
+- **Four tabs**, each with its count: **Diff**, **Impact**, **Dependencies** and **Details** (metrics, content, code). Only the chosen tab is shown.
+
+The chosen tab **stays the same from one node to the next**, one remembered per mode: **Diff** by default in review, **Details** in exploration. The "where am I" line, the way back to the reading entry, **Add a note** and the rules stay above the tabs. The detached inspector window only has Dependencies and Details.
 
 ## Signals
 

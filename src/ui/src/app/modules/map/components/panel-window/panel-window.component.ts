@@ -18,6 +18,7 @@ import { ReadingOrderBusiness } from '../../../review/business/reading-order.bus
 import { ReadingOrderSectionComponent } from '../../../review/components/reading-order-section/reading-order-section.component';
 import { DetachedViewBusiness } from '../../business/detached-view.business';
 import { RepoBusiness } from '../../business/repo.business';
+import { InspectorBusiness, type InspectorTab } from '../../business/inspector.business';
 import { NodePanelComponent } from '../node-panel/node-panel.component';
 
 /**
@@ -27,7 +28,7 @@ import { NodePanelComponent } from '../node-panel/node-panel.component';
 @Component({
   selector: 'app-panel-window',
   imports: [TranslatePipe, NodePanelComponent, ReadingOrderSectionComponent],
-  providers: [RepoBusiness, DetachedViewBusiness, ReadingOrderBusiness],
+  providers: [RepoBusiness, DetachedViewBusiness, ReadingOrderBusiness, InspectorBusiness],
   templateUrl: './panel-window.component.html',
   styleUrl: './panel-window.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +40,9 @@ export class PanelWindowComponent implements OnInit {
   protected readonly repo = inject(RepoBusiness);
   protected readonly view = inject(DetachedViewBusiness);
   protected readonly reading = inject(ReadingOrderBusiness);
+  protected readonly inspector = inject(InspectorBusiness);
+  /** The window has no diff nor impact: only what the graph alone tells. */
+  protected readonly tabs: readonly InspectorTab[] = ['dependencies', 'details'];
   // Applies the theme of the user, like the main window.
   private readonly theme = inject(ThemeBusiness);
   private readonly language = inject(LanguageBusiness);

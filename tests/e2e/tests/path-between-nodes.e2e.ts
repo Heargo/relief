@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
 import { shiftClickNode, waitForScene } from '../helpers/map-scene';
-import { press, tid, tids, typeText } from '../helpers/ui';
+import { openInspectorTab, press, tid, tids, typeText } from '../helpers/ui';
 
 // Contract with the UI (data attributes, no i18n dependency):
 //  - with a node selected, Shift + click on a second node of the map asks for the shortest
@@ -40,6 +40,7 @@ it('Shift + click on @acme/api with CheckoutPage selected highlights and lists t
   await select('CheckoutPage', /sym:CheckoutPage$/);
 
   await shiftClickNode(API);
+  await openInspectorTab('impact');
 
   await expect(tid('path-section')).toBeDisplayed();
   const listed: string[] = [];
@@ -60,6 +61,7 @@ it('Shift + click on a node the selection does not depend on says there is no pa
   await select('SessionStore.refresh', /sym:SessionStore\.refresh$/);
 
   await shiftClickNode(WEB);
+  await openInspectorTab('impact');
 
   await expect(tid('path-none')).toBeDisplayed();
   expect((await tids('path-step')).length).toBe(0);
@@ -71,6 +73,7 @@ it('without "via HTTP" the path from CheckoutPage to @acme/api disappears', asyn
   await openRelief();
   await select('CheckoutPage', /sym:CheckoutPage$/);
   await shiftClickNode(API);
+  await openInspectorTab('impact');
   await expect(tid('path-section')).toBeDisplayed();
   await browser.waitUntil(async () => (await tids('path-step')).length === 3, { timeout: 8000 });
 

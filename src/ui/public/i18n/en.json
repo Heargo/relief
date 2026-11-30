@@ -182,7 +182,32 @@
       "resolved": "resolved",
       "heuristic": "heuristic",
       "added": "added by the PR",
-      "hint": "Click a node or an edge"
+      "hint": "Click a node or an edge",
+      "status": {
+        "added": "added",
+        "removed": "removed",
+        "modified": "modified",
+        "moved": "moved",
+        "unchanged": "unchanged"
+      },
+      "stats": {
+        "direct": "direct callers",
+        "transitive": "transitive callers",
+        "untested": "without tests"
+      },
+      "tabs": {
+        "label": "Sections of the inspector",
+        "diff": "Diff",
+        "impact": "Impact",
+        "dependencies": "Dependencies",
+        "details": "Details"
+      },
+      "actions": {
+        "markSeen": "Mark seen",
+        "nextSeen": "Seen, next",
+        "center": "Center"
+      },
+      "noDiff": "No change in the diff for this node."
     },
     "usages": {
       "title": "Usages in the code",
@@ -361,6 +386,14 @@
       }
     },
     "overview": {
+      "tiles": {
+        "label": "Filter the list",
+        "signatures": "breaking signatures",
+        "violations": "violations introduced",
+        "couplings": "new couplings",
+        "outOfDiff": "callers at risk"
+      },
+      "couplings": "New couplings between modules",
       "repeated": "Repeated changes",
       "repeatedRow": "{{count}} files: {{summary}}",
       "repeatedMembers": "Show the files of the group",

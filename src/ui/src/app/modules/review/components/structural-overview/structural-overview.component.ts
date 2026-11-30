@@ -11,6 +11,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { LanguageBusiness } from '../../../../core/business/language.business';
 import type { ReviewSummary } from '../../../../core/models/contract';
+import type { OverviewTile } from '../../../map/business/inspector.business';
 import { splitViolations } from '../../../rules/helpers/rules.logic';
 import { repeatedSummary } from '../../helpers/repeated-changes.logic';
 import { displayPath, nodeLabel } from '../../helpers/review-summary.logic';
@@ -37,10 +38,52 @@ export class StructuralOverviewComponent {
 
   readonly summary = input.required<ReviewSummary>();
   readonly copied = input(false);
+  /** The tile the list is filtered on; none shows every group. */
+  readonly filter = input<OverviewTile | null>(null);
+  readonly tileToggle = output<OverviewTile>();
   readonly nodeSelect = output<string>();
   readonly copyReview = output<void>();
 
   protected readonly label = nodeLabel;
+
+  protected readonly tiles = computed(() => {
+    const summary = this.summary();
+    return [
+      {
+        group: 'signatures' as const,
+        key: 'review.overview.tiles.signatures',
+        count: summary.signatures.filter((s) => s.breaking).length,
+      },
+      {
+        group: 'violations' as const,
+        key: 'review.overview.tiles.violations',
+        count: splitViolations(summary.violations).introduced.length,
+      },
+      {
+        group: 'couplings' as const,
+        key: 'review.overview.tiles.couplings',
+        count: summary.couplingsAdded.length,
+      },
+      {
+        group: 'out-of-diff' as const,
+        key: 'review.overview.tiles.outOfDiff',
+        count: summary.outOfDiff.length,
+      },
+    ];
+  });
+
+  /** The signatures listed: only the breaking ones while their tile filters, as many as it counts. */
+  protected readonly signatureRows = computed(() =>
+    this.filter() === 'signatures'
+      ? this.summary().signatures.filter((s) => s.breaking)
+      : this.summary().signatures,
+  );
+
+  /** The group is listed: no tile filters, or this one does. */
+  protected shows(group: OverviewTile): boolean {
+    const filter = this.filter();
+    return filter === null || filter === group;
+  }
   protected readonly violations = computed(() => splitViolations(this.summary().violations));
 
   protected readonly fileRows = computed<FileRow[]>(() => {

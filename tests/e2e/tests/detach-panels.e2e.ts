@@ -1,6 +1,6 @@
 import { $, browser, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
-import { press, tid, typeText } from '../helpers/ui';
+import { openInspectorTab, press, tid, typeText } from '../helpers/ui';
 
 // N11. tauri-driver drives a second WebviewWindow with getWindowHandles / switchToWindow (docs.e2e.ts
 // already does it on the `docs` window). Contract with the UI (data-testid):
@@ -84,6 +84,7 @@ describe('detached inspector', () => {
       'data-node-id',
       expect.stringMatching(/sym:computeTotal$/),
     );
+    await openInspectorTab('details');
     await expect(tid('node-code')).toHaveText(
       expect.stringContaining('export function computeTotal'),
     );

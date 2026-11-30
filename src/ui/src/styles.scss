@@ -378,3 +378,13 @@ body.resizing {
     text-decoration-style: solid;
   }
 }
+
+/*
+ * The panes of the inspector tabs stay in the DOM, hidden, when their tab is not the chosen one:
+ * the text they hold is still read (specs, copy) and they keep their state. A component style
+ * that sets `display` would defeat the `hidden` attribute, hence `!important`.
+ */
+.tab-pane[hidden],
+[hidden] {
+  display: none !important;
+}

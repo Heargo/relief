@@ -182,7 +182,32 @@
       "resolved": "résolue",
       "heuristic": "heuristique",
       "added": "ajoutée par la PR",
-      "hint": "Clique un nœud ou une arête"
+      "hint": "Clique un nœud ou une arête",
+      "status": {
+        "added": "ajouté",
+        "removed": "supprimé",
+        "modified": "modifié",
+        "moved": "déplacé",
+        "unchanged": "inchangé"
+      },
+      "stats": {
+        "direct": "appelants directs",
+        "transitive": "appelants transitifs",
+        "untested": "sans test"
+      },
+      "tabs": {
+        "label": "Sections de l'inspecteur",
+        "diff": "Diff",
+        "impact": "Impact",
+        "dependencies": "Dépendances",
+        "details": "Détails"
+      },
+      "actions": {
+        "markSeen": "Marquer vu",
+        "nextSeen": "Vu, suivant",
+        "center": "Centrer"
+      },
+      "noDiff": "Aucun changement dans le diff pour ce nœud."
     },
     "usages": {
       "title": "Utilisations dans le code",
@@ -361,6 +386,14 @@
       }
     },
     "overview": {
+      "tiles": {
+        "label": "Filtrer la liste",
+        "signatures": "signatures cassantes",
+        "violations": "violations introduites",
+        "couplings": "nouveaux couplages",
+        "outOfDiff": "appelants à risque"
+      },
+      "couplings": "Nouveaux couplages entre modules",
       "repeated": "Changements répétitifs",
       "repeatedRow": "{{count}} fichiers : {{summary}}",
       "repeatedMembers": "Afficher les fichiers du groupe",

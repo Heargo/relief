@@ -136,3 +136,18 @@ export async function openDisplay(): Promise<void> {
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   await tid('layout-section').waitForDisplayed();
 }
+
+export type InspectorTab = 'diff' | 'impact' | 'dependencies' | 'details';
+
+/**
+ * Opens a tab of the node inspector (`inspector-tab` with `data-tab`), unless it is already the
+ * selected one. The tab chosen stays the same from one node to the next, one per mode.
+ */
+export async function openInspectorTab(tab: InspectorTab): Promise<void> {
+  const button = $(`[data-testid="inspector-tab"][data-tab="${tab}"]`);
+  await button.waitForDisplayed();
+  if ((await button.getAttribute('aria-selected')) !== 'true') await button.click();
+  await browser.waitUntil(async () => (await button.getAttribute('aria-selected')) === 'true', {
+    timeoutMsg: `the ${tab} tab of the inspector is not selected`,
+  });
+}

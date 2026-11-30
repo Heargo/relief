@@ -166,4 +166,44 @@ describe('StructuralOverviewComponent', () => {
     expect(rowOf(el, RENEW)?.textContent).toContain('sans test');
     expect(rowOf(el, REQUIRE_AUTH)?.textContent).toContain('testé');
   });
+
+  it('after a click on the signatures tile, lists only the breaking signatures, as many as the tile counts', async () => {
+    const compatible = 'pkg:@acme/api/auth::file:apps/api/auth/session.ts::sym:SessionStore.touch';
+    const summary = {
+      ...SUMMARY,
+      signatures: [
+        ...SUMMARY.signatures,
+        {
+          node: compatible,
+          breaking: false,
+          internal: false,
+          directCallers: 1,
+          transitiveCallers: 1,
+          untestedCallers: 0,
+        },
+      ],
+    } as unknown as ReviewSummary;
+    TestBed.configureTestingModule({
+      imports: [StructuralOverviewComponent],
+      providers: TEST_PROVIDERS,
+    });
+    await TestBed.inject(TranslateService).use('en');
+    const fixture = TestBed.createComponent(StructuralOverviewComponent);
+    fixture.componentRef.setInput('summary', summary);
+    fixture.componentInstance.tileToggle.subscribe((g) =>
+      fixture.componentRef.setInput('filter', g),
+    );
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    el.querySelector<HTMLElement>(
+      '[data-testid="overview-tile"][data-group="signatures"]',
+    )?.click();
+    await fixture.whenStable();
+
+    const tile = el.querySelector('[data-testid="overview-tile"][data-group="signatures"]');
+    const rows = group(el, 'signatures')?.querySelectorAll('[data-testid="overview-row"]');
+    expect(tile?.getAttribute('data-count')).toBe('1');
+    expect(Array.from(rows ?? []).map((r) => r.getAttribute('data-node-id'))).toEqual([REFRESH]);
+  });
 });

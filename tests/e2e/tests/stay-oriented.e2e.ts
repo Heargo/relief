@@ -2,7 +2,7 @@ import { $, expect } from '@wdio/globals';
 import { clearReviewState } from '../helpers/review-state';
 import { openRelief } from '../helpers/open-relief';
 import { waitForScene } from '../helpers/map-scene';
-import { poll, press, tid, tids } from '../helpers/ui';
+import { openInspectorTab, poll, press, tid, tids } from '../helpers/ui';
 
 // Contract with the UI (data attributes, no i18n dependency):
 //  - the inspector of the selected node has `where-am-i` with `data-in-diff="true"|"false"`; outside
@@ -38,6 +38,7 @@ describe('stay oriented in transitive dependencies', () => {
     const seenBefore = await tid('reading-progress').getText();
 
     // Select the caller from the impact.
+    await openInspectorTab('impact');
     let caller;
     for (const row of await tids('impact-row')) {
       if ((await row.getAttribute('data-node-id')) === RENEW) caller = row;

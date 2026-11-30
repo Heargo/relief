@@ -1,7 +1,7 @@
 import { $, $$, browser } from '@wdio/globals';
 import { openRelief } from '../../../tests/e2e/helpers/open-relief';
 import { clearReviewState } from '../../../tests/e2e/helpers/review-state';
-import { openLayersMenu, press, typeText } from '../../../tests/e2e/helpers/ui';
+import { openInspectorTab, openLayersMenu, press, typeText } from '../../../tests/e2e/helpers/ui';
 import { waitForScene } from '../../../tests/e2e/helpers/map-scene';
 import { languages, shot } from './shots';
 
@@ -69,6 +69,7 @@ for (const lang of languages) {
     await typeText('SessionStore.refresh');
     await $('[data-testid="search-results"]').waitForDisplayed();
     await press('Enter');
+    await openInspectorTab('impact');
     const section = $('app-impact-section');
     await section.$('[data-testid="impact-count"]').waitForDisplayed();
     await section.saveScreenshot(shot(lang, 'review-impact'));

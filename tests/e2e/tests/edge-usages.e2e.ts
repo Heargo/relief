@@ -1,7 +1,7 @@
 import { $, $$, browser, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
 import { clickEdge } from '../helpers/map-scene';
-import { tid, tids } from '../helpers/ui';
+import { openInspectorTab, tid, tids } from '../helpers/ui';
 
 // Contract with the UI (ticket U20), on acme-shop (main...feat/promo-codes): the panel of an edge
 // has a section `edge-usages` with, per source file, `usage-file`, per imported symbol
@@ -33,6 +33,7 @@ describe('the usages of an edge', () => {
       'data-node-id',
       expect.stringContaining('apps/api/routes/invoices.ts'),
     );
+    await openInspectorTab('details');
     const line = $('[data-testid="code-line"][data-line="10"][data-focused="true"]');
     await line.waitForExist({ timeout: 10000 });
     await expect(line).toHaveText(expect.stringContaining('findInvoice(req.params.id)'));
