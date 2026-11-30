@@ -1609,21 +1609,21 @@ let DISP_OPEN=(()=>{ try{ return localStorage.getItem('relief.disp')==='1'; }cat
 /* ---------- v3 (U23) : comparaison base → head ---------- */
 const RANGE={base:'main',head:'feat/promo-codes',mode:'mb',menu:null};
 const MB='4e1a9c2', HEADSHA='a7c03f1';
-const isWT=()=>RANGE.head==='Working tree';
+const isWT=()=>RANGE.head==='Arbre de travail';
 const RANGE_OPTS={
-  head:[['feat/promo-codes','PR #142 · 5 commits'],['Working tree','non commité, index compris']],
+  head:[['feat/promo-codes','PR #142 · 5 commits'],['Arbre de travail','non commité, index compris']],
   base:[['main','branche par défaut'],['v1.2','tag']],
 };
 function cmpHTML(){
   const wt=isWT();
   const arrowTitle=wt?'':RANGE.mode==='mb'?"Depuis l'ancêtre commun (...) : ce que head ajoute, comme une PR. Clic : diff direct.":"Diff direct (..) : head comparé à base tel quel. Clic : depuis l'ancêtre commun.";
-  const tip=`Changements (head) : ${wt?'Working tree, non commité, index compris':RANGE.head}\nRéférence (base) : ${RANGE.base}\nComparée à : ${wt?HEADSHA:RANGE.mode==='mb'?MB+" (depuis l'ancêtre commun)":RANGE.base}${wt?'':'\nMode : '+(RANGE.mode==='mb'?'base...head':'base..head')}`;
+  const tip=`Source (fusionnée) : ${wt?'Arbre de travail, non commité, index compris':RANGE.head}\nDestination (cible de la fusion) : ${RANGE.base}\nComparée à : ${wt?HEADSHA:RANGE.mode==='mb'?MB+" (depuis l'ancêtre commun)":RANGE.base}${wt?'':'\nMode : '+(RANGE.mode==='mb'?'base...head':'base..head')}`;
   const menu=RANGE.menu?`<div class="rmenu" style="${RANGE.menu==='head'?'left:0':'right:0'}">${RANGE_OPTS[RANGE.menu].map(([v,s])=>`<button data-pick="${esc(v)}" class="${RANGE[RANGE.menu]===v?'on':''}"><span class="mono">${esc(v)}</span><small>${esc(s)}</small></button>`).join('')}</div>`:'';
   return `<div class="cmp" title="${esc(tip)}">
-    <button class="rside head" data-rng="head"><span class="k">Changements · head</span><span class="v">${esc(RANGE.head)}</span></button>
+    <button class="rside head" data-rng="head"><span class="k">Source · fusionnée</span><span class="v">${esc(RANGE.head)}</span></button>
     <button class="arrow" data-rng="mode" ${wt?'disabled':''} title="${esc(arrowTitle)}">${wt?'→':RANGE.mode==='mb'?'···→':'→'}</button>
-    <button class="rside base" data-rng="base"><span class="k">Référence · base</span><span class="v">${esc(RANGE.base)}</span></button>
-    <button class="swap" data-rng="swap" ${wt?'disabled':''} title="${wt?'Indisponible : le working tree est toujours du côté des changements':'Inverser référence et changements'}">⇄</button>${menu}</div>`;
+    <button class="rside base" data-rng="base"><span class="k">Destination</span><span class="v">${esc(RANGE.base)}</span></button>
+    <button class="swap" data-rng="swap" ${wt?'disabled':''} title="${wt?'Inversion impossible : la source est l\'arbre de travail':'Échanger source et destination'}">⇄</button>${menu}</div>`;
 }
 function readlineHTML(){
   if(WS) return `La carte montre ce que <b>${touchedRepos().length} dépôts</b> changent, chacun depuis sa branche vers <b>main</b>, depuis leur ancêtre commun.`;
@@ -1738,7 +1738,7 @@ function wsHeadHTML(){
 function repoCmpHTML(){
   const repos=TOP.filter(t=>t.kind==='repo'), T=repos.filter(r=>repoState(r).st==='touched'), O=repos.filter(r=>repoState(r).st!=='touched');
   const row=r=>`<div class="rcmp"><div class="rn mono" style="display:flex;gap:6px;align-items:center"><b>${esc(r.label)}</b>${r.tags.map(t=>`<span class="rtag ${t}">${t}</span>`).join('')}</div>
-    <div class="cmp"><button class="rside head" data-rcmp-pick><span class="k">Changements · head</span><span class="v">${esc(r.branch)}</span></button><button class="arrow" title="Depuis l'ancêtre commun">···→</button><button class="rside base" data-rcmp-pick><span class="k">Référence · base</span><span class="v">main</span></button></div></div>`;
+    <div class="cmp"><button class="rside head" data-rcmp-pick><span class="k">Source · fusionnée</span><span class="v">${esc(r.branch)}</span></button><button class="arrow" title="Depuis l'ancêtre commun">···→</button><button class="rside base" data-rcmp-pick><span class="k">Destination</span><span class="v">main</span></button></div></div>`;
   return `<div class="sec"><button class="backbtn" data-rcmp-back>← Retour au panneau</button><h3 style="margin-top:10px">Comparaisons par dépôt</h3>
     <div class="faint" style="font-size:11.5px">Chaque dépôt garde sa branche et sa destination ; la carte les superpose.</div>
     ${T.map(row).join('')}
@@ -1851,13 +1851,13 @@ function onSideClick(e){
   // v3 : comparaison
   const pk=e.target.closest('[data-pick]');
   if(pk){ const k=RANGE.menu, v=pk.dataset.pick; RANGE.menu=null; RANGE[k]=v;
-    if(k==='head'){ if(v==='Working tree') RANGE.base='HEAD'; else if(RANGE.base==='HEAD') RANGE.base='main'; }
+    if(k==='head'){ if(v==='Arbre de travail') RANGE.base='HEAD'; else if(RANGE.base==='HEAD') RANGE.base='main'; }
     renderSide(); rangeChanged(); return; }
   const rg=e.target.closest('[data-rng]');
   if(rg){ const k=rg.dataset.rng;
     if(k==='mode'){ RANGE.mode=RANGE.mode==='mb'?'direct':'mb'; RANGE.menu=null; renderSide(); rangeChanged(); return; }
     if(k==='swap'){ [RANGE.base,RANGE.head]=[RANGE.head,RANGE.base]; RANGE.menu=null; renderSide(); rangeChanged(); return; }
-    if(k==='base'&&isWT()){ toast('Working tree : la base est toujours HEAD'); return; }
+    if(k==='base'&&isWT()){ toast('Arbre de travail : la destination est toujours HEAD'); return; }
     RANGE.menu=RANGE.menu===k?null:k; renderSide(); return; }
   if(RANGE.menu){ RANGE.menu=null; renderSide(); }
   if(e.target.closest('[data-step]')){ STEP=e.target.closest('[data-step]').checked; refresh(); toast(STEP?'Pas à pas : seuls l\'élément en cours et ses voisins restent vifs':'Pas à pas désactivé'); return; }
