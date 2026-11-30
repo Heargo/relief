@@ -1457,11 +1457,11 @@ function cmpHTML(){
   const wt=isWT();
   const arrowTitle=wt?'':RANGE.mode==='mb'?"Depuis l'ancêtre commun (...) : ce que head ajoute, comme une PR. Clic : diff direct.":"Diff direct (..) : head comparé à base tel quel. Clic : depuis l'ancêtre commun.";
   const tip=`Changements (head) : ${wt?'Working tree, non commité, index compris':RANGE.head}\nRéférence (base) : ${RANGE.base}\nComparée à : ${wt?HEADSHA:RANGE.mode==='mb'?MB+" (depuis l'ancêtre commun)":RANGE.base}${wt?'':'\nMode : '+(RANGE.mode==='mb'?'base...head':'base..head')}`;
-  const menu=RANGE.menu?`<div class="rmenu" style="${RANGE.menu==='base'?'left:0':'right:0'}">${RANGE_OPTS[RANGE.menu].map(([v,s])=>`<button data-pick="${esc(v)}" class="${RANGE[RANGE.menu]===v?'on':''}"><span class="mono">${esc(v)}</span><small>${esc(s)}</small></button>`).join('')}</div>`:'';
+  const menu=RANGE.menu?`<div class="rmenu" style="${RANGE.menu==='head'?'left:0':'right:0'}">${RANGE_OPTS[RANGE.menu].map(([v,s])=>`<button data-pick="${esc(v)}" class="${RANGE[RANGE.menu]===v?'on':''}"><span class="mono">${esc(v)}</span><small>${esc(s)}</small></button>`).join('')}</div>`:'';
   return `<div class="cmp" title="${esc(tip)}">
-    <button class="rside base" data-rng="base"><span class="k">Référence · base</span><span class="v">${esc(RANGE.base)}</span></button>
-    <button class="arrow" data-rng="mode" ${wt?'disabled':''} title="${esc(arrowTitle)}">${wt?'→':RANGE.mode==='mb'?'···→':'→'}</button>
     <button class="rside head" data-rng="head"><span class="k">Changements · head</span><span class="v">${esc(RANGE.head)}</span></button>
+    <button class="arrow" data-rng="mode" ${wt?'disabled':''} title="${esc(arrowTitle)}">${wt?'→':RANGE.mode==='mb'?'···→':'→'}</button>
+    <button class="rside base" data-rng="base"><span class="k">Référence · base</span><span class="v">${esc(RANGE.base)}</span></button>
     <button class="swap" data-rng="swap" ${wt?'disabled':''} title="${wt?'Indisponible : le working tree est toujours du côté des changements':'Inverser référence et changements'}">⇄</button>${menu}</div>`;
 }
 function readlineHTML(){
