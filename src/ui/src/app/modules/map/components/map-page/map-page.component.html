@@ -579,7 +579,19 @@
           }
         }
       </aside>
-      <section class="center">
+      <section
+        class="center"
+        (pointerdown)="rangePicker.hideReading()"
+        (wheel)="rangePicker.hideReading()"
+      >
+        @if (
+          review.reviewMode() && rangePicker.readingVisible() && rangePicker.reading();
+          as line
+        ) {
+          <div class="map-reading-line" data-testid="map-reading-line" role="status">
+            {{ line.key | translate: line.params }}
+          </div>
+        }
         @switch (repo.status()) {
           @case ('loading') {
             <p class="state">{{ 'map.loading' | translate }}</p>

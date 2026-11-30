@@ -26,6 +26,22 @@
   <span class="merged" data-testid="compare-merged-into">{{
     'review.rangePicker.mergedInto' | translate
   }}</span>
+  <button
+    type="button"
+    class="arrow iconbtn"
+    data-testid="compare-arrow"
+    [disabled]="picker.headIsWorktree()"
+    [attr.aria-label]="'review.rangePicker.arrow' | translate"
+    [attr.title]="
+      (picker.headIsWorktree()
+        ? 'review.rangePicker.arrowDisabled'
+        : 'review.rangePicker.arrowHint'
+      ) | translate
+    "
+    (click)="picker.toggleArrow()"
+  >
+    {{ picker.arrow() }}
+  </button>
   <div class="slot">
     <button
       type="button"
@@ -68,11 +84,6 @@
   >
     {{ 'review.rangePicker.default' | translate }}
   </button>
-  @if (readingVisible() && !picker.open() && picker.reading(); as reading) {
-    <div class="reading" data-testid="range-reading" role="status">
-      {{ reading.key | translate: reading.params }}
-    </div>
-  }
   @if (picker.open(); as side) {
     <div class="popover" data-testid="range-popover" role="dialog" (keydown)="onKey($event)">
       <input

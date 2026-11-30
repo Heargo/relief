@@ -325,6 +325,22 @@ kbd {
   position: relative;
 }
 
+.map-reading-line {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 8px;
+  max-width: min(60%, 640px);
+  padding: 4px 10px;
+  border: 1px solid var(--relief-line);
+  border-radius: 6px;
+  background: var(--relief-panel);
+  color: var(--relief-muted);
+  font:
+    12px system-ui,
+    sans-serif;
+}
+
 app-map-canvas {
   display: block;
   height: 100%;

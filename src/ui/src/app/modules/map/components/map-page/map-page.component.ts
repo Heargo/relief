@@ -204,7 +204,7 @@ export class MapPageComponent implements OnInit {
   protected readonly reading = inject(ReadingOrderBusiness);
   protected readonly notes = inject(ReviewNotesBusiness);
   protected readonly reloader = inject(ReloadBusiness);
-  private readonly rangePicker = inject(RangePickerBusiness);
+  protected readonly rangePicker = inject(RangePickerBusiness);
   protected readonly repoComparisons = inject(RepoComparisonsBusiness);
   protected readonly ruleState = inject(RulesBusiness);
   protected readonly riskState = inject(RiskBusiness);
@@ -522,6 +522,13 @@ export class MapPageComponent implements OnInit {
   });
 
   constructor() {
+    // Coming back to the review shows the reading line again for a few seconds.
+    let wasReview = false;
+    effect(() => {
+      const on = this.review.reviewMode();
+      if (on && !wasReview) untracked(() => this.rangePicker.flash());
+      wasReview = on;
+    });
     // The detached panels are views of this state: it is shown to them at each change.
     effect(() => {
       const state = uiState(

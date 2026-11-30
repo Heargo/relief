@@ -44,6 +44,13 @@ button {
   text-overflow: ellipsis;
 }
 
+.arrow {
+  flex: none;
+  padding-inline: 6px;
+  color: var(--relief-muted);
+  font-family: ui-monospace, monospace;
+}
+
 .swap {
   flex: none;
   padding-inline: 6px;
@@ -166,20 +173,6 @@ li {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-}
-
-.reading {
-  flex: 0 1 auto;
-  min-width: 0;
-  align-self: center;
-  overflow: clip;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding-inline: 8px;
-  color: var(--relief-muted);
-  font:
-    12px system-ui,
-    sans-serif;
 }
 
 .merged {

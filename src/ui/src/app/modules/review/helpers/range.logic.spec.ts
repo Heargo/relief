@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import type { LogEntry } from '../../../core/models/contract';
 import { WORKTREE_RANGE } from './diff-layer.logic';
-import { formatRange, inRange, parseRange, readingLine } from './range.logic';
+import {
+  formatRange,
+  inRange,
+  parseRange,
+  rangeArrow,
+  readingLine,
+  toggleMergeBase,
+} from './range.logic';
 
 // API expected (range.logic.ts):
 //  - parseRange(range: string): { base: string; head: string; mergeBase: boolean }
@@ -130,5 +137,38 @@ describe('readingLine', () => {
       key: 'review.range.reading.worktree',
       params: { base: 'HEAD', sha: 'a7c03f1' },
     });
+  });
+});
+
+// U33, API expected (range.logic.ts):
+//  - toggleMergeBase(range: string): string, `a...b` <-> `a..b`; a range against the working tree
+//      has no merge-base mode and comes back unchanged.
+//  - rangeArrow(parts: RangeParts): string, '···→' from the common ancestor, '→' for a direct diff.
+describe('toggleMergeBase', () => {
+  it('turns a three-dot range into a direct diff', () => {
+    expect(toggleMergeBase('main...feat/promo-codes')).toBe('main..feat/promo-codes');
+  });
+
+  it('turns a two-dot range back into a comparison from the common ancestor', () => {
+    expect(toggleMergeBase('main..feat/promo-codes')).toBe('main...feat/promo-codes');
+  });
+
+  it('is its own inverse', () => {
+    expect(toggleMergeBase(toggleMergeBase('v1.0...HEAD~2'))).toBe('v1.0...HEAD~2');
+  });
+
+  it('leaves the working tree range as it is', () => {
+    expect(toggleMergeBase(WORKTREE_RANGE)).toBe(WORKTREE_RANGE);
+    expect(toggleMergeBase('main')).toBe('main');
+  });
+});
+
+describe('rangeArrow', () => {
+  it('draws dots before the arrow when comparing from the common ancestor', () => {
+    expect(rangeArrow({ base: 'main', head: 'develop', mergeBase: true })).toBe('···→');
+  });
+
+  it('draws a plain arrow for a direct diff', () => {
+    expect(rangeArrow({ base: 'main', head: 'develop', mergeBase: false })).toBe('→');
   });
 });

@@ -5,7 +5,7 @@ import { tid } from '../helpers/ui';
 // Contract with the UI (ticket U23), on acme-shop main...feat/promo-codes:
 //  - the two selectors are `compare-source` and `compare-destination` (no role labels, no mode
 //    button: the range read is always `destination...source`);
-//  - `range-reading` is the reading line under the top bar: it names head, base and the short sha
+//  - `map-reading-line` is the reading line on the map, top left (U33): it names head, base and the short sha
 //    of the base really compared.
 
 async function openLoaded(): Promise<void> {
@@ -23,7 +23,7 @@ it('the selectors read source, merged into, destination', async () => {
 
 it('the reading line names head, base and the sha of the merge base', async () => {
   await openLoaded();
-  const line = tid('range-reading');
+  const line = tid('map-reading-line');
   await line.waitForDisplayed();
   await expect(line).toHaveText(expect.stringContaining('feat/promo-codes'));
   await expect(line).toHaveText(expect.stringContaining('main'));
@@ -39,8 +39,8 @@ it('swap exchanges the two refs', async () => {
 
 it('the reading line fades after a few seconds', async () => {
   await openLoaded();
-  await tid('range-reading').waitForDisplayed();
-  await tid('range-reading').waitForDisplayed({ reverse: true, timeout: 9000 });
+  await tid('map-reading-line').waitForDisplayed();
+  await tid('map-reading-line').waitForDisplayed({ reverse: true, timeout: 9000 });
 });
 
 it('swap is disabled on the working tree, with a tooltip saying why', async () => {
@@ -50,6 +50,6 @@ it('swap is disabled on the working tree, with a tooltip saying why', async () =
   await $('//*[@data-testid="range-option"][contains(normalize-space(.), "Working tree")]').click();
   await expect(tid('range-swap')).toBeDisabled();
   expect(await tid('range-swap').getAttribute('title')).toMatch(/working tree/i);
-  await expect(tid('range-reading')).toHaveText(expect.stringContaining('HEAD'));
+  await expect(tid('map-reading-line')).toHaveText(expect.stringContaining('HEAD'));
   void browser;
 });

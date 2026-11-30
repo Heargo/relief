@@ -36,6 +36,18 @@ export function formatRange(parts: RangeParts): string {
   return `${parts.base}${parts.mergeBase ? '...' : '..'}${parts.head}`;
 }
 
+/** The same range read from the common ancestor (`...`) or as a direct diff (`..`); the working tree has no such mode. */
+export function toggleMergeBase(range: string): string {
+  const parts = parseRange(range);
+  if (parts.head === WORKTREE_RANGE) return range;
+  return formatRange({ ...parts, mergeBase: !parts.mergeBase });
+}
+
+/** The arrow between the two sides: dots when the comparison starts at the common ancestor. */
+export function rangeArrow(parts: RangeParts): string {
+  return parts.mergeBase ? '···→' : '→';
+}
+
 /** One mark per entry of `log` (newest first): head, the commits after base up to head, base. */
 export function inRange(log: readonly LogEntry[], base: string, head: string): Mark[] {
   const headIndex = log.findIndex((e) => e.sha === head);

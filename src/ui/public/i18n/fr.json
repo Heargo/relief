@@ -276,7 +276,10 @@
         "base": "BASE",
         "head": "HEAD"
       },
-      "swapDisabled": "Inversion impossible : la source est l'arbre de travail"
+      "swapDisabled": "Inversion impossible : la source est l'arbre de travail",
+      "arrow": "Mode de comparaison",
+      "arrowHint": "Basculer entre la comparaison depuis l'ancêtre commun et le diff direct",
+      "arrowDisabled": "Bascule indisponible : la source est l'arbre de travail"
     },
     "range": {
       "reading": {

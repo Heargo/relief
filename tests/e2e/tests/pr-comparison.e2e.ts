@@ -63,3 +63,62 @@ it('"Set as default" survives a reload of the app', async () => {
   await expect(tid('compare-destination')).toHaveText('main');
   await expect(tid('pr-stats')).toHaveAttribute('data-files', '15');
 });
+
+// U33: the arrow of the PR card carries the mode (`compare-arrow`: `···→` from the common
+// ancestor, `→` direct, one click toggles it), and the reading line (`map-reading-line`) sits at
+// the top left of the map, then fades at the first gesture on the map.
+it('shows the reading line at the top left of the map on opening', async () => {
+  clearSettings();
+  await openRelief({ size: { width: 1280, height: 800 } });
+  await pick('compare-source', PROMO);
+  const line = tid('map-reading-line');
+  await line.waitForDisplayed();
+  await expect(line).toHaveText(expect.stringContaining(PROMO));
+  await expect(line).toHaveText(expect.stringContaining('common ancestor'));
+  await expect(line).toHaveText(expect.stringMatching(/[0-9a-f]{7}/));
+  const canvas = await browser.execute(() => {
+    const r = document.querySelector('canvas')?.getBoundingClientRect();
+    return r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
+  });
+  const box = await line.getSize();
+  const loc = await line.getLocation();
+  expect(canvas).not.toBeNull();
+  expect(loc.x - (canvas?.x ?? 0)).toBeLessThan((canvas?.width ?? 0) / 2);
+  expect(loc.y - (canvas?.y ?? 0)).toBeLessThan(120);
+  expect(box.width).toBeGreaterThan(0);
+});
+
+it('a click on the arrow switches to a direct diff and the line changes', async () => {
+  clearSettings();
+  await openRelief({ size: { width: 1280, height: 800 } });
+  await pick('compare-source', PROMO);
+  await expect(tid('compare-arrow')).toHaveText('···→');
+  const before = await tid('map-reading-line').getText();
+
+  await tid('compare-arrow').click();
+  await expect(tid('compare-arrow')).toHaveText('→');
+  expect(new URL(await browser.getUrl()).searchParams.get('range')).toBe(`main..${PROMO}`);
+  await browser.waitUntil(async () => (await tid('map-reading-line').getText()) !== before);
+  await expect(tid('map-reading-line')).not.toHaveText(expect.stringContaining('common ancestor'));
+
+  await tid('compare-arrow').click();
+  await expect(tid('compare-arrow')).toHaveText('···→');
+  expect(new URL(await browser.getUrl()).searchParams.get('range')).toBe(`main...${PROMO}`);
+});
+
+it('the reading line fades at the first gesture on the map', async () => {
+  clearSettings();
+  await openRelief({ size: { width: 1280, height: 800 } });
+  await pick('compare-source', PROMO);
+  await tid('map-reading-line').waitForDisplayed();
+  const canvas = $('canvas');
+  await canvas.moveTo({ xOffset: 200, yOffset: 200 });
+  await browser
+    .action('pointer')
+    .move({ origin: canvas, x: 0, y: 0 })
+    .down()
+    .move({ origin: canvas, x: 40, y: 20 })
+    .up()
+    .perform();
+  await tid('map-reading-line').waitForDisplayed({ reverse: true, timeout: 2000 });
+});

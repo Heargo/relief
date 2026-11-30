@@ -276,7 +276,10 @@
         "base": "BASE",
         "head": "HEAD"
       },
-      "swapDisabled": "Swap is not available: the source is the working tree"
+      "swapDisabled": "Swap is not available: the source is the working tree",
+      "arrow": "Comparison mode",
+      "arrowHint": "Switch between the comparison from the common ancestor and the direct diff",
+      "arrowDisabled": "Switching is not available: the source is the working tree"
     },
     "range": {
       "reading": {
