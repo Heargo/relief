@@ -58,7 +58,7 @@ import { hasStructuralChange } from '../../../review/helpers/diff-panel.logic';
 import { scopeDiff } from '../../../review/helpers/commit-replay.logic';
 import { impactMarks } from '../../../review/helpers/impact.logic';
 import { whereAmI } from '../../../review/helpers/orientation.logic';
-import { nodeLabel } from '../../../review/helpers/review-summary.logic';
+import { nodeLabel, symbolStatusCounts } from '../../../review/helpers/review-summary.logic';
 import { RulesBusiness } from '../../../rules/business/rules.business';
 import { RuleBoxComponent } from '../../../rules/components/rule-box/rule-box.component';
 import { RulesSectionComponent } from '../../../rules/components/rules-section/rules-section.component';
@@ -877,6 +877,36 @@ export class MapPageComponent implements OnInit {
   protected backToEntry(): void {
     const entry = this.reading.entry();
     if (entry) this.map.selectResult(entry);
+  }
+
+  /** The Display block of the left panel, folded until opened. */
+  protected readonly displayOpen = signal(false);
+
+  /** The stacked bar of the PR card: the non-empty statuses of the changed symbols. */
+  protected readonly statusSegments = computed(() => {
+    const counts = symbolStatusCounts(this.review.diff()?.diff.nodes ?? []);
+    return (['added', 'modified', 'removed', 'moved'] as const)
+      .map((status) => ({ status, count: counts[status] }))
+      .filter((segment) => segment.count > 0);
+  });
+
+  /** The entry of the sticky bar: the selected one when it is listed, else the first unseen. */
+  protected readonly barCurrent = computed<string | null>(() => {
+    const selected = this.map.selectedNodeId();
+    if (selected && this.reading.has(selected)) return selected;
+    return this.reading.ids().find((id) => !this.reading.isSeen(id)) ?? null;
+  });
+
+  protected skipCurrent(): void {
+    const target = this.reading.step(this.barCurrent(), 1);
+    if (target) this.selectReading(target);
+  }
+
+  protected seenNextCurrent(): void {
+    const current = this.barCurrent();
+    if (!current) return;
+    const next = this.reading.markSeenAndNext(current);
+    if (next) this.selectReading(next);
   }
 
   protected markSeenAndNext(): void {

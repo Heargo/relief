@@ -49,3 +49,12 @@ li:not(:has(button)) .hint {
 .quiet {
   opacity: 0.65;
 }
+
+button.more {
+  margin: 4px 0;
+  padding: 2px 8px;
+  border: 1px solid var(--relief-line);
+  border-radius: 6px;
+  color: var(--relief-accent);
+  font-size: 12px;
+}

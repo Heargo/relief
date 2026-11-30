@@ -87,7 +87,11 @@ At the top of the **Tools** block, **The PR** summarises the range:
 - the number of files touched and the lines added (+) and removed (−);
 - the number of symbols added, modified, removed and moved, each after a dot of its colour;
 - the number of changed signatures, moved files and "format only" files;
-- a progress bar of the review ("0/14 seen").
+- the number of commits of the range;
+- a stacked bar of the changed symbols by status (added, modified, removed, moved), with its legend;
+- the progress of the review ("0 / 14 seen").
+
+The sidebar is titled **My journey** while you review the PR, and **Exploration** in exploration mode. A bar stuck at the bottom of the sidebar shows the current entry of the reading order, with **Skip** and **✓ Seen, next** (`n`). The **Display** block (layout) is folded until you open it; the layers stay in the Layers menu.
 
 ## Overview: structural changes
 
@@ -109,7 +113,7 @@ On the map, the first file of a group of repeated changes (the representative) s
 
 ![The Signals section of the left sidebar](../../../assets/screens/en/review-signals.png)
 
-In the left sidebar, the **Signals** section counts and lists:
+In the left sidebar, the **Look at first** section counts and lists, by decreasing gravity (breaking signature, introduced violation, caller at risk outside the diff, new coupling between modules). The first four are shown; **+ N more** unfolds the others. Clicking a signal selects and frames its element. Violations that already existed and removed couplings stay as discreet lines below. It lists:
 
 - breaking signatures, with "N transitive callers · M without tests";
 - new couplings between modules (+) and removed ones (−), for example `apps/web/components → packages/db/repos`. HTTP edges count too: on acme-shop, `apps/web/components → apps/api/routes` is added, making 4 new couplings;
@@ -182,7 +186,7 @@ Three modes:
 - **Symbol**: one changed function, class or type per row;
 - **Commit**: the commits of the range, oldest first (see below).
 
-Each row is numbered and says why to read it: breaking or changed signature, new, removed, moved, and the number of lines added and removed. On acme-shop, the PR has 14 files, or 22 symbols.
+Each row is numbered and carries pills saying why to read it: breaking or changed signature, violation, new, removed, moved, and the number of lines added and removed. On acme-shop, the PR has 14 files, or 22 symbols.
 
 A group of repeated changes is a single entry in the reading order, in File mode: the row of the representative carries "×4". When you mark the representative as seen, the section offers to mark the whole group.
 

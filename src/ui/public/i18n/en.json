@@ -296,7 +296,11 @@
       "removed_one": "{{count}} removed",
       "moved_one": "{{count}} moved",
       "formatOnly_one": "{{count}} format only",
-      "hidden": "{{count}} hidden on the map"
+      "hidden": "{{count}} hidden on the map",
+      "commits": "{{count}} commits",
+      "commits_one": "{{count}} commit",
+      "progress": "{{seen}} / {{total}} seen",
+      "statusBar": "Changed symbols by status"
     },
     "legend": {
       "added": "Added",
@@ -383,13 +387,15 @@
       "transitive_one": "{{count}} transitive"
     },
     "signals": {
-      "title": "Signals",
+      "title": "Look at first",
       "violation": "Violation",
       "callers": "{{count}} transitive callers",
       "callers_one": "{{count}} transitive caller",
       "withoutTests": "{{count}} without tests",
       "withoutTests_one": "{{count}} without tests",
-      "ignored": "ignored (format only)"
+      "ignored": "ignored (format only)",
+      "more": "+ {{count}} more",
+      "outOfDiff": "Out of the diff, calls a breaking signature"
     },
     "path": {
       "title": "Path between two nodes",
@@ -480,6 +486,15 @@
     },
     "verified": {
       "badge": "verified"
+    },
+    "bar": {
+      "current": "Current entry",
+      "none": "Everything is seen",
+      "skip": "Skip",
+      "seenNext": "✓ Seen, next"
+    },
+    "journey": {
+      "title": "My journey"
     }
   },
   "rules": {
@@ -556,6 +571,7 @@
       "loc": "Lines",
       "yes": "yes",
       "no": "no"
-    }
+    },
+    "panelTitle": "Exploration"
   }
 }

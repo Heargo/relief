@@ -166,6 +166,11 @@
             >
               ⧉
             </button>
+            <h2 class="journey-title" data-testid="left-panel-title">
+              {{
+                (review.reviewMode() ? 'review.journey.title' : 'explore.panelTitle') | translate
+              }}
+            </h2>
             @if (repo.repoName(); as name) {
               <div class="repo">
                 <span data-testid="repo-name"
@@ -285,9 +290,14 @@
                     [attr.data-signatures]="stats.signatures"
                   >
                     <span>
-                      {{ plural('review.card.files', stats.files) }}
-                      <span class="plus">+{{ stats.linesAdded }}</span>
-                      <span class="minus">−{{ stats.linesRemoved }}</span>
+                      <span data-testid="pr-files">{{
+                        plural('review.card.files', stats.files)
+                      }}</span>
+                      <span class="plus" data-testid="pr-added">+{{ stats.linesAdded }}</span>
+                      <span class="minus" data-testid="pr-removed">−{{ stats.linesRemoved }}</span>
+                      <span data-testid="pr-commits">{{
+                        plural('review.card.commits', reading.commitRows().length)
+                      }}</span>
                     </span>
                     @if (stats.symbols.added > 0) {
                       <span><i class="dot add"></i>{{ stats.symbols.added }}</span>
@@ -321,6 +331,30 @@
                       {{ plural('review.card.formatOnly', stats.formatOnlyFiles) }}
                     </span>
                   </div>
+                  <div
+                    class="status-bar"
+                    data-testid="pr-status-bar"
+                    role="img"
+                    [attr.aria-label]="'review.card.statusBar' | translate"
+                  >
+                    @for (segment of statusSegments(); track segment.status) {
+                      <i
+                        data-testid="pr-status-segment"
+                        [class]="segment.status"
+                        [attr.data-status]="segment.status"
+                        [attr.data-count]="segment.count"
+                        [style.flex-grow]="segment.count"
+                      ></i>
+                    }
+                  </div>
+                  <ul class="status-legend" data-testid="pr-status-legend">
+                    @for (segment of statusSegments(); track segment.status) {
+                      <li>
+                        <i class="dot" [class]="segment.status"></i>
+                        {{ segment.count }} {{ 'review.legend.' + segment.status | translate }}
+                      </li>
+                    }
+                  </ul>
                 } @else {
                   <p class="state error" data-testid="diff-error">{{ review.error() }}</p>
                 }
@@ -336,9 +370,9 @@
                     >
                       <i [style.width.%]="(progress.seen / progress.total) * 100"></i>
                     </div>
-                    <p class="hint">
+                    <p class="hint" data-testid="pr-progress-label">
                       {{
-                        'review.reading.counts'
+                        'review.card.progress'
                           | translate: { seen: progress.seen, total: progress.total }
                       }}
                     </p>
@@ -417,7 +451,18 @@
           </div>
           @if (map.status() === 'ready') {
             <div data-testid="display-section">
-              <div class="ptitle">{{ 'map.panel.display' | translate }}</div>
+              <div class="ptitle">
+                <button
+                  type="button"
+                  class="iconbtn display-toggle"
+                  data-testid="display-toggle"
+                  [attr.aria-expanded]="displayOpen()"
+                  (click)="displayOpen.set(!displayOpen())"
+                >
+                  <span class="chev" aria-hidden="true">{{ displayOpen() ? '▾' : '▸' }}</span>
+                  {{ 'map.panel.display' | translate }}
+                </button>
+              </div>
               @if (workspaceRepos().length > 0) {
                 <section class="sec" data-testid="label-filter">
                   <h3>{{ 'map.repoLabels.filter' | translate }}</h3>
@@ -440,7 +485,7 @@
                   </div>
                 </section>
               }
-              <section class="sec" data-testid="layout-section">
+              <section class="sec" data-testid="layout-section" [hidden]="!displayOpen()">
                 <h3>{{ 'map.layout.title' | translate }}</h3>
                 <div class="seg">
                   <button
@@ -472,6 +517,7 @@
                   {{ 'map.layout.reset' | translate }}
                 </button>
               </section>
+
               @if (map.hiddenNodes().length > 0) {
                 <section class="sec" data-testid="hidden-section">
                   <h3>{{ 'map.hide.title' | translate }}</h3>
@@ -501,6 +547,34 @@
                   </button>
                 </section>
               }
+            </div>
+          }
+          @if (review.reviewMode() && reading.items().length > 0) {
+            <div class="reading-bar" data-testid="reading-bar">
+              <div class="bar-current">
+                <span class="hint">{{ 'review.bar.current' | translate }}</span>
+                <code data-testid="reading-bar-current">{{
+                  barCurrent() ? hiddenLabel(barCurrent()!) : ('review.bar.none' | translate)
+                }}</code>
+              </div>
+              <button
+                type="button"
+                class="iconbtn"
+                data-testid="reading-bar-skip"
+                [disabled]="!barCurrent()"
+                (click)="skipCurrent()"
+              >
+                {{ 'review.bar.skip' | translate }}
+              </button>
+              <button
+                type="button"
+                class="iconbtn primary"
+                data-testid="reading-bar-next"
+                [disabled]="!barCurrent()"
+                (click)="seenNextCurrent()"
+              >
+                {{ 'review.bar.seenNext' | translate }} <kbd>n</kbd>
+              </button>
             </div>
           }
         }

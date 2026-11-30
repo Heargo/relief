@@ -4,64 +4,50 @@
     <span class="count" data-testid="signals-count">{{ count() }}</span>
   </h3>
   <ul>
-    @for (violation of violations().introduced; track $index) {
-      <li>
-        <button
-          type="button"
-          data-testid="signal-row"
-          data-kind="violation"
-          (click)="nodeSelect.emit(violation.edge.from)"
-        >
-          {{ 'review.signals.violation' | translate }} <code>{{ label(violation.edge.from) }}</code>
-          <span class="hint">{{ violation.rule }}</span>
-        </button>
+    @for (signal of shown(); track $index) {
+      <ng-container *ngTemplateOutlet="row; context: { $implicit: signal }"></ng-container>
+    }
+    @if (expanded()) {
+      @for (signal of split().rest; track $index) {
+        <ng-container *ngTemplateOutlet="row; context: { $implicit: signal }"></ng-container>
+      }
+    }
+  </ul>
+  @if (split().rest.length > 0 && !expanded()) {
+    <button
+      type="button"
+      class="iconbtn more"
+      data-testid="signals-more"
+      (click)="expanded.set(true)"
+    >
+      {{ 'review.signals.more' | translate: { count: split().rest.length } }}
+    </button>
+  }
+  <ul>
+    @for (signal of quiet(); track $index) {
+      <li class="quiet">
+        @if (signal.kind === 'existing-violation') {
+          <button
+            type="button"
+            data-testid="quiet-row"
+            [attr.data-kind]="signal.kind"
+            (click)="nodeSelect.emit(signal.target)"
+          >
+            {{ 'review.signals.violation' | translate }} <code>{{ label(signal.target) }}</code>
+            <span class="hint">{{ 'rules.signalExisting' | translate }}</span>
+          </button>
+        } @else {
+          <span data-testid="quiet-row" [attr.data-kind]="signal.kind">
+            <span class="mark del">−</span> {{ signal.target }}
+          </span>
+        }
       </li>
     }
-    @for (violation of violations().existing; track $index) {
+    @for (file of summary().formatOnlyFiles; track file.path) {
       <li class="quiet">
         <button
           type="button"
           data-testid="quiet-row"
-          data-kind="existing-violation"
-          (click)="nodeSelect.emit(violation.edge.from)"
-        >
-          {{ 'review.signals.violation' | translate }} <code>{{ label(violation.edge.from) }}</code>
-          <span class="hint">{{ violation.rule }} · {{ 'rules.signalExisting' | translate }}</span>
-        </button>
-      </li>
-    }
-    @for (sig of breaking(); track sig.node) {
-      <li>
-        <button
-          type="button"
-          data-testid="signal-row"
-          data-kind="breaking"
-          (click)="nodeSelect.emit(sig.node)"
-        >
-          <code>{{ label(sig.node) }}</code>
-          <span class="hint">
-            {{ plural('review.signals.callers', sig.transitiveCallers) }}
-            ·
-            {{ plural('review.signals.withoutTests', sig.untestedCallers) }}
-          </span>
-        </button>
-      </li>
-    }
-    @for (coupling of summary().couplingsAdded; track coupling.from + coupling.to) {
-      <li data-testid="signal-row" data-kind="new-coupling">
-        <span class="mark add">+</span> {{ coupling.from }} → {{ coupling.to }}
-      </li>
-    }
-    @for (coupling of summary().couplingsRemoved; track coupling.from + coupling.to) {
-      <li data-testid="signal-row" data-kind="removed-coupling">
-        <span class="mark del">−</span> {{ coupling.from }} → {{ coupling.to }}
-      </li>
-    }
-    @for (file of summary().formatOnlyFiles; track file.path) {
-      <li>
-        <button
-          type="button"
-          data-testid="signal-row"
           data-kind="format-only"
           (click)="nodeSelect.emit(file.node)"
         >
@@ -70,4 +56,37 @@
       </li>
     }
   </ul>
+  <ng-template #row let-signal>
+    <li>
+      @if (signal.kind === 'new-coupling') {
+        <span data-testid="signal-row" data-kind="new-coupling">
+          <span class="mark add">+</span> {{ signal.target }}
+        </span>
+      } @else {
+        <button
+          type="button"
+          data-testid="signal-row"
+          [attr.data-kind]="signal.kind"
+          (click)="nodeSelect.emit(signal.target)"
+        >
+          @switch (signal.kind) {
+            @case ('violation') {
+              {{ 'review.signals.violation' | translate }} <code>{{ label(signal.target) }}</code>
+              <span class="hint">{{ violationRule(signal.target) }}</span>
+            }
+            @case ('out-of-diff') {
+              <code>{{ label(signal.target) }}</code>
+              <span class="hint">{{ 'review.signals.outOfDiff' | translate }}</span>
+            }
+            @default {
+              <code>{{ label(signal.target) }}</code>
+              <span class="hint">
+                {{ callers(signal.target) }}
+              </span>
+            }
+          }
+        </button>
+      }
+    </li>
+  </ng-template>
 </section>

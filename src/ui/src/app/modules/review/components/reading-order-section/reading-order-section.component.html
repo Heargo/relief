@@ -155,10 +155,13 @@
           }
           @for (reason of item.reasons; track $index) {
             @if (lines(reason); as l) {
-              <span class="tag">+{{ l.added }} −{{ l.removed }}</span>
+              <span class="tag" data-testid="reading-pill-lines"
+                >+{{ l.added }} −{{ l.removed }}</span
+              >
             } @else {
               <span
                 class="tag"
+                [attr.data-testid]="'reading-pill-' + pillKey(reason)"
                 [class.warn]="reason.kind === 'breakingSignature' || reason.kind === 'violation'"
                 >{{ reasonKey(reason) | translate }}</span
               >

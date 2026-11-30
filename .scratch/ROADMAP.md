@@ -246,7 +246,7 @@ Le 2026-11-30, les maquettes v3 à v6 sont entrées dans `docs/product/maquette/
 | ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
 | - | - | --- | --- | --- |
 | ✓ | 76 | **R22** `n` marque vu puis avance | Le geste le plus fréquent de la relecture en une touche. | aucun |
-| ☐ | 77 | **R20** Panneau gauche « Mon parcours » | Signaux classés par gravité, barre « Vu, suivant » toujours visible. | aucun |
+| ✓ | 77 | **R20** Panneau gauche « Mon parcours » | Signaux classés par gravité, barre « Vu, suivant » toujours visible. | aucun |
 | ☐ | 78 | **R21** Vue d'ensemble en tuiles, inspecteur en onglets | Le panneau de droite défile trop ; l'onglet suit d'un nœud à l'autre. | aucun |
 | ☐ | 79 | **U33** Ancêtre commun / diff direct, ligne de lecture sur la carte | Savoir d'un coup d'œil ce que la carte compare ; vocabulaire de K05 gardé. | aucun |
 | ☐ | 80 | **K17** Couloirs par étiquette au niveau Dépôts | Avec beaucoup de dépôts, la carte devient vite illisible. | aucun |

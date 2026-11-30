@@ -2,7 +2,7 @@ import { expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
 import { clearReviewState } from '../helpers/review-state';
 import { sceneNode, settledNodeCount, waitForScene } from '../helpers/map-scene';
-import { tid } from '../helpers/ui';
+import { tid, openDisplay } from '../helpers/ui';
 
 // Contract with the UI (U28), at the system level of acme-shop (main...feat/promo-codes):
 //  - a box is dragged by its header (6 px threshold) among its siblings; on release the order of
@@ -78,6 +78,7 @@ describe('manual layout', () => {
     expect(await leftOf(mover)).toBeLessThan(await leftOf(anchor));
     await expect(tid('layout-personal')).toBeDisplayed();
 
+    await openDisplay();
     await tid('layout-reset').click();
     await browser.waitUntil(
       async () => (await leftOf(API)) < (await leftOf(WEB)) === initialApiFirst,

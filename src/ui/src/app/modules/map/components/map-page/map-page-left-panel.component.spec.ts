@@ -176,11 +176,11 @@ describe('MapPageComponent, left panel like the mockup', () => {
     expect(bar.getAttribute('aria-valuenow')).toBe('1');
     expect(bar.getAttribute('aria-valuemax')).toBe('2');
     expect(bar.classList.contains('prog')).toBe(true);
-    expect(byId(el, 'pr-card')?.textContent).toContain('1/2 seen');
+    expect(byId(el, 'pr-card')?.textContent).toContain('1 / 2 seen');
   });
 
   it('writes the progress in French', async () => {
     const { el } = await render('fr');
-    expect(byId(el, 'pr-card')?.textContent).toContain('1/2 vus');
+    expect(byId(el, 'pr-card')?.textContent).toContain('1 / 2 vus');
   });
 });

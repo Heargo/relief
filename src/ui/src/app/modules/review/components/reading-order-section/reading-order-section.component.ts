@@ -64,6 +64,10 @@ export class ReadingOrderSectionComponent {
     return `review.reading.reasons.${reason.kind}`;
   }
 
+  protected pillKey(reason: ReadingReason): string {
+    return reason.kind === 'breakingSignature' ? 'breaking' : reason.kind;
+  }
+
   protected lines(reason: ReadingReason): { added: number; removed: number } | null {
     return reason.kind === 'lines' ? reason : null;
   }

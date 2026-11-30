@@ -128,3 +128,11 @@ export async function toggleLayer(id: string): Promise<void> {
   await browser.keys('Escape');
   await tid('layers-panel').waitForDisplayed({ reverse: true });
 }
+
+/** Unfolds the "Display" block of the left panel (folded by default); no-op when already open. */
+export async function openDisplay(): Promise<void> {
+  const toggle = tid('display-toggle');
+  await toggle.waitForDisplayed();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await tid('layout-section').waitForDisplayed();
+}

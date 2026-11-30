@@ -48,6 +48,9 @@ async function render(summary: ReviewSummary, lang: 'en' | 'fr' = 'en') {
   return { el: fixture.nativeElement as HTMLElement, selected };
 }
 
+const quietRows = (el: HTMLElement, kind: string) =>
+  Array.from(el.querySelectorAll(`[data-testid="quiet-row"][data-kind="${kind}"]`));
+
 const rows = (el: HTMLElement, kind: string) =>
   Array.from(el.querySelectorAll(`[data-testid="signal-row"][data-kind="${kind}"]`));
 
@@ -92,7 +95,7 @@ describe('SignalsSectionComponent', () => {
     expect(rows(el, 'new-coupling')[0].textContent).toContain(
       'apps/web/components → packages/db/repos',
     );
-    expect(rows(el, 'removed-coupling')[0].textContent).toContain(
+    expect(quietRows(el, 'removed-coupling')[0].textContent).toContain(
       'apps/api/routes → packages/shared/http',
     );
   });
@@ -106,7 +109,7 @@ describe('SignalsSectionComponent', () => {
       }),
     );
 
-    const [row] = rows(el, 'format-only');
+    const [row] = quietRows(el, 'format-only');
     expect(row.textContent).toContain('packages/shared/http/client.ts');
     (row as HTMLElement).click();
     expect(selected).toEqual([CLIENT]);

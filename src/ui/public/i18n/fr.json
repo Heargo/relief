@@ -296,7 +296,11 @@
       "removed_one": "{{count}} supprimé",
       "moved_one": "{{count}} déplacé",
       "formatOnly_one": "{{count}} format seul",
-      "hidden": "{{count}} masqués sur la carte"
+      "hidden": "{{count}} masqués sur la carte",
+      "commits": "{{count}} commits",
+      "commits_one": "{{count}} commit",
+      "progress": "{{seen}} / {{total}} vus",
+      "statusBar": "Symboles modifiés par statut"
     },
     "legend": {
       "added": "Ajouté",
@@ -383,13 +387,15 @@
       "transitive_one": "{{count}} transitif"
     },
     "signals": {
-      "title": "Signaux",
+      "title": "À regarder d'abord",
       "violation": "Violation",
       "callers": "{{count}} appelants transitifs",
       "callers_one": "{{count}} appelant transitif",
       "withoutTests": "{{count}} sans tests",
       "withoutTests_one": "{{count}} sans test",
-      "ignored": "ignoré (format seul)"
+      "ignored": "ignoré (format seul)",
+      "more": "+ {{count}} autres",
+      "outOfDiff": "Hors du diff, appelle une signature cassante"
     },
     "path": {
       "title": "Chemin entre deux nœuds",
@@ -480,6 +486,15 @@
     },
     "verified": {
       "badge": "vérifié"
+    },
+    "bar": {
+      "current": "Entrée en cours",
+      "none": "Tout est vu",
+      "skip": "Passer",
+      "seenNext": "✓ Vu, suivant"
+    },
+    "journey": {
+      "title": "Mon parcours"
     }
   },
   "rules": {
@@ -556,6 +571,7 @@
       "loc": "Lignes",
       "yes": "oui",
       "no": "non"
-    }
+    },
+    "panelTitle": "Exploration"
   }
 }

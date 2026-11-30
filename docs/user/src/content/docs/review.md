@@ -87,7 +87,11 @@ En tête du bloc **Outils**, **La PR** résume la plage :
 - le nombre de fichiers touchés et les lignes ajoutées (+) et supprimées (−) ;
 - le nombre de symboles ajoutés, modifiés, supprimés et déplacés, chacun devant une pastille de sa couleur ;
 - le nombre de signatures modifiées, de fichiers déplacés et de fichiers en « format seul » ;
-- une barre de progression de la relecture (« 0/14 vus »).
+- le nombre de commits de la plage ;
+- une barre empilée des symboles changés par statut (ajouté, modifié, supprimé, déplacé), avec sa légende ;
+- la progression de la relecture (« 0 / 14 vus »).
+
+La barre de gauche s'intitule **Mon parcours** en relecture de PR, et **Exploration** en mode exploration. Une barre collée en bas du panneau montre l'entrée en cours de l'ordre de lecture, avec **Passer** et **✓ Vu, suivant** (`n`). Le bloc **Affichage** (disposition) est replié jusqu'à son ouverture ; les calques restent dans le menu Calques.
 
 ## Vue d'ensemble : changements structurels
 
@@ -109,7 +113,7 @@ Sur la carte, le premier fichier d'un groupe de changements répétitifs (le rep
 
 ![La section Signaux de la barre de gauche](../../assets/screens/fr/review-signals.png)
 
-Dans la barre de gauche, la section **Signaux** donne leur nombre et les liste :
+Dans la barre de gauche, la section **À regarder d'abord** donne leur nombre et les liste par gravité décroissante (signature cassante, violation introduite, appelant à risque hors du diff, nouveau couplage entre modules). Les quatre premiers sont visibles ; **+ N autres** déplie le reste. Un clic sur un signal sélectionne et cadre son élément. Les violations déjà existantes et les couplages retirés restent en lignes discrètes en dessous. Elle liste :
 
 - les signatures cassantes, avec « N appelants transitifs · M sans tests » ;
 - les nouveaux couplages entre modules (+) et les couplages retirés (−), par exemple `apps/web/components → packages/db/repos`. Les arêtes HTTP comptent aussi : sur acme-shop, `apps/web/components → apps/api/routes` s'ajoute, soit 4 nouveaux couplages ;
@@ -182,7 +186,7 @@ Trois modes :
 - **Symbole** : une fonction, une classe ou un type changé par ligne ;
 - **Commit** : les commits de la plage, du plus ancien au plus récent (voir plus bas).
 
-Chaque ligne est numérotée et dit pourquoi la lire : signature cassante ou modifiée, nouveau, supprimé, déplacé, et le nombre de lignes ajoutées et supprimées. Sur acme-shop, la PR compte 14 fichiers, ou 22 symboles.
+Chaque ligne est numérotée et porte des pastilles qui disent pourquoi la lire : signature cassante ou modifiée, violation, nouveau, supprimé, déplacé, et le nombre de lignes ajoutées et supprimées. Sur acme-shop, la PR compte 14 fichiers, ou 22 symboles.
 
 Un groupe de changements répétitifs n'est qu'une seule entrée dans l'ordre de lecture, en mode Fichier : la ligne du représentant porte « ×4 ». Quand vous marquez le représentant comme vu, la section propose de marquer tout le groupe.
 

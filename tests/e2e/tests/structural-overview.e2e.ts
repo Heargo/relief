@@ -31,6 +31,9 @@ it('the signals section flags the breaking signature and the new couplings', asy
   await openRelief();
 
   const left = '[data-testid="left-panel"]';
+  // "Look at first" shows four signals; unfold the rest before counting.
+  const more = tid('signals-more');
+  if (await more.isExisting()) await more.click();
   await expect(
     $$(
       `//*[@data-testid="left-panel"]//*[@data-testid="signal-row"][@data-kind="breaking"][contains(., "SessionStore.refresh")]`,
@@ -46,6 +49,6 @@ it('the signals section flags the breaking signature and the new couplings', asy
     ),
   ).toBeElementsArrayOfSize(1);
   await expect(
-    $$(`${left} [data-testid="signal-row"][data-kind="removed-coupling"]`),
+    $$(`${left} [data-testid="quiet-row"][data-kind="removed-coupling"]`),
   ).toBeElementsArrayOfSize(1);
 });
