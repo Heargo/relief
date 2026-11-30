@@ -252,6 +252,15 @@ Le 2026-11-30, les maquettes v3 à v6 sont entrées dans `docs/product/maquette/
 | ✓ | 80 | **K17** Couloirs par étiquette au niveau Dépôts | Avec beaucoup de dépôts, la carte devient vite illisible. | aucun |
 | ✓ | 81 | **K18** En relecture, les dépôts touchés et liés | Les dépôts sans lien sortent de la carte. | K17 |
 
+## Phase 16 : lancer une relecture depuis le terminal
+
+Demandé le 2026-11-30 : ouvrir relief sur un dossier avec les branches à comparer, monodépôt comme multidépôt, y compris quand les branches portent des noms différents selon les dépôts.
+
+| ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
+| - | - | --- | --- | --- |
+| ☐ | 82 | **C05** Options `--source` / `--into` / `--direct` / `--repo` | Relire une PR d'une commande, y compris en multidépôt aux branches nommées différemment. | aucun |
+| ☐ | 83 | **C06** Espace temporaire depuis plusieurs dossiers (needs-info) | Ouvrir plusieurs dépôts sans fichier d'espace ; à confirmer par l'utilisateur. | C05 |
+
 ## Plus tard (pas encore de tickets)
 
 Dans l'ordre probable, à transformer en specs quand la v1 est là :
