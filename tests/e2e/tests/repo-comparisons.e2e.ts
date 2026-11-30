@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { $, $$, browser, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
-import { waitForNode } from '../helpers/map-scene';
+import { doubleClickNode, settledNode, waitForNode } from '../helpers/map-scene';
 import { tid } from '../helpers/ui';
 
 // Ticket K10, on the workspace `tests/fixtures/shop-space` (`web` on feat/order-badge, `api` on
@@ -22,6 +22,15 @@ const API_ORDERS = 'repo:api/pkg:shop-api/src::file:src/orders.ts';
 
 let original = '';
 
+// The lanes put the repositories side by side: read a file by going down into its repository.
+async function fileStatus(repo: 'repo:web' | 'repo:api', file: string): Promise<string | null> {
+  await tid('level-0').click();
+  await settledNode(repo);
+  await doubleClickNode(repo);
+  await tid('level-3').click();
+  return (await waitForNode(file)).status;
+}
+
 before(() => {
   original = readFileSync(FILE(), 'utf8');
 });
@@ -32,9 +41,8 @@ afterEach(() => {
 
 it('changes the source of one repository from the menu, and the map follows', async () => {
   await openRelief({ size: SIZE });
-  await tid('level-3').click();
-  expect((await waitForNode(API_ORDERS)).status).toBe('modified');
-  expect((await waitForNode(WEB_ORDER_LIST)).status).toBe('modified');
+  expect(await fileStatus('repo:api', API_ORDERS)).toBe('modified');
+  expect(await fileStatus('repo:web', WEB_ORDER_LIST)).toBe('modified');
 
   await tid('repo-comparisons-button').click();
   await expect(tid('repo-comparisons-menu')).toExist();
@@ -50,9 +58,8 @@ it('changes the source of one repository from the menu, and the map follows', as
   await tid('repo-comparisons-back').click();
   await expect(tid('repo-comparisons-menu')).not.toExist();
   await expect(tid('review-toggle')).toExist();
-  await tid('level-3').click();
-  await browser.waitUntil(async () => (await waitForNode(API_ORDERS)).status === 'unchanged');
-  expect((await waitForNode(WEB_ORDER_LIST)).status).toBe('modified');
+  await browser.waitUntil(async () => (await fileStatus('repo:api', API_ORDERS)) === 'unchanged');
+  expect(await fileStatus('repo:web', WEB_ORDER_LIST)).toBe('modified');
 });
 
 it('sets a repository comparison as its default in the workspace file', async () => {

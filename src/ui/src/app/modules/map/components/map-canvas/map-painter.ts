@@ -8,6 +8,7 @@ import {
   labelFont,
   TAB_FONT_CSS,
   type MapScene,
+  type SceneLane,
   type SceneNode,
   type SceneRect,
 } from '../../helpers/map-scene.logic';
@@ -112,6 +113,11 @@ function padding(kind: string): number {
     return 14;
   return kind === 'module' ? 10 : 8;
 }
+
+/** A repository box too small for more than its name draws it a little smaller. */
+const COMPACT_FONT = 0.85;
+/** Height of the title line of a lane from its top, in world units. */
+const LANE_TITLE_Y = 22;
 
 export function createMapPainter(
   ctx: CanvasRenderingContext2D,
@@ -387,10 +393,12 @@ export function createMapPainter(
       ctx.fillText(text, tab.x * s + tx + 6, (tab.y + tab.h / 2) * s + ty);
     } else if (n.labelShown) {
       if (n.mode === 'open') {
-        row(n, sx, sw, sy + n.headerHeight / 2, headerFontSize(n.kind, n.headerHeight));
+        const font = headerFontSize(n.kind, n.headerHeight);
+        row(n, sx, sw, sy + n.headerHeight / 2, n.compact ? font * COMPACT_FONT : font);
       } else {
         const rowHeight = Math.min(sh, CLOSED_ROW[n.kind] ?? (n.kind === 'symbol' ? sh : 26));
-        row(n, sx, sw, sy + rowHeight / 2, closedFontPx(n.kind));
+        const font = closedFontPx(n.kind);
+        row(n, sx, sw, sy + rowHeight / 2, n.compact ? font * COMPACT_FONT : font);
       }
     }
     ctx.globalAlpha = 1;
@@ -409,12 +417,40 @@ export function createMapPainter(
     ctx.globalAlpha = 1;
   }
 
+  /** The faint column behind the repositories of a lane (world units, under the boxes). */
+  function laneBox(lane: SceneLane, px: number): void {
+    const { x, y, w, h } = lane.rect;
+    round(x - 12, y, w + 24, h + 12, 10 * px);
+    ctx.fillStyle = palette.panel;
+    ctx.globalAlpha = 0.35;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = palette.line2;
+    ctx.lineWidth = px;
+    ctx.stroke();
+  }
+
+  /** Title and count at the top of a lane (screen pixels, kept readable when zoomed out). */
+  function laneTitle(lane: SceneLane, camera: Camera): void {
+    const { scale: s, tx, ty } = camera;
+    const px = 12;
+    const left = lane.rect.x * s + tx;
+    const mid = (lane.rect.y + LANE_TITLE_Y) * s + ty;
+    const title = lane.title.toUpperCase();
+    ctx.font = `600 ${px}px sans-serif`;
+    ctx.fillStyle = palette.fg;
+    ctx.fillText(title, left, mid);
+    ctx.font = `${px - 2}px sans-serif`;
+    ctx.fillStyle = palette.muted;
+    ctx.fillText(lane.count, left + measure(`600 ${px}px sans-serif`, title) + 8, mid);
+  }
+
   const edgePainter = createEdgePainter(ctx, palette);
   const shown: SceneNode[] = [];
 
   return {
     paint(
-      scene: Pick<MapScene, 'nodes' | 'edges' | 'bundles'>,
+      scene: Pick<MapScene, 'nodes' | 'edges' | 'bundles' | 'lanes'>,
       camera: Camera,
       viewport: Viewport,
       dpr: number,
@@ -435,6 +471,7 @@ export function createMapPainter(
       }
       const px = 1 / s;
       ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty);
+      for (const lane of scene.lanes ?? []) laneBox(lane, px);
       // Open containers hold the others: they go first.
       for (const n of shown) {
         if (n.mode !== 'open') continue;
@@ -454,6 +491,7 @@ export function createMapPainter(
       ctx.textBaseline = 'middle';
       edgePainter.labels(scene.edges, camera, scene.bundles);
       for (const n of shown) texts(n, camera);
+      for (const lane of scene.lanes ?? []) laneTitle(lane, camera);
     },
   };
 }

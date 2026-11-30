@@ -33,6 +33,8 @@ Chaque dépôt se compare sur sa propre plage : par défaut, son arbre de travai
 
 Un changement qui touche le front et l'API apparaît ainsi sur la même carte : au niveau **Dépôts**, les deux boîtes sont marquées ; en descendant aux fichiers, les fichiers modifiés de chaque dépôt le sont aussi, avec l'ordre de lecture et l'impact sur l'ensemble.
 
+Au niveau **Dépôts**, les dépôts sont rangés en couloirs verticaux par étiquette : **front**, **partagés** (un dépôt à plusieurs étiquettes), **back**, **ops · outils**, puis **autres** pour les dépôts sans étiquette. Chaque couloir porte son titre et son nombre de dépôts (« 3 sur 4 dépôts » quand certains sont masqués) ; les dépendances externes restent à droite de tout. L'en-tête d'une boîte montre ses étiquettes et sa branche ; quand elle devient petite à l'écran (moins de 200 px), elle ne garde que son nom, en plus petit. Le rangement à la main s'applique à l'intérieur d'un couloir.
+
 ![Un espace de deux dépôts, web et api, au niveau Dépôts](../../assets/screens/fr/workspace-map.png)
 
 ## Suivre une flèche entre dépôts

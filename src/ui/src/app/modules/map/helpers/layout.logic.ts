@@ -1,5 +1,6 @@
 import type { GraphSnapshot, Node, NodeKind } from '../../../core/models/contract';
-import { isWorkspaceRepo, mapParent } from './repo-level.logic';
+import { isWorkspaceRepo, mapParent, splitRepoId, type RepoBox } from './repo-level.logic';
+import { placeRepoLanes, repoLanes, type LaneId } from './repo-lanes.logic';
 
 export interface Rect {
   x: number;
@@ -16,8 +17,18 @@ export interface LaidOutNode extends Rect {
   children: string[];
 }
 
+/** A lane of the Repos level, in world units: its title is drawn in the first `LANE_HEAD`. */
+export interface LaidOutLane extends Rect {
+  id: LaneId;
+  repoIds: string[];
+  shown: number;
+  total: number;
+}
+
 export interface MapLayout {
   nodes: Map<string, LaidOutNode>;
+  /** The lanes by label of the Repos level of a workspace; absent elsewhere. */
+  lanes?: LaidOutLane[];
   /** Top-level nodes: the children of the repo node. */
   roots: string[];
   bounds: Rect;
@@ -26,6 +37,10 @@ export interface MapLayout {
 const SYMBOL_SIZE = { w: 210, h: 26 };
 const EXTERNAL_SIZE = { w: 240, h: 110 };
 const ROOT_GAP = 160;
+/** Room above a lane for its title and count, in world units. */
+export const LANE_HEAD = 44;
+const LANE_GAP = 80;
+const LANE_REPO_GAP = 70;
 
 interface Spacing {
   pad: number;
@@ -139,7 +154,11 @@ export function layoutInput(input: LayoutInput, order?: ChildOrder): MapLayout {
   rootNodes = [...rootNodes].sort((a, b) => rankOf(a.kind) - rankOf(b.kind));
 
   const sized = rootNodes.map((n) => size(n, childrenOf));
-  const placed = shelfPack(sized, order instanceof ManualChildOrder && order.manual.has(null));
+  const byLane = sized.some((r) => isWorkspaceRepo(r.node))
+    ? packLanes(sized, order?.get(null))
+    : null;
+  const placed =
+    byLane?.placed ?? shelfPack(sized, order instanceof ManualChildOrder && order.manual.has(null));
 
   const nodes = new Map<string, LaidOutNode>();
   const roots: string[] = [];
@@ -147,7 +166,7 @@ export function layoutInput(input: LayoutInput, order?: ChildOrder): MapLayout {
     roots.push(root.node.id);
     place(root, root.rx, root.ry, null, nodes);
   }
-  return { nodes, roots, bounds: boundsOf(placed) };
+  return { nodes, roots, bounds: boundsOf(placed), ...(byLane ? { lanes: byLane.lanes } : {}) };
 }
 
 function size(node: Node, childrenOf: Map<string, Node[]>): Sized {
@@ -209,6 +228,61 @@ function shelfPack(roots: Sized[], pairs = false): Placed[] {
   return placed;
 }
 
+function repoBoxOf(node: Node): RepoBox {
+  return {
+    id: node.id,
+    name: splitRepoId(node.id).repo ?? node.id,
+    branch: node.branch ?? null,
+    labels: node.labels ?? [],
+    systems: [],
+  };
+}
+
+/**
+ * The Repos level of a workspace: the repositories in vertical lanes by label, front to the left
+ * of back, the external dependencies in a column to the right of everything.
+ */
+function packLanes(
+  roots: Sized[],
+  manualOrder: string[] | undefined,
+): { placed: Placed[]; lanes: LaidOutLane[] } {
+  const repos = roots.filter((r) => isWorkspaceRepo(r.node));
+  const byId = new Map(repos.map((r) => [r.node.id, r]));
+  const lanes = repoLanes(
+    repos.map((r) => repoBoxOf(r.node)),
+    { manualOrder },
+  );
+  const sizeOf = (id: string) => ({ width: byId.get(id)?.w ?? 0, height: byId.get(id)?.h ?? 0 });
+  const grid = placeRepoLanes(lanes, sizeOf, { gap: LANE_REPO_GAP, laneGap: LANE_GAP });
+  const laid: LaidOutLane[] = [];
+  grid.lanes.forEach((lane, i) => {
+    for (const at of lane.repos) {
+      const item = byId.get(at.id) as Placed;
+      item.rx = lane.x + at.x;
+      item.ry = LANE_HEAD + at.y;
+    }
+    const { repoIds, shown, total } = lanes[i];
+    laid.push({
+      id: lane.id,
+      repoIds,
+      shown,
+      total,
+      x: lane.x,
+      y: 0,
+      w: lane.width,
+      h: LANE_HEAD + lane.height,
+    });
+  });
+  let y = LANE_HEAD;
+  for (const root of roots) {
+    if (isWorkspaceRepo(root.node)) continue;
+    root.rx = grid.externalX;
+    root.ry = y;
+    y += root.h + LANE_REPO_GAP;
+  }
+  return { placed: roots, lanes: laid };
+}
+
 function place(
   item: Placed,
   x: number,
@@ -254,6 +328,7 @@ export function interpolateLayout(from: MapLayout, to: MapLayout, u: number): Ma
   }
   return {
     nodes,
+    lanes: to.lanes,
     roots: to.roots,
     bounds: {
       x: mix(from.bounds.x, to.bounds.x),

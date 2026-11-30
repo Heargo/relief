@@ -100,8 +100,20 @@ export interface SceneBundle {
   mid: { x: number; y: number };
 }
 
+/** K17: a vertical lane of repositories at the Repos level (front, shared, back, ops, others). */
+export interface SceneLane extends ClientRect {
+  id: 'front' | 'shared' | 'back' | 'ops' | 'others';
+  /** The title drawn above the lane. */
+  title: string;
+  /** The count drawn with it: "1 repo", "1 of 2 repos". */
+  count: string;
+  repos: string[];
+}
+
 export interface Scene {
   nodes: SceneNode[];
+  /** K17: empty outside the Repos level. */
+  lanes: SceneLane[];
   edges: SceneEdge[];
   bundles: SceneBundle[];
 }

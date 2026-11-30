@@ -421,10 +421,20 @@ export class MapCanvasComponent {
     });
   }
 
+  /** The lanes of the Repos level, counted over every repository, the hidden ones too. */
+  private lanes() {
+    if (this.map.levels()[this.map.level()] !== 'repos') return undefined;
+    const totals = this.map.laneTotals();
+    return this.map
+      .layout()
+      .lanes?.map((lane) => ({ ...lane, total: Math.max(lane.total, totals.get(lane.id) ?? 0) }));
+  }
+
   /** What is drawn, in world units, whatever draws it. */
   private scene() {
     return buildMapScene({
       nodes: this.map.visibleNodes(),
+      lanes: this.lanes(),
       edgeLines: this.map.edgeLines(),
       mergedEdgeLines: this.map.mergedEdgeLines(),
       coChangeLines: this.map.coChangeLines(),
@@ -482,6 +492,7 @@ export class MapCanvasComponent {
           ...client(r),
           tabRect: tabRect ? client(tabRect) : null,
         })),
+        lanes: (scene.lanes ?? []).map(({ rect, ...lane }) => ({ ...lane, ...client(rect) })),
         edges: scene.edges.map(({ mid, labelRect, route, ...edge }) => ({
           ...edge,
           route: route ? route.map((p) => ({ x: px(p.x), y: py(p.y) })) : null,

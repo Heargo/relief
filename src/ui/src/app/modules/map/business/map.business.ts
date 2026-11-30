@@ -82,7 +82,8 @@ import { onPathEdge, type PathMarks } from '../../review/helpers/path.logic';
 import { foldRepeatedEdges } from '../../review/helpers/repeated-changes.logic';
 import { foldTestEdges, testNodeIds } from '../helpers/test-edges.logic';
 import { buildNodeInfos, type NodeInfo } from '../helpers/node-info.logic';
-import { mapLevels } from '../helpers/repo-level.logic';
+import { mapLevels, repoBoxes } from '../helpers/repo-level.logic';
+import { laneOf, type LaneId } from '../helpers/repo-lanes.logic';
 import { headRef } from '../helpers/repo.logic';
 import { filterReposByLabels } from '../helpers/repo-filter.logic';
 import { containerToLoad, zoomedBox } from '../helpers/subgraph.logic';
@@ -368,6 +369,13 @@ export class MapBusiness {
   readonly camera = this._camera.asReadonly();
   /** The whole camera, as the CSS transform of the layer that holds the nodes and the edges. */
   readonly layerTransform = computed(() => layerTransform(this._camera()));
+  /** The repositories of each lane in the workspace, the ones the label filter hides included. */
+  readonly laneTotals = computed(() => {
+    const totals = new Map<LaneId, number>();
+    for (const repo of repoBoxes(this._source()))
+      totals.set(laneOf(repo.labels), (totals.get(laneOf(repo.labels)) ?? 0) + 1);
+    return totals;
+  });
   /** The layout drawn now, for the minimap. */
   readonly layout = this._layout.asReadonly();
   /** Whether the minimap is shown: the choice is remembered. */

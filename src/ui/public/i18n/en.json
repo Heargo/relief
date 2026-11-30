@@ -107,6 +107,16 @@
       "modePr": "PR",
       "modeExplore": "Explorer"
     },
+    "lanes": {
+      "front": "Front",
+      "shared": "Shared",
+      "back": "Back",
+      "ops": "Ops · tools",
+      "others": "Others",
+      "count": "{{count}} repos",
+      "count_one": "{{count}} repo",
+      "countOf": "{{shown}} of {{total}} repos"
+    },
     "layout": {
       "title": "Layout",
       "fewerCrossings": "Fewer crossings",

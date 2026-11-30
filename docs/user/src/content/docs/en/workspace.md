@@ -33,6 +33,8 @@ Each repository is compared on its own range: by default, its working tree again
 
 A change that touches the front end and the API thus shows on the same map: at the **Repos** level both boxes are marked; going down to the files, the modified files of each repository are marked too, with the reading order and the impact across the whole.
 
+At the **Repos** level the repositories sit in vertical lanes by label: **front**, **shared** (a repository with several labels), **back**, **ops · tools**, then **others** for the repositories without a label. Each lane has its title and its repository count ("3 of 4 repos" when some are hidden); external dependencies stay to the right of everything. The header of a box shows its labels and branch; once it gets small on screen (under 200 px) it keeps only its name, smaller. A manual arrangement applies inside a lane.
+
 ![A workspace of two repositories, web and api, at the Repos level](../../../assets/screens/en/workspace-map.png)
 
 ## Follow an arrow between repositories

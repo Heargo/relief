@@ -107,6 +107,16 @@
       "modePr": "PR",
       "modeExplore": "Explorateur"
     },
+    "lanes": {
+      "front": "Front",
+      "shared": "Partagés",
+      "back": "Back",
+      "ops": "Ops · outils",
+      "others": "Autres",
+      "count": "{{count}} dépôts",
+      "count_one": "{{count}} dépôt",
+      "countOf": "{{shown}} sur {{total}} dépôts"
+    },
     "layout": {
       "title": "Disposition",
       "fewerCrossings": "Moins de croisements",
