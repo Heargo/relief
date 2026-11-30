@@ -984,10 +984,15 @@ export class MapBusiness {
     this.record();
   }
 
-  /** Selects an edge listed by a node: the one the map draws, else the listed one itself. */
+  /**
+   * Selects an edge listed by a node: the one the map draws, else the listed one itself. The
+   * listed edge is always kept: the node's own flight (zoom, level) changes which edges the map
+   * draws, and the selection must not vanish for a moment while it does.
+   */
   selectListedEdge(edge: AggregatedEdge): void {
+    this.interrupt();
     this.applyEdge(edge.from, edge.to);
-    if (!this.selectedEdge()) this._listedEdge.set(edge);
+    this._listedEdge.set(edge);
     this.record();
   }
 
