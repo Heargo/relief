@@ -192,13 +192,13 @@ Un groupe de changements répétitifs n'est qu'une seule entrée dans l'ordre de
 
 Le bouton **Pas à pas** de la section Ordre de lecture ne garde vifs que l'élément courant et ses voisins directs (ce qu'il appelle et ce qui l'appelle, avec les boîtes qui les contiennent). Tout le reste de la carte, flèches comprises, est estompé à 10 %. L'élément courant est l'entrée que vous venez d'ouvrir, sinon la première entrée non vue ; sa ligne est marquée dans la liste.
 
-Les boutons **←** et **→** (ou les touches `p` et `n`) passent à l'entrée précédente ou suivante, et la caméra se cadre sur elle et ses voisins. Le réglage n'est pas gardé d'une session à l'autre. Désactivé, la carte redevient normale et la sélection reste.
+Les boutons **←** et **→** (ou les touches `p` et `n`, qui marque aussi l'entrée vue) passent à l'entrée précédente ou suivante, et la caméra se cadre sur elle et ses voisins. Le réglage n'est pas gardé d'une session à l'autre. Désactivé, la carte redevient normale et la sélection reste.
 
 ## Rejouer commit par commit
 
 En mode **Commit**, chaque ligne est un commit de la plage : SHA court, message, « x/y vus » et, s'il y en a, le nombre de fichiers sans changement structurel (mise en forme seule). Les fichiers du commit sélectionné s'affichent en dessous, dans l'ordre de lecture.
 
-Cliquez sur un commit pour le rejouer : la carte ne colore que ses changements (nœuds et arêtes) et se cadre sur ses fichiers. Le panneau de diff montre alors ce que ce commit a changé, même si un fichier est touché par plusieurs commits. Cliquez à nouveau sur le commit, ou sur **Voir tous les commits**, pour revenir à toute la plage. `n` et `p` passent d'un commit à l'autre.
+Cliquez sur un commit pour le rejouer : la carte ne colore que ses changements (nœuds et arêtes) et se cadre sur ses fichiers. Le panneau de diff montre alors ce que ce commit a changé, même si un fichier est touché par plusieurs commits. Cliquez à nouveau sur le commit, ou sur **Voir tous les commits**, pour revenir à toute la plage. `n` marque vus les fichiers du commit en cours puis passe au suivant ; `p` revient au précédent sans rien marquer.
 
 « Vu » est le même qu'en modes Fichier et Symbole : ce qui est marqué dans un commit est vu partout.
 
@@ -208,7 +208,8 @@ Cliquez sur un commit pour le rejouer : la carte ne colore que ses changements (
 
 Cochez la case d'une ligne, ou utilisez **Marquer vu** et **Vu, suivant →** dans le panneau. Au clavier :
 
-- `n` sélectionne l'entrée suivante non vue, `p` la précédente ;
+- `n` (« Vu, suivant ») marque vue l'entrée en cours puis ouvre la suivante non vue ; sans entrée en cours, il ouvre la première non vue ;
+- `p` revient à l'entrée précédente, sans rien marquer ;
 - `v` marque l'entrée sélectionnée comme vue (ou la décoche).
 
 « Vu » se suit par symbole. Marquer un fichier marque tous ses symboles changés, et un fichier est vu quand tous ses symboles changés le sont. Si le fichier change aussi hors de ses symboles (un import, par exemple), cette partie est une entrée de plus à marquer. Ainsi, en mode Symbole, marquer `computeTotal` ne marque pas tout `invoice.ts`.

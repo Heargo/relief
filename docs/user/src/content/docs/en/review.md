@@ -192,13 +192,13 @@ A group of repeated changes is a single entry in the reading order, in File mode
 
 The **Step by step** button of the Reading order section keeps only the current element and its direct neighbours sharp (what it calls and what calls it, with the boxes holding them). Everything else on the map, arrows included, fades to 10 %. The current element is the entry you just opened, else the first unseen entry; its row is marked in the list.
 
-The **←** and **→** buttons (or the `p` and `n` keys) move to the previous or next entry, and the camera frames it and its neighbours. The setting is not kept from one session to the next. Turned off, the map goes back to normal and the selection stays.
+The **←** and **→** buttons (or the `p` and `n` keys, `n` also marking the entry seen) move to the previous or next entry, and the camera frames it and its neighbours. The setting is not kept from one session to the next. Turned off, the map goes back to normal and the selection stays.
 
 ## Replay commit by commit
 
 In **Commit** mode, each row is a commit of the range: short SHA, message, "x/y seen" and, if any, the number of files without a structural change (formatting only). The files of the selected commit show below it, in reading order.
 
-Click a commit to replay it: the map colors only its changes (nodes and edges) and frames its files. The diff panel then shows what that commit changed, even when several commits touch a file. Click the commit again, or **See all the commits**, to go back to the whole range. `n` and `p` move from commit to commit.
+Click a commit to replay it: the map colors only its changes (nodes and edges) and frames its files. The diff panel then shows what that commit changed, even when several commits touch a file. Click the commit again, or **See all the commits**, to go back to the whole range. `n` marks the current commit's files seen, then moves to the next commit; `p` goes back to the previous one without marking anything.
 
 "Seen" is the same as in File and Symbol modes: what you mark in a commit is seen everywhere.
 
@@ -208,7 +208,8 @@ Click a commit to replay it: the map colors only its changes (nodes and edges) a
 
 Tick a row's box, or use **Mark seen** and **Seen, next →** in the panel. With the keyboard:
 
-- `n` selects the next unseen entry, `p` the previous one;
+- `n` ("Seen, next") marks the current entry seen, then opens the next unseen one; with no current entry, it opens the first unseen one;
+- `p` goes back to the previous entry, without marking anything;
 - `v` marks the selected entry seen (or unmarks it).
 
 "Seen" is tracked by symbol. Marking a file marks all its changed symbols, and a file is seen when all its changed symbols are. If the file also changes outside its symbols (an import, for example), that part is one more entry to mark. So, in Symbol mode, marking `computeTotal` does not mark the whole of `invoice.ts`.

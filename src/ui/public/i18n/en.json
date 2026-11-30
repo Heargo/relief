@@ -148,7 +148,7 @@
       "escape": "Deselect, then go up a level, then show everything (also closes this window)",
       "impact": "Impact radius",
       "focus": "Focus the PR layer",
-      "next": "Next entry of the reading order",
+      "next": "Seen, next: mark the entry seen, then open the next unseen one",
       "previous": "Previous entry of the reading order",
       "seen": "Mark the selected entry seen",
       "note": "Add a note on the selected node",

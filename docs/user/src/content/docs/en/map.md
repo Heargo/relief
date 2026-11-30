@@ -52,21 +52,22 @@ The map is nested: systems (packages, services, external dependencies when shown
 
 The `?` key (or Settings › Shortcuts) opens the shortcut list; Escape closes it.
 
-| Key               | Action                                                             |
-| ----------------- | ------------------------------------------------------------------ |
-| `0` to `3`        | Zoom level: system, modules, files, symbols                        |
-| `/`               | Search                                                             |
-| `i`               | Impact radius layer                                                |
-| `f`               | PR focus layer                                                     |
-| `n` / `p`         | Next / previous entry of the reading order                         |
-| `v`               | Mark the selected entry as seen (verified, out of the diff)        |
-| `r`               | Back to the current reading entry                                  |
-| `j` / `d`         | Open or attach the journey / inspector window                      |
-| `c`               | Add a review note (selected node or hovered line)                  |
-| `h` / `b`         | Pick the source / the destination of the comparison                |
-| `?`               | Show the shortcut help                                             |
-| `Alt` + `←` / `→` | Previous / next step of the history                                |
-| `Esc`             | Close the help, deselect, then go up a level, then show everything |
+| Key               | Action                                                              |
+| ----------------- | ------------------------------------------------------------------- |
+| `0` to `3`        | Zoom level: system, modules, files, symbols                         |
+| `/`               | Search                                                              |
+| `i`               | Impact radius layer                                                 |
+| `f`               | PR focus layer                                                      |
+| `n`               | Seen, next: marks the current entry seen, opens the next unseen one |
+| `p`               | Previous entry of the reading order                                 |
+| `v`               | Mark the selected entry as seen (verified, out of the diff)         |
+| `r`               | Back to the current reading entry                                   |
+| `j` / `d`         | Open or attach the journey / inspector window                       |
+| `c`               | Add a review note (selected node or hovered line)                   |
+| `h` / `b`         | Pick the source / the destination of the comparison                 |
+| `?`               | Show the shortcut help                                              |
+| `Alt` + `←` / `→` | Previous / next step of the history                                 |
+| `Esc`             | Close the help, deselect, then go up a level, then show everything  |
 
 ## Inspecting a node
 

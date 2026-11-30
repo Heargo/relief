@@ -9,7 +9,7 @@ export type ShortcutAction =
   | { type: 'range'; side: 'base' | 'head' }
   | { type: 'back-to-entry' }
   | { type: 'detach'; panel: 'journey' | 'inspector' }
-  | { type: 'reading'; move: 'next' | 'previous' | 'seen' };
+  | { type: 'reading'; move: 'seen-next' | 'previous' | 'seen' };
 
 export interface Shortcut {
   /** `KeyboardEvent.key` values. */
@@ -32,7 +32,7 @@ export const SHORTCUTS: Shortcut[] = [
   {
     keys: ['n'],
     descriptionKey: 'map.shortcutsList.next',
-    action: () => ({ type: 'reading', move: 'next' }),
+    action: () => ({ type: 'reading', move: 'seen-next' }),
   },
   {
     keys: ['p'],

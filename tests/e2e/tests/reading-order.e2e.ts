@@ -32,6 +32,23 @@ describe('reading order and seen', () => {
     await expect(tids('reading-row')[0]).toHaveAttribute('data-seen', 'true');
   });
 
+  it('n marks the current file seen then opens the next; the help and the button show n', async () => {
+    const rows = tids('reading-row');
+    const first = await rows[0].getAttribute('data-node-id');
+    const second = await rows[1].getAttribute('data-node-id');
+
+    await press('n');
+    await expect(tid('selected-node')).toHaveAttribute('data-node-id', first);
+    await press('n');
+    await expect(tid('reading-progress')).toHaveText(expect.stringContaining('1/14'));
+    await expect(tids('reading-row')[0]).toHaveAttribute('data-seen', 'true');
+    await expect(tid('selected-node')).toHaveAttribute('data-node-id', second);
+
+    await expect($('[data-testid="reading-mark-next"] kbd')).toHaveText('n');
+    await press('?');
+    await expect(tid('shortcuts-help')).toHaveText(expect.stringContaining('Seen, next'));
+  });
+
   it('in symbol mode there are 22 entries and marking computeTotal does not mark invoice.ts', async () => {
     await $('[data-testid="reading-mode-symbol"]').click();
     await poll(

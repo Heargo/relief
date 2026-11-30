@@ -148,7 +148,7 @@
       "escape": "Désélectionner, puis remonter d'un niveau, puis tout voir (ferme aussi cette fenêtre)",
       "impact": "Rayon d'impact",
       "focus": "Calque Focus PR",
-      "next": "Entrée suivante de l'ordre de lecture",
+      "next": "Vu, suivant : marque l'entrée vue puis ouvre la suivante non vue",
       "previous": "Entrée précédente de l'ordre de lecture",
       "seen": "Marquer l'entrée sélectionnée comme vue",
       "note": "Ajouter une note sur le nœud sélectionné",

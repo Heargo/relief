@@ -800,10 +800,18 @@ export class MapPageComponent implements OnInit {
     void this.impactState.load(this.map.selectedNodeId(), this.review.range());
   }
 
-  protected onReading(move: 'next' | 'previous' | 'seen'): void {
+  protected onReading(move: 'next' | 'seen-next' | 'previous' | 'seen'): void {
     const current = this.map.selectedNodeId();
     if (this.reading.mode() === 'commit' && move !== 'seen') {
-      this.reading.stepCommit(move === 'next' ? 1 : -1);
+      if (move === 'seen-next') this.reading.markCommitSeenAndNext();
+      else this.reading.stepCommit(move === 'previous' ? -1 : 1);
+      return;
+    }
+    if (move === 'seen-next') {
+      const next = this.reading.markSeenAndNext(
+        current && this.reading.has(current) ? current : null,
+      );
+      if (next) this.selectReading(next);
       return;
     }
     if (move === 'seen') {
