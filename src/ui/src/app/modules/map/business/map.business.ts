@@ -85,7 +85,16 @@ import { buildNodeInfos, type NodeInfo } from '../helpers/node-info.logic';
 import { mapLevels, repoBoxes } from '../helpers/repo-level.logic';
 import { laneOf, type LaneId } from '../helpers/repo-lanes.logic';
 import { headRef } from '../helpers/repo.logic';
-import { filterReposByLabels } from '../helpers/repo-filter.logic';
+import {
+  DEFAULT_REPO_SCOPE,
+  filterReposByIds,
+  readRepoScope,
+  repoStatuses,
+  visibleRepoIds,
+  writeRepoScope,
+  type RepoScope,
+  type RepoStatus,
+} from '../helpers/repo-scope.logic';
 import { containerToLoad, zoomedBox } from '../helpers/subgraph.logic';
 import {
   DEFAULT_HIDE_EXTERNAL,
@@ -331,6 +340,7 @@ export class MapBusiness {
   private readonly _graph = signal<GraphSnapshot>(EMPTY_GRAPH);
   private readonly _labelFilter = signal<string[]>([]);
   private readonly _repoName = signal('');
+  private readonly _repoScope = signal<RepoScope>(DEFAULT_REPO_SCOPE);
   private readonly _helpOpen = signal(false);
 
   /** Where the last zoom in pointed, in screen pixels; null after any other camera move. */
@@ -366,6 +376,20 @@ export class MapBusiness {
   readonly hiddenNodes = this._hiddenNodes.asReadonly();
   /** The labels chosen in the Display section: only the repositories that carry one are shown. */
   readonly labelFilter = this._labelFilter.asReadonly();
+  /** Which repositories of a workspace the map shows in review (remembered per workspace). */
+  readonly repoScope = this._repoScope.asReadonly();
+  /** Each repository of the workspace face to the change: touched, linked or unlinked. */
+  readonly repoStatuses = computed(() => repoStatuses(this._source(), this._diff()?.diff ?? null));
+  /** The names of the repositories linked to the change, for their dotted border and badge. */
+  readonly linkedRepos = computed<ReadonlySet<string>>(() =>
+    this.reviewScoped(this.repoStatuses())
+      ? new Set(
+          this.repoStatuses()
+            .filter((r) => r.state === 'linked')
+            .map((r) => r.id),
+        )
+      : new Set(),
+  );
   readonly camera = this._camera.asReadonly();
   /** The whole camera, as the CSS transform of the layer that holds the nodes and the edges. */
   readonly layerTransform = computed(() => layerTransform(this._camera()));
@@ -1030,7 +1054,9 @@ export class MapBusiness {
 
   /** Switches the mode: the layer takes the remembered choice of the mode, else its default. */
   setReviewMode(review: boolean): void {
+    const before = this.repoSignature();
     this._reviewMode.set(review);
+    if (before !== this.repoSignature()) this.reshowRepos();
     let remembered: string | null = null;
     try {
       remembered = storage()?.getItem(unchangedKey(review)) ?? null;
@@ -1042,7 +1068,14 @@ export class MapBusiness {
 
   /** Applies a diff on the map, or none (the map alone). */
   setDiff(diff: DiffResponse | null): void {
+    const before = this.repoSignature();
     this._diff.set(diff);
+    if (before !== this.repoSignature()) this.reshowRepos();
+  }
+
+  /** The repositories the map shows now, as a string to tell when they change. */
+  private repoSignature(): string {
+    return [...this.visibleRepos()].join('|');
   }
 
   /** Gives the map the translator of the current language (it writes the edge labels). */
@@ -1065,6 +1098,55 @@ export class MapBusiness {
 
   setRepoName(name: string): void {
     this._repoName.set(name);
+    const source = storage();
+    const scope = source ? readRepoScope(source, name) : DEFAULT_REPO_SCOPE;
+    if (scope !== this._repoScope()) {
+      this._repoScope.set(scope);
+      this.reshowRepos();
+    }
+  }
+
+  /** Chooses which repositories the map shows in review; the choice is remembered. */
+  setRepoScope(scope: RepoScope): void {
+    if (scope === this._repoScope()) return;
+    this._repoScope.set(scope);
+    const source = storage();
+    if (source) writeRepoScope(source, this._repoName(), scope);
+    this.reshowRepos();
+  }
+
+  /**
+   * Frames a repository picked in the left panel; a repository the scope hides switches the scope
+   * to All first.
+   */
+  focusRepo(id: string): void {
+    if (this._repoScope() !== 'all' && !this.visibleRepos().has(id)) {
+      this.whenShown(() => this.selectResult(id));
+      this.setRepoScope('all');
+      return;
+    }
+    this.selectResult(id);
+  }
+
+  /** The scope applies in review, once the diff is known and touches a repository. */
+  private reviewScoped(statuses: readonly RepoStatus[]): boolean {
+    return (
+      this._reviewMode() && this._diff() !== null && statuses.some((r) => r.state === 'touched')
+    );
+  }
+
+  private visibleRepos(): Set<string> {
+    const statuses = this.repoStatuses();
+    return visibleRepoIds(statuses, {
+      scope: this._repoScope(),
+      labels: this._labelFilter(),
+      review: this.reviewScoped(statuses),
+    });
+  }
+
+  /** The map is laid out again where it is, when the repositories it shows changed. */
+  private reshowRepos(): void {
+    if (this.sourceGraph.nodes.length > 0) void this.show(this.sourceGraph, true);
   }
 
   search(query: string): SearchResult[] {
@@ -1243,7 +1325,7 @@ export class MapBusiness {
     this._status.set('loading');
     try {
       const meta = await this.api.meta();
-      this._repoName.set(meta.repo);
+      this.setRepoName(meta.repo);
       const snapshot = await this.api.snapshot(headRef(meta.range));
       await this.show(snapshot.graph);
     } catch {
@@ -1266,9 +1348,9 @@ export class MapBusiness {
     this._source.set(received);
     this.purgeOrder(received);
     this._hiddenNodes.set(this.hiddenIds(received));
-    const graph = filterReposByLabels(
+    const graph = filterReposByIds(
       hideExternalDeps(hideNodes(received, this._hidden()), this._hideExternal()),
-      this._labelFilter(),
+      this.visibleRepos(),
     );
     const request = ++this.showRequest;
     if (!keepView) this.layingOut = true;
@@ -1608,7 +1690,7 @@ export class MapBusiness {
   /** Keeps the repositories that carry one of `labels` (none: all); the map is laid out again. */
   setLabelFilter(labels: string[]): void {
     this._labelFilter.set(labels);
-    if (this.sourceGraph.nodes.length > 0) void this.show(this.sourceGraph, true);
+    this.reshowRepos();
   }
 
   /** Switches the layout, animated; the choice is remembered. */

@@ -129,6 +129,19 @@
       "moved": "Déplacé",
       "undo": "Annuler"
     },
+    "repoScope": {
+      "title": "Sur la carte",
+      "touched": "Touchés",
+      "linked": "+ liés",
+      "all": "Tous",
+      "linkedBadge": "lié au changement",
+      "files": "{{count}} fichiers",
+      "group": {
+        "touched": "Touchés · {{count}}",
+        "linked": "Liés · {{count}}",
+        "unlinked": "Sans lien · {{count}}"
+      }
+    },
     "repoLabels": {
       "title": "Étiquettes",
       "edit": "Modifier les étiquettes de {{name}}",

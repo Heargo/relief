@@ -558,3 +558,50 @@ app-map-canvas {
 [hidden] {
   display: none !important;
 }
+
+.repo-scope {
+  .repo-group {
+    margin-top: 6px;
+  }
+
+  .group-head {
+    cursor: pointer;
+    color: var(--relief-muted);
+    font-size: 0.85em;
+    user-select: none;
+  }
+
+  ul {
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .scope-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6em;
+    padding: 2px 4px;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--relief-hover, rgb(127 127 127 / 12%));
+    }
+  }
+
+  .plus {
+    color: var(--relief-add);
+  }
+
+  .minus {
+    color: var(--relief-del);
+  }
+
+  .muted {
+    color: var(--relief-muted);
+    font-size: 0.85em;
+  }
+}

@@ -229,6 +229,7 @@ export function createMapPainter(
     ctx.strokeStyle = risk ?? palette.line2;
     ctx.lineWidth = px;
     ctx.setLineDash(NO_DASH);
+    if (n.dashed) ctx.setLineDash(dashed(4 * px, 3 * px));
     if (n.oldLocation) {
       ctx.strokeStyle = palette.mov;
       ctx.setLineDash(dashed(4 * px, 3 * px));
@@ -333,7 +334,11 @@ export function createMapPainter(
       if (x + measure(BADGE_FONT, tag) + 8 > right) break;
       x += pill(tag, x, cy, 'tag') + 6;
     }
-    const badges: [string, string, string?][] = n.badges.map((b) => [b, t(`review.badges.${b}`)]);
+    const badges: [string, string, string?][] = n.badges.map((b) => {
+      const text = t(`review.badges.${b}`);
+      // A badge the scene already wrote (not a key of `review.badges`) is drawn as it is.
+      return [b, text === `review.badges.${b}` ? b : text];
+    });
     if (n.impact === 'box' && n.impactCount > 0)
       badges.push([
         'imp-count',

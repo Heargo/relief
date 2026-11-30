@@ -129,6 +129,19 @@
       "moved": "Moved",
       "undo": "Undo"
     },
+    "repoScope": {
+      "title": "On the map",
+      "touched": "Touched",
+      "linked": "+ linked",
+      "all": "All",
+      "linkedBadge": "linked to the change",
+      "files": "{{count}} files",
+      "group": {
+        "touched": "Touched · {{count}}",
+        "linked": "Linked · {{count}}",
+        "unlinked": "Unlinked · {{count}}"
+      }
+    },
     "repoLabels": {
       "title": "Labels",
       "edit": "Edit the labels of {{name}}",

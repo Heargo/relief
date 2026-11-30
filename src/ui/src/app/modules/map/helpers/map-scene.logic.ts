@@ -44,6 +44,8 @@ export interface SceneNode {
   intensity: number | null;
   oldLocation: boolean;
   badges: string[];
+  /** A repository linked to the change (no change of its own): dotted border. */
+  dashed?: boolean;
   counts: NodeContent['counts'];
   sub: string | null;
   /** Labels of a repository box, empty elsewhere. */
@@ -189,6 +191,8 @@ export interface MapSceneInput {
   tests?: { isTest: (id: string) => boolean; badges: ReadonlyMap<string, TestedBy> };
   /** Repeated changes: the group size by representative, and the other members (faded). */
   repeated?: { counts: ReadonlyMap<string, number>; faded: ReadonlySet<string> };
+  /** The repositories linked to the change: a dotted border and the badge. */
+  linkedRepos?: ReadonlySet<string>;
   /** Open review notes by node, rolled up into the boxes. */
   notes?: ReadonlyMap<string, NoteBadge>;
   /** The containers ordered by hand. */
@@ -346,7 +350,11 @@ function sceneNode(node: VisibleNode, input: MapSceneInput, selecting: boolean):
     status: mark?.status ?? null,
     intensity: mark?.intensity ?? null,
     oldLocation: mark?.oldLocation ?? false,
-    badges: mark ? [...mark.badges] : [],
+    badges: [
+      ...(mark ? mark.badges : []),
+      ...(input.linkedRepos?.has(node.id) ? [input.t('map.repoScope.linkedBadge')] : []),
+    ],
+    ...(input.linkedRepos?.has(node.id) ? { dashed: true } : {}),
     counts: content?.counts ?? [],
     sub: content?.sub ?? null,
     tags: content?.tags ?? [],

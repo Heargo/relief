@@ -37,6 +37,14 @@ At the **Repos** level the repositories sit in vertical lanes by label: **front*
 
 ![A workspace of two repositories, web and api, at the Repos level](../../../assets/screens/en/workspace-map.png)
 
+## See what changes
+
+In review, each repository of the workspace is **touched** (at least one change in its range), **linked** (no change, but an arrow to a touched repository) or **unlinked**. By default the map shows the touched and the linked ones; unlinked repositories take no room, the map tightens. A linked repository has a dotted border and the badge "linked to the change".
+
+The **On the map** selector in the left panel changes the scope: **Touched**, **+ linked** or **All**. The choice is remembered for each workspace and combines with **Filter by label**. When exploring, every repository is shown.
+
+Under the selector the repositories are grouped: **Touched · N** (branch, `+` / `−`, files), **Linked · N** (the reason: arrow kind, touched repository, symbols) and **Unlinked · N** (folded). A click on a repository frames it; if it is hidden, the scope switches to **All** and it is framed.
+
 ## Follow an arrow between repositories
 
 Two kinds of link connect repositories:

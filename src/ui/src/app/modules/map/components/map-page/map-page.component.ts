@@ -80,6 +80,7 @@ import { RiskBusiness } from '../../../explore/business/risk.business';
 import { HotspotsSectionComponent } from '../../../explore/components/hotspots-section/hotspots-section.component';
 import { hotspots, riskLevel, riskMap } from '../../../explore/helpers/risk.logic';
 import { MapBusiness } from '../../business/map.business';
+import { REPO_SCOPES, type RepoState } from '../../helpers/repo-scope.logic';
 import { PanelsBusiness } from '../../business/panels.business';
 import {
   type PanelId,
@@ -233,6 +234,34 @@ export class MapPageComponent implements OnInit {
     const snapshot = this.repo.snapshot();
     return this.repo.meta()?.workspace && snapshot ? repoBoxes(snapshot.graph) : [];
   });
+
+  protected readonly repoScopes = REPO_SCOPES;
+  private readonly openGroups = signal<ReadonlySet<RepoState>>(new Set(['touched', 'linked']));
+
+  /** The repositories of the workspace grouped by state for the left panel. */
+  protected readonly repoGroups = computed(() => {
+    const statuses = this.map.repoStatuses();
+    const states: RepoState[] = ['touched', 'linked', 'unlinked'];
+    return {
+      all: statuses.length,
+      groups: states.map((state) => ({
+        state,
+        rows: statuses.filter((r) => r.state === state),
+      })),
+    };
+  });
+
+  protected isGroupOpen(state: RepoState): boolean {
+    return this.openGroups().has(state);
+  }
+
+  protected toggleGroup(state: RepoState): void {
+    this.openGroups.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(state)) next.add(state);
+      return next;
+    });
+  }
 
   /** The repository whose label editor is open. */
   protected readonly editingRepo = signal<string | null>(null);

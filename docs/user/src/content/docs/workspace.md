@@ -37,6 +37,14 @@ Au niveau **Dépôts**, les dépôts sont rangés en couloirs verticaux par éti
 
 ![Un espace de deux dépôts, web et api, au niveau Dépôts](../../assets/screens/fr/workspace-map.png)
 
+## Voir ce qui change
+
+En relecture, chaque dépôt de l'espace est **touché** (au moins un changement dans sa plage), **lié** (aucun changement, mais une flèche vers un dépôt touché) ou **sans lien**. La carte montre par défaut les touchés et les liés ; les dépôts sans lien ne prennent pas de place, la carte se resserre. Un dépôt lié a un bord en pointillés et le badge « lié au changement ».
+
+Le sélecteur **Sur la carte** de la barre de gauche change la portée : **Touchés**, **+ liés** ou **Tous**. Le choix est retenu pour chaque espace, et se combine avec **Filtrer par étiquette**. En exploration, tous les dépôts sont montrés.
+
+Sous le sélecteur, les dépôts sont groupés : **Touchés · N** (branche, `+` / `−`, fichiers), **Liés · N** (la raison : type de flèche, dépôt touché, symboles) et **Sans lien · N** (replié). Un clic sur un dépôt le cadre ; s'il est masqué, la portée passe à **Tous** puis il est cadré.
+
 ## Suivre une flèche entre dépôts
 
 Deux liens relient les dépôts :

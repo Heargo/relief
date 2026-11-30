@@ -465,6 +465,7 @@ export class MapCanvasComponent {
       ),
       tests: { isTest: (id) => this.map.isTest(id), badges: this.map.testBadges() },
       notes: this.notes(),
+      linkedRepos: this.map.linkedRepos(),
       manual: this.map.manualContainers(),
       fresh: this.map.newNodes(),
       measureLabel,

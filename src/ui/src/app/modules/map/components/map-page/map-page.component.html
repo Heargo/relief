@@ -229,6 +229,80 @@
               <span class="ref" data-testid="ref">{{ ref }}</span>
             }
           </div>
+          @if (review.reviewMode() && repoGroups().all > 0) {
+            <section class="sec repo-scope" data-testid="repo-scope">
+              <h3>{{ 'map.repoScope.title' | translate }}</h3>
+              <div class="seg" role="group" [attr.aria-label]="'map.repoScope.title' | translate">
+                @for (scope of repoScopes; track scope) {
+                  <button
+                    type="button"
+                    [attr.data-testid]="'repo-scope-' + scope"
+                    [class.on]="map.repoScope() === scope"
+                    [attr.aria-pressed]="map.repoScope() === scope"
+                    (click)="map.setRepoScope(scope)"
+                  >
+                    {{ 'map.repoScope.' + scope | translate }}
+                  </button>
+                }
+              </div>
+              @for (group of repoGroups().groups; track group.state) {
+                <div class="repo-group" [attr.data-testid]="'repo-group-' + group.state">
+                  <div
+                    class="group-head"
+                    role="button"
+                    tabindex="0"
+                    [attr.aria-expanded]="isGroupOpen(group.state)"
+                    (click)="toggleGroup(group.state)"
+                    (keydown.enter)="toggleGroup(group.state)"
+                    (keydown.space)="toggleGroup(group.state); $event.preventDefault()"
+                  >
+                    <span class="chev" aria-hidden="true">{{
+                      isGroupOpen(group.state) ? '▾' : '▸'
+                    }}</span>
+                    {{
+                      'map.repoScope.group.' + group.state | translate: { count: group.rows.length }
+                    }}
+                  </div>
+                  @if (isGroupOpen(group.state)) {
+                    <ul>
+                      @for (row of group.rows; track row.id) {
+                        <li
+                          class="scope-row"
+                          data-testid="repo-scope-row"
+                          role="button"
+                          tabindex="0"
+                          (click)="map.focusRepo(row.id)"
+                          (keydown.enter)="map.focusRepo(row.id)"
+                          (keydown.space)="map.focusRepo(row.id); $event.preventDefault()"
+                        >
+                          <b>{{ row.name }}</b>
+                          @if (group.state === 'touched') {
+                            @if (row.branch) {
+                              <span class="ref">{{ row.branch }}</span>
+                            }
+                            <span class="plus">+{{ row.linesAdded }}</span>
+                            <span class="minus">−{{ row.linesRemoved }}</span>
+                            <span class="muted">{{
+                              'map.repoScope.files' | translate: { count: row.files }
+                            }}</span>
+                          }
+                          @for (link of row.links; track link.kind + link.repo) {
+                            <span class="muted">
+                              {{ 'explore.overview.linkKinds.' + link.kind | translate }}
+                              {{ link.repo }}
+                              @if (link.symbols.length > 0) {
+                                · {{ link.symbols.join(', ') }}
+                              }
+                            </span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              }
+            </section>
+          }
           <div class="sec">
             <div class="seg">
               <button
