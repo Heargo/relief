@@ -15,6 +15,8 @@ Retour de l'utilisateur, 2026-11-30, captures côte à côte : après R20, R21 e
 
 Ce ticket porte sur le **rendu** et le **retrait des doublons**, pas sur de nouveaux comportements.
 
+**Portée (décision de l'utilisateur, 2026-11-30)** : pour ce ticket, les panneaux latéraux de la maquette font foi. **On ne touche pas à la carte** : canvas, minimap, légende, échelle des niveaux, fil d'Ariane et ligne de lecture restent tels quels.
+
 ## Panneau gauche, mode Relire la PR, de haut en bas
 
 1. **En-tête** `phd` : « Mon parcours » / « Exploration » en titre de panneau, bouton ⧉ à droite. Puis l'en-tête du dépôt : nom en gras, « · langages · gestionnaire », et la branche courante `⎇ feat/…` en petit et en mono. Retirer la ligne « WORKTREE » en capitales.
@@ -49,7 +51,7 @@ Mode Explorer : même en-tête et bascule ; statistiques `stats` sur une ligne ;
    - « Copy review » quitte la tête de la vue d'ensemble mais reste, discret, en bas de la vue d'ensemble (élément propre à l'app).
    - **Groupes** en sections `sec`, titre en capitales avec le compte en pastille à droite : Signatures modifiées, Règles d'architecture (les violations déjà existantes repliées dans un `details`), Couplages entre modules, Hors du diff, appelle une signature cassante.
    - Chaque ligne `lst` tient sur **une** ligne : nom en mono à gauche (ellipse), pastille, puis métrique grise alignée à droite (« 3 directs · 10 transitifs »). Aujourd'hui la métrique passe à la ligne : « 0 direct callers · 0 transitive ».
-   - La liste « Files added, removed, moved » reste (élément propre à l'app), mais en section repliée par défaut en bas de la vue d'ensemble, une ligne par fichier (pastille et nom sur la même ligne, ellipse). Le paragraphe discret « Format seul : … » de la maquette s'ajoute.
+   - La liste « Files added, removed, moved » est **supprimée** (décision de l'utilisateur : elle n'apporte rien ; ces fichiers sont dans l'ordre de lecture). Le paragraphe discret « Format seul : … » de la maquette la remplace.
 3. **Inspecteur** :
    - en-tête `ihead` : type en petite capitale, nom en titre, chemin cliquable, puces (statut, `+`/`−`, cassante, testé), actions « ☐ Marquer vu `v` », « Vu, suivant `n` » (principal), ⌖ ;
    - trois chiffres `facts` en cases cliquables (vers Impact), colorés quand ils alertent ;
@@ -59,10 +61,9 @@ Mode Explorer : même en-tête et bascule ; statistiques `stats` sur une ligne ;
 
 Ils ne se suppriment pas (`docs/dev/rules.md`, section « Maquette ») ; ils prennent seulement le style de la maquette, à leur place actuelle sauf mention contraire :
 
-- la minimap et son bouton « Hide minimap » ;
 - les poignées de redimensionnement des panneaux et le repli du panneau droit (`«`) ;
 - dans le panneau gauche : les dépôts de l'espace, leurs étiquettes et la portée « Sur la carte » (K09, K18) ; les notes de relecture ; les nœuds masqués et « Tout afficher » ; les hotspots et les règles en exploration ; le filtre par étiquette et la disposition dans « Affichage » ; les boutons ← / → du mode Pas à pas ; « Voir tous les commits » du mode Commit ;
-- dans le panneau droit : « Copy review », la liste des fichiers ajoutés, supprimés et déplacés (repliée), le groupe des changements répétés, « Où suis-je » et « Revenir à l'entrée », l'ajout de note, la boîte de règle, le panneau d'arête et ses usages.
+- dans le panneau droit : « Copy review », le groupe des changements répétés, « Où suis-je » et « Revenir à l'entrée », l'ajout de note, la boîte de règle, le panneau d'arête et ses usages.
 
 En fin de ticket, liste-les à l'utilisateur et propose de les ajouter à la maquette.
 
