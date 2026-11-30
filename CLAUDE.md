@@ -8,7 +8,7 @@ Tout le développement se fait sur `develop`, directement : pas de branche `feat
 
 ## La maquette fait foi
 
-L'ergonomie est au cœur de relief : toute UI suit la maquette interactive `docs/product/maquette/index.html`, structure, densité, typographie et libellés compris, pas seulement les comportements. Si l'écran ou l'état à construire n'y figure pas, propose-le d'abord dans la maquette interactive et fais-le valider par l'utilisateur avant d'écrire le ticket ou le code. Un écart volontaire avec la maquette se justifie dans le ticket et se fait valider. Détails dans [docs/dev/rules.md](docs/dev/rules.md) (section « Maquette »).
+L'ergonomie est au cœur de relief : toute UI suit la maquette interactive `docs/product/maquette/index.html`, structure, densité, typographie et libellés compris, pas seulement les comportements. Si l'écran ou l'état à construire n'y figure pas, propose-le d'abord dans la maquette interactive et fais-le valider par l'utilisateur avant d'écrire le ticket ou le code. Un écart volontaire avec la maquette se justifie dans le ticket et se fait valider. Comme cette règle est arrivée après une partie de l'app, des éléments existent dans l'app sans être dans la maquette (la minimap, par exemple) : on les garde, on ne les supprime jamais au motif qu'ils manquent à la maquette. Détails dans [docs/dev/rules.md](docs/dev/rules.md) (section « Maquette »).
 
 ## Développer un ticket
 

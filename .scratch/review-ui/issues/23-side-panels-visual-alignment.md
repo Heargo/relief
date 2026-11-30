@@ -46,26 +46,37 @@ Mode Explorer : même en-tête et bascule ; statistiques `stats` sur une ligne ;
 1. **En-tête** `rhead` : le fil (crumb) à gauche ; « Vue d'ensemble `Échap` » quand quelque chose est sélectionné ; ⧉ à droite. Le titre « Overview » en pilule et « Structural changes » disparaissent.
 2. **Vue d'ensemble**, relecture :
    - **Tuiles** en grille 2 × 2. Le chiffre est gros et coloré par gravité (cassante et violation en rouge, couplage en vert, risque en orange), le libellé petit et gris dessous. Une tuile à zéro est atténuée ; quand une tuile filtre, les autres sont en retrait.
-   - Retirer « Copy review » de la tête de la vue d'ensemble (le garder dans un menu ou en bas, discret).
+   - « Copy review » quitte la tête de la vue d'ensemble mais reste, discret, en bas de la vue d'ensemble (élément propre à l'app).
    - **Groupes** en sections `sec`, titre en capitales avec le compte en pastille à droite : Signatures modifiées, Règles d'architecture (les violations déjà existantes repliées dans un `details`), Couplages entre modules, Hors du diff, appelle une signature cassante.
    - Chaque ligne `lst` tient sur **une** ligne : nom en mono à gauche (ellipse), pastille, puis métrique grise alignée à droite (« 3 directs · 10 transitifs »). Aujourd'hui la métrique passe à la ligne : « 0 direct callers · 0 transitive ».
-   - La longue liste « Files added, removed, moved » (une pastille « added » sur sa propre ligne par fichier) sort de la vue d'ensemble. Ces fichiers sont dans l'ordre de lecture. Seul reste le paragraphe discret « Format seul : … ».
+   - La liste « Files added, removed, moved » reste (élément propre à l'app), mais en section repliée par défaut en bas de la vue d'ensemble, une ligne par fichier (pastille et nom sur la même ligne, ellipse). Le paragraphe discret « Format seul : … » de la maquette s'ajoute.
 3. **Inspecteur** :
    - en-tête `ihead` : type en petite capitale, nom en titre, chemin cliquable, puces (statut, `+`/`−`, cassante, testé), actions « ☐ Marquer vu `v` », « Vu, suivant `n` » (principal), ⌖ ;
    - trois chiffres `facts` en cases cliquables (vers Impact), colorés quand ils alertent ;
    - onglets `tabs` avec compte en pastille.
+
+## À garder : éléments de l'app absents de la maquette
+
+Ils ne se suppriment pas (`docs/dev/rules.md`, section « Maquette ») ; ils prennent seulement le style de la maquette, à leur place actuelle sauf mention contraire :
+
+- la minimap et son bouton « Hide minimap » ;
+- les poignées de redimensionnement des panneaux et le repli du panneau droit (`«`) ;
+- dans le panneau gauche : les dépôts de l'espace, leurs étiquettes et la portée « Sur la carte » (K09, K18) ; les notes de relecture ; les nœuds masqués et « Tout afficher » ; les hotspots et les règles en exploration ; le filtre par étiquette et la disposition dans « Affichage » ; les boutons ← / → du mode Pas à pas ; « Voir tous les commits » du mode Commit ;
+- dans le panneau droit : « Copy review », la liste des fichiers ajoutés, supprimés et déplacés (repliée), le groupe des changements répétés, « Où suis-je » et « Revenir à l'entrée », l'ajout de note, la boîte de règle, le panneau d'arête et ses usages.
+
+En fin de ticket, liste-les à l'utilisateur et propose de les ajouter à la maquette.
 
 ## Règles transverses
 
 - Reprendre les jetons de la maquette (`--panel`, `--panel-2`, `--line`, `--line-2`, `--muted`, couleurs de statut) : soit les mapper sur ceux de l'app, soit aligner ceux de l'app, en clair et en sombre.
 - Typographie : 13 px de base, titres de section en 11 px capitales espacées, noms de code en mono, chiffres en tabulaires.
 - Rien ne passe à la ligne au milieu d'un nom ou d'un chemin dans une liste : ellipse avec `title`.
-- Garder les `data-testid` existants quand l'élément reste. Un bloc retiré emporte ses tests : l'agent red les adapte ou les supprime, et liste ces fichiers.
+- Garder les `data-testid` existants quand l'élément reste. Seuls les blocs listés comme remplacés plus haut se retirent ; un bloc retiré emporte ses tests : l'agent red les adapte ou les supprime, et liste ces fichiers.
 
 ## Critères d'acceptation
 
 - [ ] Captures de l'app (relecture et exploration ; à 1280 et 1024 px ; acme-shop et le dépôt relief lui-même, gros diff), comparées à la même vue de la maquette, sans écart de structure dans les deux panneaux. Les captures et la liste des écarts restants (avec la raison de chacun) sont jointes au ticket.
-- [ ] Les doublons listés plus haut ont disparu ; e2e : le panneau gauche a, dans cet ordre, en-tête, bascule, carte de la PR, « À regarder d'abord », ordre de lecture, Affichage.
+- [ ] Les doublons listés plus haut ont disparu, et chaque élément de « À garder » est toujours là (e2e) ; e2e : le panneau gauche a, dans cet ordre, en-tête, bascule, carte de la PR, « À regarder d'abord », ordre de lecture, Affichage.
 - [ ] e2e : une ligne d'ordre de lecture et une ligne de la vue d'ensemble ne dépassent pas une hauteur fixée (pas de retour à la ligne) sur le dépôt relief.
 - [ ] `just e2e-summary` vert, thèmes clair et sombre vérifiés sur capture.
 - [ ] Doc `review` FR/EN ajustée si un libellé ou un bloc a changé.

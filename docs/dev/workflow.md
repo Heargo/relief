@@ -20,7 +20,7 @@ Entrée : le chemin d'un ticket, `.scratch/<feature>/issues/NN-slug.md`. Le suiv
 
 Lis le ticket, et la section du `spec.md` (à côté de son dossier `issues/`) qu'il cite. Annonce son titre. Mets `Status: claimed`.
 
-Pour un ticket d'UI, ouvre aussi la vue de la maquette (`docs/product/maquette/index.html`) qu'il cite et note les blocs qu'il ajoute et ceux qu'il retire. Si l'écran n'est pas dans la maquette, arrête-toi : il se propose d'abord dans la maquette interactive et l'utilisateur la valide (voir `docs/dev/rules.md`, section « Maquette »).
+Pour un ticket d'UI, ouvre aussi la vue de la maquette (`docs/product/maquette/index.html`) qu'il cite et note les blocs qu'il ajoute et ceux qu'il retire. Ne retire que les blocs que la maquette remplace ; un élément qui n'existe que dans l'app (minimap, notes…) reste. Si l'écran n'est pas dans la maquette, arrête-toi : il se propose d'abord dans la maquette interactive et l'utilisateur la valide (voir `docs/dev/rules.md`, section « Maquette »).
 
 Terminé quand : tu sais dire chaque comportement du ticket en une ligne, s'il a de l'UI, quelle vue de la maquette il suit, et s'il touche la doc utilisateur.
 

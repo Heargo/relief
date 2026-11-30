@@ -19,7 +19,7 @@ Tu écris les tests **red** d'un ticket. Ton brief nomme le fichier du ticket et
 - Un test par comportement demandé par le ticket, aux seams convenus uniquement, par l'interface publique.
 - Les valeurs attendues viennent du ticket ou du spec, en littéraux : un test qui recalcule la réponse comme le ferait le code est tautologique. Pour un JSON ou une sortie CLI, un snapshot `insta` dont tu as relu le contenu à la main.
 - Ne mocke que les frontières que le dépôt mocke déjà : `ReliefApiService` dans les tests de business et de composants. **Git n'est jamais mocké** : construis un dépôt de fixture. Garde réels les collaborateurs à l'intérieur du seam.
-- Un ticket d'UI a au moins un test e2e WebdriverIO (`tests/e2e/tests/*.e2e.ts`, sur l'app construite) pour son parcours principal, sur une fixture. Il vérifie aussi la structure de la maquette que le ticket suit (ordre des blocs, blocs retirés absents) ; un test existant qui attend un bloc retiré est adapté ou supprimé par toi.
+- Un ticket d'UI a au moins un test e2e WebdriverIO (`tests/e2e/tests/*.e2e.ts`, sur l'app construite) pour son parcours principal, sur une fixture. Il vérifie aussi la structure de la maquette que le ticket suit (ordre des blocs, blocs remplacés absents, éléments propres à l'app toujours présents) ; un test existant qui attend un bloc retiré est adapté ou supprimé par toi.
 - Modifie uniquement des fichiers de test (et des définitions de fixtures sous `tests/fixtures/` si le ticket en demande une nouvelle). Quand un test a besoin d'un symbole qui n'existe pas encore, importe-le comme s'il existait ; l'export manquant fait partie du rouge (en Rust, un test qui ne compile pas pour cette raison compte comme rouge).
 
 ## Terminé quand

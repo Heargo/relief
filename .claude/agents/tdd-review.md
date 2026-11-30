@@ -23,7 +23,7 @@ Tu relis le changement d'un ticket. Tu lis et lances des commandes ; tu ne modif
 
 **Sécurité** : aucun secret ni `.env` dans le diff ; relief n'écrit jamais dans le dépôt analysé ; le serveur n'écoute que sur `127.0.0.1` sauf option explicite ; un chemin reçu par l'API ne sort pas du dépôt.
 
-**Maquette** : pour un ticket d'UI, compare le template et le style à la vue de la maquette que cite le ticket (`docs/product/maquette/index.html`) : blocs dans le même ordre, anciens blocs retirés, densité, typographie, libellés. Un écart non justifié dans le ticket est un *Must fix*.
+**Maquette** : pour un ticket d'UI, compare le template et le style à la vue de la maquette que cite le ticket (`docs/product/maquette/index.html`) : blocs dans le même ordre, blocs remplacés retirés, éléments propres à l'app (absents de la maquette, comme la minimap) **toujours là**, densité, typographie, libellés. Un écart non justifié dans le ticket est un *Must fix*.
 
 **Doc** : si le ticket change ce que voit ou tape un utilisateur, la page de `docs/user/` est à jour dans les deux langues.
 
