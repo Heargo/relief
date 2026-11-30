@@ -76,6 +76,16 @@ Angular 22, zoneless, composants standalone, TypeScript strict ; pour tout ce qu
 - Préférences de l'utilisateur (taille des panneaux, disposition, langue, mode de lecture) : `localStorage`, chaque accès dans un `try/catch`. L'état de relecture (« vu ») est persistant côté cœur, par dépôt et plage de commits, via l'API.
 - Couleurs en variables CSS sur `:root`, thème clair et sombre (`prefers-color-scheme`).
 
+## Maquette
+
+La maquette interactive `docs/product/maquette/index.html` est la référence de toute l'UI : l'ergonomie de relief compte autant que ses calculs.
+
+- **Elle fait foi.** Un écran de l'app reprend la maquette : ordre et contenu des blocs, densité, typographie (13 px de base, titres de section en 11 px capitales, code en mono), couleurs et jetons, libellés, états (vide, survol, sélection, vu). Passer les tests ne suffit pas : un écart de rendu est un défaut.
+- **Remplacer, pas ajouter.** Quand un bloc de la maquette remplace un bloc de l'app, l'ancien disparaît, avec ses tests. Un ticket d'UI nomme les blocs qu'il retire.
+- **Pas dans la maquette, pas dans l'app.** Un écran, un panneau ou un état absent de la maquette se propose d'abord dans la maquette interactive (version datée, comme `v4.html`, puis reportée dans `index.html`), et l'utilisateur la valide avant le ticket. Même chose pour un écart volontaire : il se propose dans la maquette, il ne s'improvise pas dans le code.
+- **Vrai volume.** La maquette montre acme-shop ; l'app doit rester lisible sur un gros dépôt (le dépôt relief lui-même) : pas de retour à la ligne au milieu d'un nom ou d'un chemin, ellipse et `title`, regroupements de la maquette gardés.
+- **Vérifié à l'œil.** Un ticket d'UI se termine par des captures de l'app comparées à la même vue de la maquette (étape 7 de `docs/dev/workflow.md`).
+
 ## i18n
 
 - ngx-translate, comme rpg-manager-front. Chaînes de l'UI dans `src/ui/public/i18n/en.json` et `fr.json`, clés imbriquées par écran (`map.*`, `review.*`). Toute nouvelle clé va dans les deux fichiers dans le même changement.
