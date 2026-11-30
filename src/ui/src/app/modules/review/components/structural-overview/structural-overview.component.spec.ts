@@ -117,16 +117,65 @@ describe('StructuralOverviewComponent', () => {
     expect(renew?.textContent).toContain('untested');
   });
 
-  it('lists added, removed, moved and format-only files by path', async () => {
+  it('has no "Files added, removed, moved" list and no "Structural changes" title; a discreet "Format only" paragraph names the format-only files', async () => {
     const { el } = await render();
 
-    const files = group(el, 'files')?.textContent ?? '';
-    expect(files).toContain('Files added, removed, moved');
-    expect(files).toContain('apps/api/billing/discount.ts');
-    expect(files).toContain('apps/api/legacy.ts');
-    expect(files).toContain('apps/api/a.ts');
-    expect(files).toContain('apps/api/b.ts');
-    expect(files).toContain('packages/shared/http/client.ts');
+    expect(group(el, 'files')).toBeNull();
+    const text = el.textContent ?? '';
+    expect(text).not.toContain('Files added, removed, moved');
+    expect(text).not.toContain('Structural changes');
+    expect(text).not.toContain('apps/api/legacy.ts');
+    expect(el.querySelector('[data-testid="overview-title"]')).toBeNull();
+    const fmt = el.querySelector('[data-testid="overview-format-only"]');
+    expect(fmt?.textContent).toContain('packages/shared/http/client.ts');
+  });
+
+  it('puts "Copy review" after the groups, and keeps it', async () => {
+    const { el } = await render();
+
+    const copy = el.querySelector('[data-testid="copy-review"]') as HTMLElement;
+    expect(copy).not.toBeNull();
+    const groups = [...el.querySelectorAll('[data-testid="overview-group"]')];
+    expect(groups.length).toBeGreaterThan(0);
+    for (const g of groups) {
+      expect(g.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it('shows a group title in a h3 with its count in a pill, and a signature row with its metric on the same line', async () => {
+    const { el } = await render();
+
+    const sigs = group(el, 'signatures')!;
+    expect(sigs.querySelector('h3')?.textContent).toContain('Modified signatures');
+    expect(sigs.querySelector('[data-testid="overview-group-count"]')?.textContent?.trim()).toBe(
+      '1',
+    );
+    const row = rowOf(el, REFRESH)!;
+    expect(row.querySelector('code')?.getAttribute('title') ?? row.getAttribute('title')).toContain(
+      'SessionStore.refresh',
+    );
+    const metric = row.querySelector('[data-testid="overview-row-metric"]');
+    expect(metric?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      '3 direct callers · 6 transitive',
+    );
+  });
+
+  it('hides the format-only paragraph while a tile filters the list', async () => {
+    TestBed.configureTestingModule({
+      imports: [StructuralOverviewComponent],
+      providers: TEST_PROVIDERS,
+    });
+    await TestBed.inject(TranslateService).use('en');
+    const fixture = TestBed.createComponent(StructuralOverviewComponent);
+    fixture.componentRef.setInput('summary', SUMMARY);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="overview-format-only"]')).not.toBeNull();
+
+    fixture.componentRef.setInput('filter', 'signatures');
+    await fixture.whenStable();
+
+    expect(el.querySelector('[data-testid="overview-format-only"]')).toBeNull();
   });
 
   it('leaves the violations group out while there are none', async () => {
@@ -141,19 +190,6 @@ describe('StructuralOverviewComponent', () => {
     rowOf(el, RENEW)?.click();
 
     expect(selected).toEqual([RENEW]);
-  });
-
-  it.each([
-    ['apps/api/billing/discount.ts', DISCOUNT],
-    ['apps/api/legacy.ts', LEGACY],
-    ['apps/api/b.ts', MOVED],
-    ['packages/shared/http/client.ts', CLIENT],
-  ])('emits the node of the file row %s as given by the summary', async (path, node) => {
-    const { el, selected } = await render();
-
-    el.querySelector<HTMLElement>(`[data-testid="overview-row"][data-path="${path}"]`)?.click();
-
-    expect(selected).toEqual([node]);
   });
 
   it('is translated in French', async () => {

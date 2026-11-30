@@ -5,7 +5,7 @@ import { tid } from '../helpers/ui';
 // Contract with the UI (ticket U19), on acme-shop main...feat/promo-codes:
 //  - the comparison of the left panel is `compare-source` (button, text = source ref, "Working
 //    tree" for WORKTREE), `compare-destination` (button, text = destination ref), `range-swap` (⇄,
-//    disabled when the source is the working tree) and `range-count` ("5 commits"/"1 commit");
+//    disabled when the source is the working tree) and the number of commits `pr-commits` ("5 commits"/"1 commit", on the right of the `pr-stats` line; the old `range-count` is gone);
 //    there is no mode button: the range read is always `destination...source`;
 //  - `compare-destination` / `compare-source` open `range-popover`: a `range-filter` field, tabs
 //    `range-tab-branches`, `range-tab-tags`, `range-tab-commits`; branches and tags are
@@ -26,16 +26,17 @@ async function openLoaded(query = ''): Promise<void> {
 
 it('the control shows the range split into destination, source and the number of commits', async () => {
   await openLoaded();
-  await expect(tid('compare-destination')).toHaveText(MAIN);
-  await expect(tid('compare-source')).toHaveText(PROMO);
-  await expect(tid('range-count')).toHaveText(expect.stringContaining('5 commits'));
+  await expect(tid('compare-destination')).toHaveText(expect.stringContaining(MAIN));
+  await expect(tid('compare-source')).toHaveText(expect.stringContaining(PROMO));
+  await expect(tid('pr-commits')).toHaveText(expect.stringContaining('5 commits'));
+  await expect(tid('range-count')).not.toBeExisting();
   await expect(tid('range-swap')).toBeEnabled();
 });
 
 it('a range given in the URL is shown split in the control', async () => {
   await openLoaded('?range=feat/promo-codes..main');
-  await expect(tid('compare-destination')).toHaveText(PROMO);
-  await expect(tid('compare-source')).toHaveText(MAIN);
+  await expect(tid('compare-destination')).toHaveText(expect.stringContaining(PROMO));
+  await expect(tid('compare-source')).toHaveText(expect.stringContaining(MAIN));
 });
 
 it('base = a commit of the Commits tab and head = a branch load that diff', async () => {
@@ -58,8 +59,8 @@ it('base = a commit of the Commits tab and head = a branch load that diff', asyn
   await row('range-commit', 'remise dans computeTotal').click();
   await tid('range-popover').waitForExist({ reverse: true });
 
-  await expect(tid('compare-source')).toHaveText(PROMO);
-  await expect(tid('range-count')).toHaveText(expect.stringContaining('3 commits'));
+  await expect(tid('compare-source')).toHaveText(expect.stringContaining(PROMO));
+  await expect(tid('pr-commits')).toHaveText(expect.stringContaining('3 commits'));
   const range = await rangeParam();
   expect(range).toMatch(/^[0-9a-f]{7,40}\.\.\.feat\/promo-codes$/);
   const files = await tid('pr-stats').getAttribute('data-files');
@@ -80,8 +81,8 @@ it('the filter narrows the commits by subject', async () => {
 it('swap exchanges base and head, the PR becomes empty', async () => {
   await openLoaded();
   await tid('range-swap').click();
-  await expect(tid('compare-destination')).toHaveText(PROMO);
-  await expect(tid('compare-source')).toHaveText(MAIN);
+  await expect(tid('compare-destination')).toHaveText(expect.stringContaining(PROMO));
+  await expect(tid('compare-source')).toHaveText(expect.stringContaining(MAIN));
   await expect(tid('pr-stats')).toHaveAttribute('data-files', '0');
   expect(await rangeParam()).toBe('feat/promo-codes...main');
 });

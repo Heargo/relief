@@ -66,8 +66,11 @@ async function cardText(lang: 'en' | 'fr', count: number): Promise<string> {
   const fixture = TestBed.createComponent(MapPageComponent);
   await fixture.whenStable();
   const el = fixture.nativeElement as HTMLElement;
+  const legend = el.querySelector<HTMLElement>('[data-testid="pr-status-legend"]');
   const stats = el.querySelector<HTMLElement>('[data-testid="pr-stats"]');
-  return (stats?.textContent ?? '').replace(/\s+/g, ' ');
+  // The old "N signatures · N files moved · N format only" line is gone from the figures line.
+  expect(stats?.textContent).not.toMatch(/moved|déplacé|signature|format/);
+  return (legend?.textContent ?? '').replace(/\s+/g, ' ');
 }
 
 describe('MapPageComponent, PR card plurals', () => {
@@ -79,12 +82,15 @@ describe('MapPageComponent, PR card plurals', () => {
 
   it('uses the singular in English for a count of 1', async () => {
     const text = await cardText('en', 1);
-    expect(text).toContain('1 file moved');
-    expect(text).not.toContain('1 files moved');
+    expect(text).toContain('1 added');
+    expect(text).toContain('1 moved');
+    expect(text).not.toContain('1 files');
   });
 
   it('uses the plural in English for a count of 2', async () => {
-    expect(await cardText('en', 2)).toContain('2 files moved');
+    const text = await cardText('en', 2);
+    expect(text).toContain('2 added');
+    expect(text).toContain('2 moved');
   });
 
   it('uses the singular in French for a count of 1', async () => {
@@ -93,8 +99,7 @@ describe('MapPageComponent, PR card plurals', () => {
     expect(text).toContain('1 modifié');
     expect(text).toContain('1 supprimé');
     expect(text).toContain('1 déplacé');
-    expect(text).toContain('1 fichier déplacé');
-    expect(text).not.toMatch(/1 (ajoutés|modifiés|supprimés|déplacés|fichiers déplacés)/);
+    expect(text).not.toMatch(/1 (ajoutés|modifiés|supprimés|déplacés)/);
   });
 
   it('uses the plural in French for a count of 2', async () => {
@@ -103,6 +108,5 @@ describe('MapPageComponent, PR card plurals', () => {
     expect(text).toContain('2 modifiés');
     expect(text).toContain('2 supprimés');
     expect(text).toContain('2 déplacés');
-    expect(text).toContain('2 fichiers déplacés');
   });
 });

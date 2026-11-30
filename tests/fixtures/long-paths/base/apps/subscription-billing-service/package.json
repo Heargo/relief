@@ -1,0 +1,6 @@
+{
+  "name": "@long/subscription-billing-service",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": { "@long/shared-domain-models": "workspace:*" }
+}

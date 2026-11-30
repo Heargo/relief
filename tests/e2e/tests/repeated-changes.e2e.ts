@@ -45,7 +45,7 @@ describe('repeated changes', () => {
       async () => (await tids('reading-row')).length,
       (n) => n === 3,
     );
-    await expect(tid('reading-progress')).toHaveText(expect.stringContaining('0/3'));
+    await expect(tid('pr-progress-label')).toHaveText(expect.stringMatching(/^0 \/ 3\b/));
     await expect(await rowOf(1)).toHaveAttribute('data-group-size', '4');
   });
 

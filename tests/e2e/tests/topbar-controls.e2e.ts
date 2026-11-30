@@ -6,7 +6,7 @@ import { tid } from '../helpers/ui';
 it('the range control is not empty on a repo opened without a range', async () => {
   await openRelief({ size: { width: 1280, height: 800 } });
   await expect(tid('compare-source')).toBeDisplayed();
-  expect((await tid('compare-destination').getText()).trim()).toBe('main');
+  expect(await tid('compare-destination').getText()).toContain('main');
   expect((await tid('compare-source').getText()).trim()).toMatch(/working tree/i);
 });
 

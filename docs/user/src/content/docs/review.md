@@ -81,16 +81,12 @@ Une légende en bas à gauche de la carte rappelle les couleurs : Ajouté, Modif
 
 ![La carte de la PR en haut de la barre de gauche](../../assets/screens/fr/review-card.png)
 
-En tête du bloc **Outils**, **La PR** résume la plage :
+Sous la bascule Relecture / Exploration, la **carte de la PR** résume la plage :
 
-- la plage relue (`main...feat/promo-codes`) ;
-
-- le nombre de fichiers touchés et les lignes ajoutées (+) et supprimées (−) ;
-- le nombre de symboles ajoutés, modifiés, supprimés et déplacés, chacun devant une pastille de sa couleur ;
-- le nombre de signatures modifiées, de fichiers déplacés et de fichiers en « format seul » ;
-- le nombre de commits de la plage ;
-- une barre empilée des symboles changés par statut (ajouté, modifié, supprimé, déplacé), avec sa légende ;
-- la progression de la relecture (« 0 / 14 vus »).
+- le contrôle de comparaison, un cadre en trois cases : **Source · fusionnée**, la flèche (`···→`), **Destination**, et le bouton d'échange ⇄ ; **Définir par défaut** est dans le menu d'un côté ;
+- le nombre de fichiers touchés et les lignes ajoutées (+) et supprimées (−) à gauche, le nombre de commits de la plage à droite ;
+- une barre empilée des symboles changés par statut, avec sa légende (« 8 ajoutés · 9 modifiés… ») ;
+- la progression de la relecture (barre et « 0 / 14 vus »).
 
 La barre de gauche s'intitule **Mon parcours** en relecture de PR, et **Exploration** en mode exploration. Une barre collée en bas du panneau montre l'entrée en cours de l'ordre de lecture, avec **Passer** et **✓ Vu, suivant** (`n`). Le bloc **Affichage** (disposition) est replié jusqu'à son ouverture ; les calques restent dans le menu Calques.
 
@@ -104,9 +100,10 @@ Dessous, la liste donne ce que la PR change, calculé depuis le graphe par le c�
 
 - **Signatures modifiées** : chaque symbole dont la signature change, avec le badge **cassante** ou **compatible**, et le nombre d'appelants directs et transitifs (par exemple « 3 appelants directs · 6 transitifs »).
 - **Violations de règles introduites** : les dépendances que la plage ajoute et qu'une règle de `relief.config.yaml` interdit (voir [Règles d'architecture](../rules/)). Les violations qui existaient déjà sur la base sont listées à part, sous **Violations de règles déjà existantes**. Sans règles, ces groupes n'apparaissent pas.
-- **Fichiers ajoutés, supprimés, déplacés** : un fichier par ligne, avec son statut (ajouté, supprimé, déplacé, format seul). Un fichier déplacé montre son ancien et son nouveau chemin.
 - **Hors du diff, appelle une signature cassante** : les symboles que la PR ne touche pas mais qui appellent directement une signature cassante, avec le badge **testé** ou **sans test**. Sur acme-shop, `requireAuth` (testé) et `renewSubscriptions` (sans test) appellent `SessionStore.refresh`.
 - **Changements répétitifs** : trois fichiers ou plus qui font le même changement (mêmes imports ajoutés ou retirés, mêmes symboles ajoutés ou retirés) forment une seule ligne, par exemple « 4 fichiers : ajoute imports → src/util/helpers.ts ». Le bouton ▸ déplie la liste des fichiers du groupe ; un clic sur un fichier le sélectionne.
+
+Sous les groupes, une ligne discrète **Format seul** nomme les fichiers dont le changement n'est que du formatage ; les fichiers ajoutés, supprimés ou déplacés sont dans l'ordre de lecture. **Copier la relecture** reste en bas de la vue d'ensemble.
 
 Un clic sur une ligne sélectionne son nœud et le cadre sur la carte.
 
@@ -199,7 +196,7 @@ Trois modes :
 - **Symbole** : une fonction, une classe ou un type changé par ligne ;
 - **Commit** : les commits de la plage, du plus ancien au plus récent (voir plus bas).
 
-Chaque ligne est numérotée et porte des pastilles qui disent pourquoi la lire : signature cassante ou modifiée, violation, nouveau, supprimé, déplacé, et le nombre de lignes ajoutées et supprimées. Sur acme-shop, la PR compte 14 fichiers, ou 22 symboles.
+En mode Fichier, les lignes sont groupées par système (`apps/api`, `packages/db`). Chaque ligne a une pastille de statut, le nom du fichier seul avec son dossier dessous (le chemin complet est l'infobulle) et des pastilles qui disent pourquoi la lire : signature cassante ou modifiée, violation, nouveau, supprimé, déplacé, et le nombre de lignes ajoutées et supprimées. Sur acme-shop, la PR compte 14 fichiers, ou 22 symboles.
 
 Un groupe de changements répétitifs n'est qu'une seule entrée dans l'ordre de lecture, en mode Fichier : la ligne du représentant porte « ×4 ». Quand vous marquez le représentant comme vu, la section propose de marquer tout le groupe.
 
@@ -207,7 +204,7 @@ Un groupe de changements répétitifs n'est qu'une seule entrée dans l'ordre de
 
 ## Lire pas à pas
 
-Le bouton **Pas à pas** de la section Ordre de lecture ne garde vifs que l'élément courant et ses voisins directs (ce qu'il appelle et ce qui l'appelle, avec les boîtes qui les contiennent). Tout le reste de la carte, flèches comprises, est estompé à 10 %. L'élément courant est l'entrée que vous venez d'ouvrir, sinon la première entrée non vue ; sa ligne est marquée dans la liste.
+La case **Pas à pas**, dans l'en-tête de la section Ordre de lecture, ne garde vifs que l'élément courant et ses voisins directs (ce qu'il appelle et ce qui l'appelle, avec les boîtes qui les contiennent). Tout le reste de la carte, flèches comprises, est estompé à 10 %. L'élément courant est l'entrée que vous venez d'ouvrir, sinon la première entrée non vue ; sa ligne est marquée dans la liste.
 
 Les boutons **←** et **→** (ou les touches `p` et `n`, qui marque aussi l'entrée vue) passent à l'entrée précédente ou suivante, et la caméra se cadre sur elle et ses voisins. Le réglage n'est pas gardé d'une session à l'autre. Désactivé, la carte redevient normale et la sélection reste.
 
@@ -223,7 +220,7 @@ Cliquez sur un commit pour le rejouer : la carte ne colore que ses changements (
 
 ## Marquer comme vu
 
-Cochez la case d'une ligne, ou utilisez **Marquer vu** et **Vu, suivant →** dans le panneau. Au clavier :
+Cochez la case d'une ligne, ou utilisez **Marquer vu** et **Vu, suivant** dans l'inspecteur, ou la barre en bas de la barre de gauche. Au clavier :
 
 - `n` (« Vu, suivant ») marque vue l'entrée en cours puis ouvre la suivante non vue ; sans entrée en cours, il ouvre la première non vue ;
 - `p` revient à l'entrée précédente, sans rien marquer ;
@@ -231,7 +228,7 @@ Cochez la case d'une ligne, ou utilisez **Marquer vu** et **Vu, suivant →** da
 
 « Vu » se suit par symbole. Marquer un fichier marque tous ses symboles changés, et un fichier est vu quand tous ses symboles changés le sont. Si le fichier change aussi hors de ses symboles (un import, par exemple), cette partie est une entrée de plus à marquer. Ainsi, en mode Symbole, marquer `computeTotal` ne marque pas tout `invoice.ts`.
 
-La progression (« 1/14 vus ») s'affiche en haut de la section. Sur la carte, les nœuds vus sont atténués et les boîtes affichent « x/y vus ».
+La progression (« 1 / 14 vus ») s'affiche dans la carte de la PR. Sur la carte, les nœuds vus sont atténués et les boîtes affichent « x/y vus ».
 
 La progression est enregistrée par dépôt et par plage dans `.relief/state/review/` à la racine du dépôt (un fichier par plage) : elle survit à la fermeture de relief. Pour un dépôt bare ou en lecture seule, elle va dans `~/.cache/relief/`. Si aucun dossier n'est disponible, relief le dit et garde la progression en mémoire jusqu'à la fermeture.
 
@@ -249,6 +246,6 @@ Les notes sont enregistrées avec la progression « vu », par dépôt et par pl
 
 ## Exporter la relecture
 
-Sans sélection, **Copier la relecture**, en haut de la vue d'ensemble du panneau de droite, copie dans le presse-papiers un résumé Markdown à coller dans la PR : la plage, la progression (« 1/14 vus »), les signaux (signatures cassantes, nouveaux couplages, violations introduites) et les notes ouvertes, groupées par fichier, chacune avec `chemin:ligne`, son type et son symbole. Les notes réglées ne sont pas copiées. Le bouton affiche « Copié » un instant.
+Sans sélection, **Copier la relecture**, en bas de la vue d'ensemble du panneau de droite, copie dans le presse-papiers un résumé Markdown à coller dans la PR : la plage, la progression (« 1/14 vus »), les signaux (signatures cassantes, nouveaux couplages, violations introduites) et les notes ouvertes, groupées par fichier, chacune avec `chemin:ligne`, son type et son symbole. Les notes réglées ne sont pas copiées. Le bouton affiche « Copié » un instant.
 
 Le texte est en anglais, pour être lu par tous les relecteurs de la PR.

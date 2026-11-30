@@ -15,8 +15,8 @@ async function openLoaded(): Promise<void> {
 
 it('the selectors read source, merged into, destination', async () => {
   await openLoaded();
-  await expect(tid('compare-source')).toHaveText('feat/promo-codes');
-  await expect(tid('compare-destination')).toHaveText('main');
+  await expect(tid('compare-source')).toHaveText(expect.stringContaining('feat/promo-codes'));
+  await expect(tid('compare-destination')).toHaveText(expect.stringContaining('main'));
   await expect(tid('range-role-base')).not.toExist();
   await expect(tid('range-mode')).not.toExist();
 });
@@ -33,8 +33,8 @@ it('the reading line names head, base and the sha of the merge base', async () =
 it('swap exchanges the two refs', async () => {
   await openLoaded();
   await tid('range-swap').click();
-  await expect(tid('compare-destination')).toHaveText('feat/promo-codes');
-  await expect(tid('compare-source')).toHaveText('main');
+  await expect(tid('compare-destination')).toHaveText(expect.stringContaining('feat/promo-codes'));
+  await expect(tid('compare-source')).toHaveText(expect.stringContaining('main'));
 });
 
 it('the reading line fades after a few seconds', async () => {

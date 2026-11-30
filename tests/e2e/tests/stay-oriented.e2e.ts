@@ -13,7 +13,7 @@ import { openInspectorTab, poll, press, tid, tids } from '../helpers/ui';
 //  - `v` on a node outside the diff marks it verified (same storage as seen); the impact rows
 //    (`impact-row`) carry `data-node-id` and `data-verified="true"|"false"`, and the scene nodes
 //    `verified: boolean`; the impact shows `impact-verified-count` ("1/…");
-//  - verified nodes do not count in `reading-progress`.
+//  - verified nodes do not count in `pr-progress-label`.
 const REFRESH = 'pkg:@acme/api/auth::file:apps/api/auth/session.ts::sym:SessionStore.refresh';
 const RENEW = 'pkg:@acme/api/jobs::file:apps/api/jobs/renewals.ts::sym:renewSubscriptions';
 
@@ -35,7 +35,7 @@ describe('stay oriented in transitive dependencies', () => {
     }
     await expect(tid('selected-node')).toHaveAttribute('data-node-id', REFRESH);
     await expect(tid('where-am-i')).toHaveAttribute('data-in-diff', 'true');
-    const seenBefore = await tid('reading-progress').getText();
+    const seenBefore = await tid('pr-progress-label').getText();
 
     // Select the caller from the impact.
     await openInspectorTab('impact');
@@ -65,7 +65,7 @@ describe('stay oriented in transitive dependencies', () => {
     );
     await expect(tid('impact-verified-count')).toHaveText(expect.stringContaining('1/'));
     await waitForScene((s) => s.nodes.some((n) => n.id === RENEW && n.verified === true));
-    await expect(tid('reading-progress')).toHaveText(seenBefore);
+    await expect(tid('pr-progress-label')).toHaveText(seenBefore);
 
     // r goes back to the reading entry.
     await press('r');

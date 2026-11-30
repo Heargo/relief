@@ -1,36 +1,34 @@
-<header class="inspector-header">
-  <span class="badge" [class]="kind()" data-testid="inspector-badge" [attr.data-kind]="kind()">
-    @if (kind() === 'node') {
-      <i class="pi pi-box" aria-hidden="true"></i>
-    } @else if (kind() === 'edge' || kind() === 'bundle') {
-      <i class="pi pi-link" aria-hidden="true"></i>
+<header class="rhead">
+  <span class="crumb" data-testid="inspector-badge" [attr.data-kind]="kind()">
+    @if (kind() !== 'none') {
+      <span class="pill">{{ pill() }}</span>
+      @if (crumb()) {
+        <span class="path" data-testid="inspector-subtitle" [title]="crumb()">{{ crumb() }}</span>
+      }
     }
-    {{ 'map.inspector.' + kind() | translate }}
   </span>
-  @if (subtitle()) {
-    <span class="subtitle" data-testid="inspector-subtitle">{{ subtitle() }}</span>
+  @if (kind() === 'none' && title()) {
+    <b class="title" data-testid="inspector-title">{{ title() }}</b>
   }
-  <span class="actions">
+  <span class="sp"></span>
+  @if (kind() !== 'none') {
     <button
       type="button"
-      class="iconbtn"
-      data-testid="detach-inspector"
-      [title]="'map.detach.open' | translate"
-      [attr.aria-label]="'map.detach.open' | translate"
-      (click)="detach.emit()"
+      class="iconbtn btn ghost sm"
+      data-testid="inspector-overview-back"
+      (click)="close.emit()"
     >
-      ⧉
+      {{ 'map.inspector.none' | translate }} <kbd>{{ 'map.inspector.escape' | translate }}</kbd>
     </button>
-    @if (kind() !== 'none') {
-      <button
-        type="button"
-        class="close iconbtn"
-        data-testid="inspector-close"
-        [attr.aria-label]="'map.edges.close' | translate"
-        (click)="close.emit()"
-      >
-        ✕
-      </button>
-    }
-  </span>
+  }
+  <button
+    type="button"
+    class="iconbtn detbtn"
+    data-testid="detach-inspector"
+    [title]="'map.detach.open' | translate"
+    [attr.aria-label]="'map.detach.open' | translate"
+    (click)="detach.emit()"
+  >
+    ⧉
+  </button>
 </header>

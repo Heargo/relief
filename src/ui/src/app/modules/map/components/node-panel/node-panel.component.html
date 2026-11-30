@@ -1,68 +1,105 @@
 @if (panel.facts(); as facts) {
-  <header class="head" data-testid="node-header">
-    <h3 class="name" data-testid="node-name">{{ facts.name }}</h3>
-    <p class="meta">
-      <span class="kind" data-testid="node-type">
+  <header class="ihead" data-testid="node-header">
+    <div class="kind">
+      <span class="type" data-testid="node-type">
         {{ 'map.kinds.' + facts.kind | translate }}
         @if (facts.kind === 'symbol' || facts.kind === 'service') {
           · {{ facts.subkind }}
         }
       </span>
       <span class="visibility" data-testid="node-visibility">{{ facts.visibility }}</span>
-      @if (change(); as c) {
-        <span class="status" data-testid="node-status" [attr.data-status]="c.status">
+    </div>
+    <h3 class="name" data-testid="node-name" [title]="facts.name">{{ facts.name }}</h3>
+    @if (facts.path; as path) {
+      <div class="path" data-testid="node-path" [title]="path">
+        @if (facts.ancestors.length > 0) {
+          @for (up of facts.ancestors; track up.id) {
+            <span
+              class="step"
+              role="link"
+              tabindex="0"
+              [attr.data-node-id]="up.id"
+              (click)="selectNode.emit(up.id)"
+              (keydown.enter)="selectNode.emit(up.id)"
+              >{{ up.label.endsWith('/') ? up.label : up.label + '/' }}</span
+            >
+          }
+          <span>{{ facts.name }}</span>
+        } @else {
+          {{ path }}
+        }
+      </div>
+    }
+    @if (change(); as c) {
+      <div class="chips">
+        <span
+          class="chip"
+          [class]="'chip ' + chipTone(c.status)"
+          data-testid="node-status"
+          [attr.data-status]="c.status"
+        >
+          <i class="dot" [class]="chipTone(c.status)"></i>
           {{ 'map.inspector.status.' + c.status | translate }}
         </span>
         @if (c.linesAdded > 0 || c.linesRemoved > 0) {
-          <span class="lines" data-testid="node-lines">
+          <span class="chip" data-testid="node-lines">
             <span class="plus">+{{ c.linesAdded }}</span>
             <span class="minus">−{{ c.linesRemoved }}</span>
           </span>
         }
-      }
-    </p>
-    @if (facts.path; as path) {
-      <code class="path" data-testid="node-path">{{ path }}</code>
+      </div>
     }
     @if (actions()) {
       <div class="actions">
         <button
           type="button"
-          class="iconbtn"
+          class="iconbtn btn sm"
           data-testid="mark-seen"
           [disabled]="!canMarkSeen()"
           (click)="markSeen.emit()"
         >
-          {{ 'map.inspector.actions.markSeen' | translate }}
+          ☐ {{ 'map.inspector.actions.markSeen' | translate }} <kbd>v</kbd>
         </button>
         <button
           type="button"
-          class="iconbtn"
+          class="iconbtn btn pri acc sm"
           data-testid="next-seen"
           [disabled]="!canNextSeen()"
           (click)="nextSeen.emit()"
         >
-          {{ 'map.inspector.actions.nextSeen' | translate }}
+          {{ 'map.inspector.actions.nextSeen' | translate }} <kbd>n</kbd>
         </button>
-        <button type="button" class="iconbtn" data-testid="center-node" (click)="center.emit()">
-          {{ 'map.inspector.actions.center' | translate }}
+        <button
+          type="button"
+          class="iconbtn btn ghost sm"
+          data-testid="center-node"
+          [title]="'map.inspector.actions.center' | translate"
+          [attr.aria-label]="'map.inspector.actions.center' | translate"
+          (click)="center.emit()"
+        >
+          ⌖
         </button>
       </div>
     }
   </header>
 
   @if (stats(); as figures) {
-    <div class="stats">
+    <div class="facts">
       @for (stat of statRows(figures); track stat.key) {
-        <div
-          class="stat"
+        <button
+          type="button"
+          class="iconbtn stat"
           data-testid="inspector-stat"
+          [class.warn]="stat.key === 'transitive' && stat.value > 5"
+          [class.bad]="stat.key === 'untested' && stat.value > 0"
           [attr.data-stat]="stat.key"
           [attr.data-value]="stat.value"
+          [title]="'map.inspector.tabs.impact' | translate"
+          (click)="tabChange.emit('impact')"
         >
           <strong>{{ stat.value }}</strong>
           <span>{{ 'map.inspector.stats.' + stat.key | translate }}</span>
-        </div>
+        </button>
       }
     </div>
   }
@@ -70,11 +107,12 @@
   <ng-content select="[before-tabs]" />
 
   @if (tab() !== null) {
-    <div class="tabs seg" role="tablist" [attr.aria-label]="'map.inspector.tabs.label' | translate">
+    <div class="tabs" role="tablist" [attr.aria-label]="'map.inspector.tabs.label' | translate">
       @for (name of tabs(); track name) {
         <button
           type="button"
           role="tab"
+          class="iconbtn tabbtn"
           data-testid="inspector-tab"
           [attr.data-tab]="name"
           [attr.data-count]="countOf(name, facts)"
@@ -83,7 +121,7 @@
           (click)="tabChange.emit(name)"
         >
           {{ 'map.inspector.tabs.' + name | translate }}
-          <span class="count">{{ countOf(name, facts) }}</span>
+          <span class="count pill n">{{ countOf(name, facts) }}</span>
         </button>
       }
     </div>

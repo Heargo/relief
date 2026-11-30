@@ -5,7 +5,7 @@ import { clearReviewState } from '../helpers/review-state';
 import { poll, tid, tids } from '../helpers/ui';
 
 // R19, on acme-shop (default fixture, reading order of the PR). Contract with the UI:
-//  - the reading-order section has a switch `toggle-step-by-step` (`aria-pressed="true"` when on);
+//  - the reading-order section has a checkbox `toggle-step-by-step` (the native `input[type=checkbox]` itself, checked when on, in the section header like the mockup's "Pas à pas"), not a button;
 //  - with it on, `reading-row` of the current entry carries `data-current="true"` (the others "false");
 //  - `reading-next` / `reading-previous` (buttons of the section) move the current entry and frame it;
 //  - in the scene, every node outside the current entry, its direct neighbours and their boxes is
@@ -35,7 +35,8 @@ describe('step by step', () => {
     await rows[1].click();
 
     await tid('toggle-step-by-step').click();
-    await expect(tid('toggle-step-by-step')).toHaveAttribute('aria-pressed', 'true');
+    expect(await tid('toggle-step-by-step').getProperty('type')).toBe('checkbox');
+    await expect(tid('toggle-step-by-step')).toBeSelected();
     expect(await currentId()).toBe(second);
 
     // Two identical reads of the faded flags: the scene is no longer in transition.
@@ -75,7 +76,7 @@ describe('step by step', () => {
     );
 
     await tid('toggle-step-by-step').click();
-    await expect(tid('toggle-step-by-step')).toHaveAttribute('aria-pressed', 'false');
+    await expect(tid('toggle-step-by-step')).not.toBeSelected();
     await poll(
       async () => {
         const s = await scene();

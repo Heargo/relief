@@ -16,7 +16,6 @@ import {
   displayPath,
   nodeLabel,
   rankSignals,
-  signalCount,
   splitSignals,
 } from '../../helpers/review-summary.logic';
 
@@ -36,12 +35,20 @@ export class SignalsSectionComponent {
 
   protected readonly label = nodeLabel;
   protected readonly path = displayPath;
-  protected readonly count = computed(() => signalCount(this.summary()));
   protected readonly expanded = signal(false);
   private readonly ranking = computed(() => rankSignals(this.summary()));
   protected readonly split = computed(() => splitSignals(this.ranking().ranked));
   protected readonly shown = computed(() => this.split().shown);
   protected readonly quiet = computed(() => this.ranking().quiet);
+  /** Quiet lines and ignored files only show once "+ N more" is opened. */
+  protected readonly quietShown = computed(() => (this.expanded() ? this.quiet() : []));
+  protected readonly formatShown = computed(() =>
+    this.expanded() ? this.summary().formatOnlyFiles : [],
+  );
+  /** What "+ N more" holds: the ranked signals after the first four, then the quiet lines. */
+  protected readonly hiddenCount = computed(
+    () => this.split().rest.length + this.quiet().length + this.summary().formatOnlyFiles.length,
+  );
 
   protected violationRule(node: string): string {
     return this.summary().violations.find((v) => v.introduced && v.edge.from === node)?.rule ?? '';

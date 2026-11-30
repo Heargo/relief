@@ -16,16 +16,7 @@ import { splitViolations } from '../../../rules/helpers/rules.logic';
 import { repeatedSummary } from '../../helpers/repeated-changes.logic';
 import { displayPath, nodeLabel } from '../../helpers/review-summary.logic';
 
-type FileKind = 'added' | 'removed' | 'moved' | 'format-only';
-
-interface FileRow {
-  kind: FileKind;
-  path: string;
-  from: string | null;
-  nodeId: string;
-}
-
-/** The right panel without selection: structural changes of the range, each row selects its node. */
+/** The right panel without selection: the tiles and the groups of the range, each row selects its node. */
 @Component({
   selector: 'app-structural-overview',
   imports: [TranslatePipe],
@@ -45,27 +36,32 @@ export class StructuralOverviewComponent {
   readonly copyReview = output<void>();
 
   protected readonly label = nodeLabel;
+  protected readonly path = displayPath;
 
   protected readonly tiles = computed(() => {
     const summary = this.summary();
     return [
       {
         group: 'signatures' as const,
+        tone: 'brk',
         key: 'review.overview.tiles.signatures',
         count: summary.signatures.filter((s) => s.breaking).length,
       },
       {
         group: 'violations' as const,
+        tone: 'viol',
         key: 'review.overview.tiles.violations',
         count: splitViolations(summary.violations).introduced.length,
       },
       {
         group: 'couplings' as const,
+        tone: 'add',
         key: 'review.overview.tiles.couplings',
         count: summary.couplingsAdded.length,
       },
       {
         group: 'out-of-diff' as const,
+        tone: 'imp',
         key: 'review.overview.tiles.outOfDiff',
         count: summary.outOfDiff.length,
       },
@@ -86,26 +82,14 @@ export class StructuralOverviewComponent {
   }
   protected readonly violations = computed(() => splitViolations(this.summary().violations));
 
-  protected readonly fileRows = computed<FileRow[]>(() => {
-    const summary = this.summary();
-    const row = (
-      kind: FileKind,
-      path: string,
-      nodeId: string,
-      from: string | null = null,
-    ): FileRow => ({
-      kind,
-      path: displayPath(path),
-      from: from === null ? null : displayPath(from),
-      nodeId,
-    });
-    return [
-      ...summary.addedFiles.map((f) => row('added', f.path, f.node)),
-      ...summary.removedFiles.map((f) => row('removed', f.path, f.node)),
-      ...summary.movedFiles.map((m) => row('moved', m.to, m.node, m.from)),
-      ...summary.formatOnlyFiles.map((f) => row('format-only', f.path, f.node)),
-    ];
-  });
+  /** Existing violations stay folded under the introduced ones, and only when nothing filters. */
+  protected readonly existingShown = computed(
+    () => this.filter() === null && this.violations().existing.length > 0,
+  );
+
+  protected edgeName(edge: { from: string; to: string }): string {
+    return `${nodeLabel(edge.from)} → ${nodeLabel(edge.to)}`;
+  }
 
   /** The groups of files that make the same change, each with its summary line. */
   protected readonly groups = computed(() =>

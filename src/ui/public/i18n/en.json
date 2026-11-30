@@ -102,10 +102,8 @@
       "codeError": "Code unavailable"
     },
     "panel": {
-      "tools": "Tools",
       "display": "Display",
-      "modePr": "PR",
-      "modeExplore": "Explorer"
+      "displayHint": "layout · layers: Layers menu"
     },
     "lanes": {
       "front": "Front",
@@ -230,7 +228,10 @@
         "nextSeen": "Seen, next",
         "center": "Center"
       },
-      "noDiff": "No change in the diff for this node."
+      "noDiff": "No change in the diff for this node.",
+      "escape": "Esc",
+      "overviewTitle": "Overview",
+      "overviewRepoTitle": "Repository overview"
     },
     "usages": {
       "title": "Usages in the code",
@@ -302,7 +303,9 @@
       "swapDisabled": "Swap is not available: the source is the working tree",
       "arrow": "Comparison mode",
       "arrowHint": "Switch between the comparison from the common ancestor and the direct diff",
-      "arrowDisabled": "Switching is not available: the source is the working tree"
+      "arrowDisabled": "Switching is not available: the source is the working tree",
+      "sourceLabel": "Source · merged",
+      "destinationLabel": "Destination"
     },
     "range": {
       "reading": {
@@ -351,7 +354,10 @@
       "commits": "{{count}} commits",
       "commits_one": "{{count}} commit",
       "progress": "{{seen}} / {{total}} seen",
-      "statusBar": "Changed symbols by status"
+      "statusBar": "Changed symbols by status",
+      "filesWord": "files",
+      "filesWord_one": "file",
+      "progressOf": "/ {{total}} seen"
     },
     "legend": {
       "added": "Added",
@@ -425,10 +431,8 @@
       "repeatedMembers": "Show the files of the group",
       "copy": "Copy review",
       "copied": "Copied",
-      "title": "Structural changes",
       "signatures": "Modified signatures",
       "violations": "Rule violations introduced",
-      "files": "Files added, removed, moved",
       "outOfDiff": "Out of the diff, calls a breaking signature",
       "breaking": "breaking",
       "compatible": "compatible",
@@ -436,14 +440,15 @@
       "transitive": "{{count}} transitive",
       "tested": "tested",
       "untested": "untested",
-      "fileKinds": {
-        "added": "added",
-        "removed": "removed",
-        "moved": "moved",
-        "format-only": "format only"
-      },
       "direct_one": "{{count}} direct caller",
-      "transitive_one": "{{count}} transitive"
+      "transitive_one": "{{count}} transitive",
+      "introduced": "introduced",
+      "existing": "{{count}} already existing violations",
+      "existing_one": "{{count}} already existing violation",
+      "newCoupling": "new",
+      "calls": "calls {{name}}",
+      "formatOnly": "Format only:",
+      "formatOnlyNote": "hidden in the diff. Added, removed and moved files are in the reading order."
     },
     "signals": {
       "title": "Look at first",
@@ -454,7 +459,11 @@
       "withoutTests_one": "{{count}} without tests",
       "ignored": "ignored (format only)",
       "more": "+ {{count}} more",
-      "outOfDiff": "Out of the diff, calls a breaking signature"
+      "outOfDiff": "Out of the diff, calls a breaking signature",
+      "breaking": "breaking signature",
+      "couplingAdded": "new coupling",
+      "couplingRemoved": "coupling removed",
+      "less": "Show less"
     },
     "path": {
       "title": "Path between two nodes",
@@ -499,9 +508,9 @@
       "previous": "Previous entry",
       "memoryOnly": "No data folder: the progress is kept in memory only.",
       "reasons": {
-        "breakingSignature": "breaking signature",
-        "modifiedSignature": "signature changed",
-        "violation": "rule violation",
+        "breakingSignature": "breaking",
+        "modifiedSignature": "signature",
+        "violation": "violation",
         "new": "new",
         "removed": "removed",
         "movedIdentical": "moved"
@@ -509,7 +518,8 @@
       "commit": "Commit",
       "showAll": "See all the commits",
       "otherFiles": "{{count}} without structural change",
-      "hidden": "hidden"
+      "hidden": "hidden",
+      "stepByStepHint": "Only the current element and its direct neighbours stay sharp"
     },
     "notes": {
       "badge": "✎ {{count}}",
@@ -550,7 +560,8 @@
       "current": "Current entry",
       "none": "Everything is seen",
       "skip": "Skip",
-      "seenNext": "✓ Seen, next"
+      "seenNext": "✓ Seen, next",
+      "skipHint": "Moves on without marking it seen"
     },
     "journey": {
       "title": "My journey"
@@ -591,7 +602,8 @@
     },
     "entryPoints": {
       "title": "Entry points",
-      "none": "No entry point found."
+      "none": "No entry point found.",
+      "hint": "Click: traces the flow from this entry point."
     },
     "overview": {
       "title": "Overview",
@@ -616,7 +628,8 @@
     },
     "hotspots": {
       "title": "Hotspots",
-      "none": "No hotspot: nothing changed recently."
+      "none": "No hotspot: nothing changed recently.",
+      "formula": "complexity × churn × tests"
     },
     "risk": {
       "layer": "Risk map"
@@ -631,6 +644,16 @@
       "yes": "yes",
       "no": "no"
     },
-    "panelTitle": "Exploration"
+    "panelTitle": "Exploration",
+    "panelOverview": {
+      "detected": "Detected",
+      "packages": "Packages",
+      "externals": "Externals",
+      "files": "Files",
+      "symbols": "Symbols",
+      "links": "Links",
+      "start": "Where to start",
+      "startText": "Pick an entry point on the left (a route, a page): the map traces everything it uses, down to the base."
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslateService } from '@ngx-translate/core';
 import { describe, expect, it } from 'vitest';
@@ -95,6 +96,9 @@ describe('SignalsSectionComponent', () => {
     expect(rows(el, 'new-coupling')[0].textContent).toContain(
       'apps/web/components → packages/db/repos',
     );
+    expect(quietRows(el, 'removed-coupling')).toHaveLength(0);
+    el.querySelector<HTMLElement>('[data-testid="signals-more"]')!.click();
+    await TestBed.inject(ApplicationRef).whenStable();
     expect(quietRows(el, 'removed-coupling')[0].textContent).toContain(
       'apps/api/routes → packages/shared/http',
     );
@@ -109,6 +113,8 @@ describe('SignalsSectionComponent', () => {
       }),
     );
 
+    el.querySelector<HTMLElement>('[data-testid="signals-more"]')!.click();
+    await TestBed.inject(ApplicationRef).whenStable();
     const [row] = quietRows(el, 'format-only');
     expect(row.textContent).toContain('packages/shared/http/client.ts');
     (row as HTMLElement).click();
@@ -132,5 +138,60 @@ describe('SignalsSectionComponent', () => {
     (rows(el, 'breaking')[0] as HTMLElement).click();
 
     expect(selected).toEqual([REFRESH]);
+  });
+
+  it('R23: a signal row has a gravity icon, the name in a mono element and the reason below, and "+ N more" sits at the right of the title line', async () => {
+    const { el } = await render(
+      summaryOf({
+        signatures: [breaking(REFRESH, 2, 1), breaking(TOTAL, 1, 0)],
+        outOfDiff: [
+          { node: CLIENT, calls: REFRESH, tested: true },
+          { node: `${CLIENT}::sym:a`, calls: REFRESH, tested: true },
+          { node: `${CLIENT}::sym:b`, calls: REFRESH, tested: true },
+        ],
+      }),
+    );
+
+    const [row] = rows(el, 'breaking');
+    expect(row.querySelector('[data-testid="signal-icon"]')).not.toBeNull();
+    expect(row.querySelector('[data-testid="signal-name"]')?.textContent?.trim()).toBe(
+      'SessionStore.refresh',
+    );
+    expect(row.querySelector('[data-testid="signal-reason"]')?.textContent).toContain(
+      '2 transitive callers · 1 without tests',
+    );
+    const head = el.querySelector('h3')!;
+    expect(head.contains(el.querySelector('[data-testid="signals-count"]'))).toBe(true);
+    expect(head.contains(el.querySelector('[data-testid="signals-more"]'))).toBe(true);
+  });
+
+  it('R23: folded, shows only the first four signals; the quiet lines come after "+ N more", and the pill reads 4', async () => {
+    const summary = summaryOf({
+      signatures: [breaking(REFRESH, 2, 1)],
+      outOfDiff: [1, 2, 3, 4, 5].map((n) => ({
+        node: `${CLIENT}::sym:s${n}`,
+        calls: REFRESH,
+        tested: true,
+      })),
+      couplingsRemoved: [{ from: 'a', to: 'b' }],
+      formatOnlyFiles: [{ path: 'packages/shared/http/client.ts', node: CLIENT }],
+    });
+    const { el } = await render(summary);
+
+    expect(el.querySelectorAll('[data-testid="signal-row"]')).toHaveLength(4);
+    expect(el.querySelector('[data-testid="signals-count"]')?.textContent?.trim()).toBe('4');
+    expect(el.querySelectorAll('[data-testid="quiet-row"]')).toHaveLength(0);
+    const more = el.querySelector<HTMLElement>('[data-testid="signals-more"]')!;
+    expect(more.textContent).toMatch(/\+ ?4/);
+
+    more.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(el.querySelectorAll('[data-testid="signal-row"]')).toHaveLength(6);
+    expect(
+      el.querySelector('[data-testid="quiet-row"][data-kind="removed-coupling"]'),
+    ).not.toBeNull();
+    expect(el.querySelector('[data-testid="quiet-row"][data-kind="format-only"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="signals-count"]')?.textContent?.trim()).toBe('4');
   });
 });

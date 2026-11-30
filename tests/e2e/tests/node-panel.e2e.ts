@@ -1,4 +1,4 @@
-import { $, $$, expect } from '@wdio/globals';
+import { $, $$, browser, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
 import { clickNode, settledNode, waitForNodeMatching } from '../helpers/map-scene';
 import { openInspectorTab, press, tid, tids, typeText } from '../helpers/ui';
@@ -134,4 +134,47 @@ it('the Impact tab stays selected when another file is selected', async () => {
   );
   await expect(tid('impact-section')).toBeDisplayed();
   await expect(tid('diff-panel')).not.toBeDisplayed();
+});
+
+// R23: the inspector follows the mockup's `nodePanel()`: header, three clickable figures that open
+// the Impact tab, then the tabs.
+it('R23: the inspector reads header, figures, tabs; the figures are buttons that open Impact', async () => {
+  await openRelief();
+  await pick('SessionStore.refresh', REFRESH);
+
+  const order = await browser.execute(() => {
+    const at = (sel: string) => document.querySelector(sel)!;
+    const header = at('[data-testid="node-header"]');
+    const stat = at('[data-testid="inspector-stat"]');
+    const tab = at('[data-testid="inspector-tab"]');
+    const follows = (a: Element, b: Element) =>
+      !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return { headerStat: follows(header, stat), statTab: follows(stat, tab) };
+  });
+  expect(order).toEqual({ headerStat: true, statTab: true });
+
+  // Header: kind in small capitals, the name as title, the clickable path, the actions with keys.
+  await expect(tid('node-type')).toBeDisplayed();
+  expect(
+    await browser.execute(
+      () => getComputedStyle(document.querySelector('[data-testid="node-type"]')!).textTransform,
+    ),
+  ).toBe('uppercase');
+  await expect($('[data-testid="mark-seen"] kbd')).toHaveText('v');
+  await expect($('[data-testid="next-seen"] kbd')).toHaveText('n');
+
+  // A figure is a button; it opens the Impact tab.
+  const stat = tids('inspector-stat')[0];
+  expect(await stat.getTagName()).toBe('button');
+  await openInspectorTab('diff');
+  await stat.click();
+  await expect($('[data-testid="inspector-tab"][data-tab="impact"]')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+
+  // The tabs show their count in a pill.
+  for (const tab of await tids('inspector-tab')) {
+    await expect(tab.$('.count')).toBeDisplayed();
+  }
 });

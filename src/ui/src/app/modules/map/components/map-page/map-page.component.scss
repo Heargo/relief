@@ -31,113 +31,6 @@
   }
 }
 
-.repo {
-  display: flex;
-  gap: 0.35em;
-  color: var(--relief-muted);
-  flex: none;
-  white-space: nowrap;
-
-  // On a narrow window the repo name stays whole: the languages and detector go.
-  @media (max-width: 1180px) {
-    .sep,
-    [data-testid='repo-meta'] {
-      display: none;
-    }
-  }
-
-  b {
-    color: var(--relief-fg);
-    font-weight: 600;
-  }
-}
-
-.ref {
-  color: var(--relief-muted);
-  flex: 0 1 auto;
-  min-width: 6ch;
-  overflow: clip;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.detach-journey {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 1px 7px;
-  font-size: 11px;
-}
-
-.ws-head {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--relief-line);
-
-  .repo {
-    flex-wrap: wrap;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .ref {
-    min-width: 0;
-  }
-
-  .repos {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    li {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.4em 0.6em;
-      min-width: 0;
-    }
-
-    .chip,
-    .tag {
-      padding: 0 6px;
-      border: 1px solid var(--relief-line);
-      border-radius: 8px;
-      background: transparent;
-      color: var(--relief-muted);
-      font: inherit;
-      font-size: 0.85em;
-      cursor: pointer;
-
-      &.on {
-        border-color: var(--relief-fg);
-        color: var(--relief-fg);
-      }
-    }
-
-    .tag {
-      cursor: default;
-    }
-
-    .options {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      flex-basis: 100%;
-    }
-
-    b {
-      color: var(--relief-fg);
-      font-weight: 600;
-    }
-  }
-}
-
 .topbar button {
   white-space: nowrap;
 }
@@ -379,8 +272,16 @@ app-map-canvas {
   }
 }
 
+.selected-node {
+  padding: 0;
+}
+
 .edge-panel,
 .selected-node {
+  border-bottom: 1px solid var(--relief-line);
+}
+
+.edge-panel {
   padding: 12px 14px;
   border-bottom: 1px solid var(--relief-line);
 
@@ -430,34 +331,6 @@ app-map-canvas {
   font-size: 11px;
 }
 
-.pr-card {
-  .range {
-    font:
-      12px ui-monospace,
-      monospace;
-    overflow-wrap: anywhere;
-  }
-
-  .plus {
-    color: var(--relief-add);
-  }
-
-  .minus {
-    color: var(--relief-del);
-  }
-
-  .stats > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .stats .hint {
-    flex-basis: 100%;
-    margin: 0;
-  }
-}
-
 .add-note {
   padding: 8px 12px;
 }
@@ -476,132 +349,40 @@ app-map-canvas {
   list-style: none;
 }
 
-.journey-title {
-  margin: 0;
-  padding-right: 32px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
 .panel.left:not(.rail, .away) {
-  scroll-padding-bottom: 96px;
+  scroll-padding: 44px 0 96px;
   display: flex;
   flex-direction: column;
-}
-
-.display-toggle {
-  margin: 8px 14px;
-}
-
-.status-bar {
-  display: flex;
-  height: 6px;
-  margin: 8px 0 4px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--relief-line);
-
-  i {
-    flex-basis: 0;
-    min-width: 3px;
-    background: var(--relief-muted);
-
-    &.added {
-      background: var(--relief-add);
-    }
-
-    &.removed {
-      background: var(--relief-del);
-    }
-
-    &.modified {
-      background: var(--relief-mod, var(--relief-accent));
-    }
-  }
-}
-
-.status-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 0;
-  padding: 0;
-  font-size: 11px;
-  list-style: none;
-}
-
-.reading-bar {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: auto;
-  padding: 8px 12px;
-  border-top: 1px solid var(--relief-line);
-  background: var(--relief-panel);
-
-  .bar-current {
-    display: flex;
-    flex: 1 1 100%;
-    flex-direction: column;
-    min-width: 0;
-    font-size: 11px;
-
-    code {
-      overflow-wrap: anywhere;
-    }
-  }
 }
 
 [hidden] {
   display: none !important;
 }
 
-.repo-scope {
-  .repo-group {
-    margin-top: 6px;
+// Figures of the overview of the right panel in exploration (mockup .kv).
+.kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 12.5px;
+
+  dt {
+    color: var(--relief-faint);
   }
 
-  .group-head {
-    cursor: pointer;
-    color: var(--relief-muted);
-    font-size: 0.85em;
-    user-select: none;
+  dd {
+    margin: 0;
   }
+}
 
-  ul {
-    margin: 2px 0 0;
-    padding: 0;
-    list-style: none;
-  }
+.muted {
+  margin: 0;
+  color: var(--relief-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
 
-  .scope-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 0.6em;
-    padding: 2px 4px;
-    border-radius: 4px;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-      background: var(--relief-hover, rgb(127 127 127 / 12%));
-    }
-  }
-
-  .plus {
-    color: var(--relief-add);
-  }
-
-  .minus {
-    color: var(--relief-del);
-  }
-
-  .muted {
-    color: var(--relief-muted);
-    font-size: 0.85em;
-  }
+.inspector-hint {
+  margin-top: 8px;
 }

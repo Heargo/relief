@@ -68,7 +68,7 @@ describe('panel controls', () => {
 
   it('review: no visible button of the panels keeps the native style', async () => {
     // `n` needs the reading order: wait for it, as reading-order.e2e does.
-    await expect(tid('reading-progress')).toHaveText(expect.stringContaining('0/14'));
+    await expect(tid('pr-progress-label')).toHaveText(expect.stringMatching(/^0 \/ 14\b/));
     await press('n');
     await expect(tid('selected-node')).toBeDisplayed();
     const { offenders, checked } = await audit();

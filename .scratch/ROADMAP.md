@@ -251,7 +251,7 @@ Le 2026-11-30, les maquettes v3 à v6 sont entrées dans `docs/product/maquette/
 | ✓ | 79 | **U33** Ancêtre commun / diff direct, ligne de lecture sur la carte | Savoir d'un coup d'œil ce que la carte compare ; vocabulaire de K05 gardé. | aucun |
 | ✓ | 80 | **K17** Couloirs par étiquette au niveau Dépôts | Avec beaucoup de dépôts, la carte devient vite illisible. | aucun |
 | ✓ | 81 | **K18** En relecture, les dépôts touchés et liés | Les dépôts sans lien sortent de la carte. | K17 |
-| ☐ | 82 | **R23** Aligner visuellement les deux panneaux sur la maquette | Retour du 2026-11-30 : comportements livrés, mais anciens blocs restés et rendu loin de la maquette. | aucun |
+| ✓ | 82 | **R23** Aligner visuellement les deux panneaux sur la maquette | Retour du 2026-11-30 : comportements livrés, mais anciens blocs restés et rendu loin de la maquette. | aucun |
 
 ## Phase 16 : lancer une relecture depuis le terminal
 

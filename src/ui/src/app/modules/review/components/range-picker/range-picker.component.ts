@@ -5,16 +5,18 @@ import {
   ElementRef,
   HostListener,
   inject,
+  computed,
   viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { InputText } from '@openng/optimus-ui/inputtext';
 
+import { LanguageBusiness } from '../../../../core/business/language.business';
 import { RangePickerBusiness, type RangeSide } from '../../business/range-picker.business';
 import { WORKTREE_RANGE } from '../../helpers/diff-layer.logic';
 import { RANGE_TABS, shortRef } from '../../helpers/range.logic';
 
-/** The range control of the top bar: `base ··· head ⇄`, the commit count and the popover of a side. */
+/** The comparison control of the PR card (mockup `cmp`): source, arrow, destination, swap, and the menu of a side. */
 @Component({
   selector: 'app-range-picker',
   imports: [TranslatePipe, InputText],
@@ -24,12 +26,17 @@ import { RANGE_TABS, shortRef } from '../../helpers/range.logic';
 })
 export class RangePickerComponent {
   protected readonly picker = inject(RangePickerBusiness);
+  private readonly language = inject(LanguageBusiness);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly filter = viewChild<ElementRef<HTMLInputElement>>('filter');
 
   protected readonly worktree = WORKTREE_RANGE;
   protected readonly tabs = RANGE_TABS;
   protected readonly short = shortRef;
+  protected readonly tooltip = computed(() => {
+    const { head, base } = this.picker.parts();
+    return `${this.language.t('review.rangePicker.source')} : ${head}\n${this.language.t('review.rangePicker.destination')} : ${base}`;
+  });
 
   constructor() {
     effect(() => this.filter()?.nativeElement.focus());

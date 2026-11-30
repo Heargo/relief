@@ -38,9 +38,28 @@
       (modeChange)="reading.setMode($event)"
       (nodeSelect)="view.select($event)"
       (toggle)="view.toggleSeen($event)"
-      (markNext)="markSelected()"
       (move)="onMove($event)"
     />
+    <div class="reading-bar">
+      <button
+        type="button"
+        class="iconbtn btn ghost sm"
+        data-testid="panel-skip"
+        [title]="'review.bar.skipHint' | translate"
+        (click)="onMove('next')"
+      >
+        {{ 'review.bar.skip' | translate }}
+      </button>
+      <button
+        type="button"
+        class="iconbtn btn pri acc sm"
+        data-testid="panel-seen-next"
+        [disabled]="!view.state()?.selection"
+        (click)="markSelected()"
+      >
+        {{ 'review.bar.seenNext' | translate }} <kbd>n</kbd>
+      </button>
+    </div>
   } @else {
     @if (view.state()?.selection; as nodeId) {
       @if (repo.snapshot(); as snapshot) {

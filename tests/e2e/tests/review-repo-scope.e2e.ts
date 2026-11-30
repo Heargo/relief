@@ -33,9 +33,9 @@ it('shows the touched and linked repositories, and folds the unlinked one in the
   expect(web.badges).not.toContain('linked to the change');
   expect(web.dashed).toBeFalsy();
 
-  await expect(tid('repo-group-touched')).toHaveText(expect.stringContaining('Touched · 1'));
-  await expect(tid('repo-group-linked')).toHaveText(expect.stringContaining('Linked · 1'));
-  await expect(tid('repo-group-unlinked')).toHaveText(expect.stringContaining('Unlinked · 1'));
+  await expect(tid('repo-group-touched')).toHaveText(/Touched · 1/i);
+  await expect(tid('repo-group-linked')).toHaveText(/Linked · 1/i);
+  await expect(tid('repo-group-unlinked')).toHaveText(/Unlinked · 1/i);
   await expect(tid('repo-group-unlinked').$('[data-testid="repo-scope-row"]')).not.toBeDisplayed();
   await expect(tid('repo-group-linked').$('[data-testid="repo-scope-row"]')).toHaveText(
     expect.stringContaining('api'),

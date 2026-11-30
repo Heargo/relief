@@ -1,0 +1,438 @@
+// The left panel of the map page: head, PR card, Display block, sticky bar, repository scope.
+// The panel head (mockup .phd) and the repository under it (mockup .wsh).
+// `display: contents`: the head of the panel (.phd) sticks to the panel, the content scrolls under it.
+.ws-head {
+  display: contents;
+}
+
+.phd {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: none;
+  background: var(--relief-panel);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid var(--relief-line);
+  color: var(--relief-muted);
+  font:
+    600 10.5px/1 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  .sp {
+    flex: 1;
+  }
+}
+
+.journey-title {
+  margin: 0;
+  font: inherit;
+}
+
+.detach-journey {
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--relief-muted);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+
+  &:hover {
+    border-color: var(--relief-line-2);
+    color: var(--relief-fg);
+  }
+}
+
+.wsh {
+  border-bottom: 1px solid var(--relief-line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  color: var(--relief-muted);
+  font-size: 12.5px;
+
+  .repo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35em;
+    align-items: baseline;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    b {
+      color: var(--relief-fg);
+      font-weight: 600;
+    }
+  }
+
+  .repos {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4em 0.6em;
+      min-width: 0;
+    }
+
+    b {
+      color: var(--relief-fg);
+      font-weight: 600;
+    }
+
+    .chip {
+      padding: 0 8px;
+      border-color: var(--relief-line-2);
+      border-radius: 999px;
+      color: var(--relief-muted);
+      font-size: 11.5px;
+
+      &.on {
+        border-color: var(--relief-accent);
+        background: var(--relief-panel-2);
+        color: var(--relief-fg);
+      }
+    }
+
+    .options {
+      display: flex;
+      flex-basis: 100%;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+  }
+}
+
+// The branch under the repository name: a small `⎇ feat/…` line in mono.
+.ref {
+  display: block;
+  min-width: 0;
+  overflow: clip;
+  color: var(--relief-faint);
+  font:
+    11.5px ui-monospace,
+    monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rtag {
+  padding: 3px 5px;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  color: var(--relief-muted);
+  font:
+    600 9.5px/1 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.05em;
+  opacity: 0.85;
+  text-transform: uppercase;
+}
+
+// The PR card (mockup .sec with .cmp, .prmeta, .stack, .stackleg, .progrow).
+.pr-card {
+  .plus {
+    color: var(--relief-add);
+  }
+
+  .minus {
+    color: var(--relief-del);
+  }
+
+  .compare {
+    min-width: 0;
+  }
+
+  .wsbtn {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--relief-panel);
+    color: var(--relief-fg);
+  }
+
+  .prmeta {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    margin-top: 10px;
+    color: var(--relief-muted);
+    font-size: 12px;
+
+    b {
+      color: var(--relief-fg);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .r {
+      margin-left: auto;
+    }
+  }
+
+  .progrow {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 12px;
+
+    .prog {
+      flex: 1;
+      margin: 0;
+    }
+
+    .t {
+      color: var(--relief-muted);
+      font-size: 12px;
+      white-space: nowrap;
+
+      b {
+        color: var(--relief-fg);
+      }
+    }
+  }
+}
+
+// The stacked bar and its legend, like .stack and .stackleg in the mockup.
+.status-bar {
+  display: flex;
+  gap: 1px;
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--relief-line);
+
+  i {
+    display: block;
+    flex-basis: 0;
+    min-width: 3px;
+    background: var(--relief-muted);
+
+    &.added {
+      background: var(--relief-add);
+    }
+
+    &.removed {
+      background: var(--relief-del);
+    }
+
+    &.modified {
+      background: var(--relief-mod);
+    }
+
+    &.moved {
+      background: var(--relief-mov);
+    }
+  }
+}
+
+.status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 5px 0 0;
+  padding: 0;
+  color: var(--relief-muted);
+  font-size: 11px;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+}
+
+// The Display block: a fold line, and what stays visible under it.
+.display {
+  border-bottom: 1px solid var(--relief-line);
+
+  .fold {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    padding: 0;
+    border: 1px solid transparent;
+    background: none;
+    color: var(--relief-muted);
+    font:
+      600 11px/1 ui-sans-serif,
+      system-ui,
+      sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+
+    &:hover {
+      border-color: transparent;
+      color: var(--relief-fg);
+    }
+
+    .chev {
+      display: inline-block;
+      transition: transform 0.15s;
+    }
+
+    &[aria-expanded='true'] .chev {
+      transform: rotate(90deg);
+    }
+
+    .r {
+      margin-left: auto;
+      overflow: clip;
+      color: var(--relief-faint);
+      font-weight: 500;
+      letter-spacing: 0;
+      text-overflow: ellipsis;
+      text-transform: none;
+      white-space: nowrap;
+    }
+  }
+
+  // Under the fold line, the blocks are the body of the same section.
+  .sec {
+    padding: 0 16px 14px;
+    border-bottom: 0;
+  }
+
+  .fold-row {
+    padding: 14px 16px;
+  }
+
+  .btn {
+    margin-top: 10px;
+  }
+}
+
+// The sticky bar (mockup .sticky): the current entry, a discreet "Skip", the primary "Seen, next".
+.reading-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  margin-top: auto;
+  padding: 8px 10px;
+  border-top: 1px solid var(--relief-line);
+  background: var(--relief-panel);
+
+  .btn {
+    flex: none;
+    gap: 4px;
+    padding: 3px 7px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .curf {
+    flex: 1;
+    min-width: 0;
+    overflow: clip;
+    color: var(--relief-muted);
+    font:
+      12px ui-monospace,
+      monospace;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.repo-scope {
+  .repo-group {
+    margin-top: 10px;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  .rgh {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--relief-faint);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  ul {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .scope-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.6em;
+    align-items: baseline;
+    margin: 0 -8px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+
+    b {
+      font:
+        500 12.5px ui-monospace,
+        monospace;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: var(--relief-panel-2);
+    }
+  }
+
+  .scope {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 10px;
+    color: var(--relief-muted);
+    font-size: 11.5px;
+  }
+
+  .plus {
+    color: var(--relief-add);
+  }
+
+  .minus {
+    color: var(--relief-del);
+  }
+
+  .muted {
+    color: var(--relief-muted);
+    font-size: 11px;
+  }
+}
+
+// The mode switch stays on one line, even on a narrow panel.
+.mode-sec .seg button {
+  min-width: 0;
+  padding: 6px 4px;
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

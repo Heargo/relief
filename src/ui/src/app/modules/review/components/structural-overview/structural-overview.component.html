@@ -1,47 +1,55 @@
 <div class="overview" data-testid="structural-overview">
-  <h3>{{ 'review.overview.title' | translate }}</h3>
-  <button type="button" class="iconbtn" data-testid="copy-review" (click)="copyReview.emit()">
-    {{ (copied() ? 'review.overview.copied' : 'review.overview.copy') | translate }}
-  </button>
-
-  <div class="tiles" role="group" [attr.aria-label]="'review.overview.tiles.label' | translate">
-    @for (tile of tiles(); track tile.group) {
-      <button
-        type="button"
-        class="iconbtn tile"
-        data-testid="overview-tile"
-        [attr.data-group]="tile.group"
-        [attr.data-count]="tile.count"
-        [attr.aria-pressed]="filter() === tile.group"
-        [class.on]="filter() === tile.group"
-        (click)="tileToggle.emit(tile.group)"
-      >
-        <strong>{{ tile.count }}</strong>
-        <span>{{ tile.key | translate }}</span>
-      </button>
-    }
+  <div class="sec">
+    <div class="tiles" role="group" [attr.aria-label]="'review.overview.tiles.label' | translate">
+      @for (tile of tiles(); track tile.group) {
+        <button
+          type="button"
+          class="iconbtn tile"
+          data-testid="overview-tile"
+          [class]="'iconbtn tile ' + tile.tone"
+          [class.zero]="tile.count === 0"
+          [class.on]="filter() === tile.group"
+          [class.quiet]="filter() !== null && filter() !== tile.group"
+          [attr.data-group]="tile.group"
+          [attr.data-count]="tile.count"
+          [attr.aria-pressed]="filter() === tile.group"
+          (click)="tileToggle.emit(tile.group)"
+        >
+          <strong>{{ tile.count }}</strong>
+          <span>{{ tile.key | translate }}</span>
+        </button>
+      }
+    </div>
   </div>
 
   @if (shows('signatures') && summary().signatures.length > 0) {
-    <section data-testid="overview-group" data-group="signatures">
-      <h4>{{ 'review.overview.signatures' | translate }}</h4>
-      <ul>
+    <section class="sec" data-testid="overview-group" data-group="signatures">
+      <h3>
+        {{ 'review.overview.signatures' | translate }}
+        <span class="r"
+          ><span class="pill n" data-testid="overview-group-count">{{
+            signatureRows().length
+          }}</span></span
+        >
+      </h3>
+      <ul class="lst">
         @for (sig of signatureRows(); track sig.node) {
           <li>
             <button
               type="button"
               data-testid="overview-row"
               [attr.data-node-id]="sig.node"
+              [title]="label(sig.node)"
               (click)="select(sig.node)"
             >
-              <code>{{ label(sig.node) }}</code>
-              <span class="chip" [class.breaking]="sig.breaking">
+              <code [title]="label(sig.node)">{{ label(sig.node) }}</code>
+              <span class="pill" [class.brk]="sig.breaking">
                 {{
                   (sig.breaking ? 'review.overview.breaking' : 'review.overview.compatible')
                     | translate
                 }}
               </span>
-              <span class="hint">
+              <span class="mt" data-testid="overview-row-metric">
                 {{ plural('review.overview.direct', sig.directCallers) }}
                 ·
                 {{ plural('review.overview.transitive', sig.transitiveCallers) }}
@@ -53,67 +61,120 @@
     </section>
   }
 
-  @if (shows('violations') && violations().introduced.length > 0) {
-    <section data-testid="overview-group" data-group="violations">
-      <h4>{{ 'review.overview.violations' | translate }}</h4>
-      <ul>
+  @if (shows('violations') && (violations().introduced.length > 0 || existingShown())) {
+    <section class="sec" data-testid="overview-group" data-group="violations">
+      <h3>
+        {{ 'review.overview.violations' | translate }}
+        <span class="r"
+          ><span class="pill n" data-testid="overview-group-count">{{
+            violations().introduced.length
+          }}</span></span
+        >
+      </h3>
+      <ul class="lst">
         @for (violation of violations().introduced; track $index) {
           <li>
             <button
               type="button"
               data-testid="overview-row"
               [attr.data-node-id]="violation.edge.from"
+              [title]="edgeName(violation.edge)"
               (click)="select(violation.edge.from)"
             >
-              <code>{{ label(violation.edge.from) }}</code>
-              <span class="hint">{{ violation.rule }}</span>
+              <code [title]="edgeName(violation.edge)">{{ edgeName(violation.edge) }}</code>
+              <span class="pill viol">{{ violation.rule }}</span>
+              <span class="mt" data-testid="overview-row-metric">{{
+                'review.overview.introduced' | translate
+              }}</span>
             </button>
+          </li>
+        }
+      </ul>
+      @if (existingShown()) {
+        <details class="existing" data-testid="existing-violations">
+          <summary>{{ plural('review.overview.existing', violations().existing.length) }}</summary>
+          <ul class="lst quiet">
+            @for (violation of violations().existing; track $index) {
+              <li>
+                <button
+                  type="button"
+                  data-testid="overview-row"
+                  [attr.data-node-id]="violation.edge.from"
+                  [title]="edgeName(violation.edge)"
+                  (click)="select(violation.edge.from)"
+                >
+                  <code [title]="edgeName(violation.edge)">{{ edgeName(violation.edge) }}</code>
+                  <span class="pill">{{ violation.rule }}</span>
+                  <span class="mt" data-testid="overview-row-metric">{{
+                    'rules.signalExisting' | translate
+                  }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    </section>
+  }
+
+  @if (shows('couplings') && summary().couplingsAdded.length > 0) {
+    <section class="sec" data-testid="overview-group" data-group="couplings">
+      <h3>
+        {{ 'review.overview.couplings' | translate }}
+        <span class="r"
+          ><span class="pill n" data-testid="overview-group-count">{{
+            summary().couplingsAdded.length
+          }}</span></span
+        >
+      </h3>
+      <ul class="lst">
+        @for (coupling of summary().couplingsAdded; track $index) {
+          <li data-testid="overview-coupling" [title]="coupling.from + ' → ' + coupling.to">
+            <code [title]="coupling.from + ' → ' + coupling.to"
+              >{{ coupling.from }} → {{ coupling.to }}</code
+            >
+            <span class="pill add">{{ 'review.overview.newCoupling' | translate }}</span>
           </li>
         }
       </ul>
     </section>
   }
 
-  @if (filter() === null && violations().existing.length > 0) {
-    <section class="quiet" data-testid="overview-group" data-group="existing-violations">
-      <h4>{{ 'rules.overviewExisting' | translate }}</h4>
-      <ul>
-        @for (violation of violations().existing; track $index) {
+  @if (shows('out-of-diff') && summary().outOfDiff.length > 0) {
+    <section class="sec" data-testid="overview-group" data-group="out-of-diff">
+      <h3>
+        {{ 'review.overview.outOfDiff' | translate }}
+        <span class="r"
+          ><span class="pill n" data-testid="overview-group-count">{{
+            summary().outOfDiff.length
+          }}</span></span
+        >
+      </h3>
+      <ul class="lst">
+        @for (caller of summary().outOfDiff; track caller.node) {
           <li>
             <button
               type="button"
               data-testid="overview-row"
-              [attr.data-node-id]="violation.edge.from"
-              (click)="select(violation.edge.from)"
+              [attr.data-node-id]="caller.node"
+              [title]="label(caller.node)"
+              (click)="select(caller.node)"
             >
-              <code>{{ label(violation.edge.from) }}</code>
-              <span class="hint">{{ violation.rule }}</span>
-            </button>
-          </li>
-        }
-      </ul>
-    </section>
-  }
-
-  @if (filter() === null && fileRows().length > 0) {
-    <section data-testid="overview-group" data-group="files">
-      <h4>{{ 'review.overview.files' | translate }}</h4>
-      <ul>
-        @for (file of fileRows(); track file.kind + file.path) {
-          <li>
-            <button
-              type="button"
-              data-testid="overview-row"
-              [attr.data-path]="file.path"
-              [attr.data-kind]="file.kind"
-              (click)="select(file.nodeId)"
-            >
-              <span class="chip">{{ 'review.overview.fileKinds.' + file.kind | translate }}</span>
-              @if (file.from) {
-                <code>{{ file.from }} → {{ file.path }}</code>
-              } @else {
-                <code>{{ file.path }}</code>
-              }
+              <code [title]="label(caller.node)">{{ label(caller.node) }}</code>
+              <span
+                class="pill"
+                [class]="caller.tested ? 'pill add' : 'pill imp'"
+                data-testid="tested-badge"
+                [attr.data-tested]="caller.tested"
+              >
+                {{
+                  (caller.tested ? 'review.overview.tested' : 'review.overview.untested')
+                    | translate
+                }}
+              </span>
+              <span class="mt" data-testid="overview-row-metric">{{
+                'review.overview.calls' | translate: { name: label(caller.calls) }
+              }}</span>
             </button>
           </li>
         }
@@ -122,22 +183,30 @@
   }
 
   @if (filter() === null && groups().length > 0) {
-    <section data-testid="overview-group" data-group="repeated">
-      <h4>{{ 'review.overview.repeated' | translate }}</h4>
-      <ul>
+    <section class="sec" data-testid="overview-group" data-group="repeated">
+      <h3>
+        {{ 'review.overview.repeated' | translate }}
+        <span class="r"
+          ><span class="pill n" data-testid="overview-group-count">{{
+            groups().length
+          }}</span></span
+        >
+      </h3>
+      <ul class="lst">
         @for (group of groups(); track group.representative) {
-          <li>
+          <li class="repeated">
             <button
               type="button"
               data-testid="overview-row"
               [attr.data-repeated]="group.representative"
+              [title]="group.text"
               (click)="select(group.representative)"
             >
-              {{ group.text }}
+              <span class="nm">{{ group.text }}</span>
             </button>
             <button
               type="button"
-              class="members-toggle"
+              class="iconbtn members-toggle"
               data-testid="repeated-members-toggle"
               [attr.aria-expanded]="unfolded().has(group.representative)"
               [attr.aria-label]="'review.overview.repeatedMembers' | translate"
@@ -146,13 +215,14 @@
               {{ unfolded().has(group.representative) ? '▾' : '▸' }}
             </button>
             @if (unfolded().has(group.representative)) {
-              <ul class="members">
+              <ul class="members lst">
                 @for (member of group.members; track member) {
                   <li>
                     <button
                       type="button"
                       data-testid="repeated-member"
                       [attr.data-node-id]="member"
+                      [title]="label(member)"
                       (click)="select(member)"
                     >
                       <code>{{ label(member) }}</code>
@@ -167,47 +237,32 @@
     </section>
   }
 
-  @if (shows('couplings') && summary().couplingsAdded.length > 0) {
-    <section data-testid="overview-group" data-group="couplings">
-      <h4>{{ 'review.overview.couplings' | translate }}</h4>
-      <ul class="couplings">
-        @for (coupling of summary().couplingsAdded; track $index) {
-          <li data-testid="overview-coupling">
-            <code>{{ coupling.from }} → {{ coupling.to }}</code>
-          </li>
+  @if (filter() === null && summary().formatOnlyFiles.length > 0) {
+    <div class="sec">
+      <p class="empty" data-testid="overview-format-only">
+        {{ 'review.overview.formatOnly' | translate }}
+        @for (file of summary().formatOnlyFiles; track file.path) {
+          <a
+            href="#"
+            class="mono"
+            data-testid="overview-format-file"
+            [title]="path(file.path)"
+            (click)="$event.preventDefault(); select(file.node)"
+            >{{ path(file.path) }}</a>,
         }
-      </ul>
-    </section>
+        {{ 'review.overview.formatOnlyNote' | translate }}
+      </p>
+    </div>
   }
 
-  @if (shows('out-of-diff') && summary().outOfDiff.length > 0) {
-    <section data-testid="overview-group" data-group="out-of-diff">
-      <h4>{{ 'review.overview.outOfDiff' | translate }}</h4>
-      <ul>
-        @for (caller of summary().outOfDiff; track caller.node) {
-          <li>
-            <button
-              type="button"
-              data-testid="overview-row"
-              [attr.data-node-id]="caller.node"
-              (click)="select(caller.node)"
-            >
-              <code>{{ label(caller.node) }}</code>
-              <span
-                class="chip"
-                [class.tested]="caller.tested"
-                data-testid="tested-badge"
-                [attr.data-tested]="caller.tested"
-              >
-                {{
-                  (caller.tested ? 'review.overview.tested' : 'review.overview.untested')
-                    | translate
-                }}
-              </span>
-            </button>
-          </li>
-        }
-      </ul>
-    </section>
-  }
+  <div class="sec copy">
+    <button
+      type="button"
+      class="iconbtn btn ghost sm"
+      data-testid="copy-review"
+      (click)="copyReview.emit()"
+    >
+      {{ (copied() ? 'review.overview.copied' : 'review.overview.copy') | translate }}
+    </button>
+  </div>
 </div>

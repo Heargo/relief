@@ -60,6 +60,7 @@ import { impactMarks } from '../../../review/helpers/impact.logic';
 import { InspectorBusiness } from '../../business/inspector.business';
 import { impactStats, nodeChangeSummary } from '../../helpers/inspector.logic';
 import { whereAmI } from '../../../review/helpers/orientation.logic';
+import { filePart, shortName, systemPathOf } from '../../../review/helpers/reading-rows.logic';
 import { nodeLabel, symbolStatusCounts } from '../../../review/helpers/review-summary.logic';
 import { RulesBusiness } from '../../../rules/business/rules.business';
 import { RuleBoxComponent } from '../../../rules/components/rule-box/rule-box.component';
@@ -175,7 +176,7 @@ const CHANGED_FILES_LEVEL = 2;
     CoChangeBusiness,
   ],
   templateUrl: './map-page.component.html',
-  styleUrl: './map-page.component.scss',
+  styleUrls: ['./map-page.component.scss', './map-page-left-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapPageComponent implements OnInit {
@@ -365,6 +366,17 @@ export class MapPageComponent implements OnInit {
     const kind = id ? this.map.info(id)?.kind : undefined;
     return kind ? this.language.t(`map.kinds.${kind}`) : '';
   });
+  /** Where the inspected thing is: the path of the file of a node, the two ends of an edge. */
+  protected readonly inspectorCrumb = computed(() => {
+    const bundle = this.map.selectedBundle();
+    if (bundle) return this.map.label(bundle.box);
+    const edge = this.map.selectedEdge();
+    if (edge) return `${this.map.label(edge.from)} → ${this.map.label(edge.to)}`;
+    const id = this.map.selectedNodeId();
+    if (!id) return '';
+    const { path } = filePart(id);
+    return path !== id ? path : this.map.label(id);
+  });
   protected readonly edgeHeuristic = computed(
     () => this.map.selectedEdge()?.links.some((l) => l.precision === 'syntactic') ?? false,
   );
@@ -399,6 +411,12 @@ export class MapPageComponent implements OnInit {
     const snapshot = this.repo.snapshot();
     return snapshot ? overviewOf(snapshot) : null;
   });
+  /** The kinds of links of the repository, as one line: "12 imports · 8 calls". */
+  protected linkLine(overview: { links: Record<string, number> }): string {
+    return Object.entries(overview.links)
+      .map(([kind, count]) => `${count} ${this.language.t(`explore.overview.linkKinds.${kind}`)}`)
+      .join(' · ');
+  }
   /** The riskiest symbols of the head. */
   protected readonly hotspotRows = computed(() => {
     const snapshot = this.repo.snapshot();
@@ -972,6 +990,34 @@ export class MapPageComponent implements OnInit {
     const selected = this.map.selectedNodeId();
     if (selected && this.reading.has(selected)) return selected;
     return this.reading.ids().find((id) => !this.reading.isSeen(id)) ?? null;
+  });
+
+  /** The entry of the sticky bar as read there: its place in the order and its short name. */
+  protected readonly barLabel = computed<string | null>(() => {
+    const id = this.barCurrent();
+    if (!id) return null;
+    return `${this.reading.ids().indexOf(id) + 1}. ${shortName(id)}`;
+  });
+  protected readonly barTitle = computed(() => {
+    const id = this.barCurrent();
+    return id ? nodeLabel(id) : '';
+  });
+
+  /** The commits of the range, for the figures line of the PR card. */
+  protected readonly commitCount = computed(
+    () => this.rangePicker.count() ?? this.reading.commitRows().length,
+  );
+
+  /** The system folder of an entry of the reading order, the key of its group. */
+  protected readonly systemOf = computed(() => {
+    const snapshot = this.repo.snapshot();
+    return snapshot ? systemPathOf(snapshot.graph) : () => null;
+  });
+
+  /** The branch under the repository name; none while the working tree is the source. */
+  protected readonly branchRef = computed(() => {
+    const ref = this.repo.ref();
+    return ref && ref !== 'WORKTREE' && ref !== 'INDEX' ? ref : null;
   });
 
   protected skipCurrent(): void {

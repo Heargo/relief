@@ -1,15 +1,68 @@
-.overview {
-  padding: 12px 14px;
+// The overview of the right panel, like overviewHTML() in the mockup: tiles, then groups of rows
+// that stay on one line (name in mono cut with an ellipsis, pill, metric on the right).
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
 
-  h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
+.tile {
+  display: block;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--relief-line);
+  border-radius: 8px;
+  background: var(--relief-panel);
+  color: inherit;
+  text-align: left;
+
+  &:hover {
+    border-color: var(--relief-line-2);
+    background: var(--relief-panel-2);
+    color: inherit;
   }
 
-  h4 {
-    margin: 12px 0 4px;
-    font-size: 12px;
+  &.on {
+    border-color: var(--relief-accent);
+    box-shadow: 0 0 0 1px var(--relief-accent);
+  }
+
+  &.quiet {
+    opacity: 0.5;
+  }
+
+  strong {
+    display: block;
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    line-height: 1.1;
+  }
+
+  span {
+    display: block;
     color: var(--relief-muted);
+    font-size: 11.5px;
+  }
+
+  &.brk strong {
+    color: var(--relief-del);
+  }
+
+  &.viol strong {
+    color: var(--relief-viol);
+  }
+
+  &.add strong {
+    color: var(--relief-add);
+  }
+
+  &.imp strong {
+    color: var(--relief-impact);
+  }
+
+  &.zero strong {
+    color: var(--relief-faint);
   }
 }
 
@@ -19,89 +72,118 @@ ul {
   list-style: none;
 }
 
-button:not(.iconbtn) {
+.lst > li {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: baseline;
-  width: 100%;
-  padding: 4px 6px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
+  gap: 8px;
+  align-items: center;
+  margin: 0 -8px;
+  border-radius: 6px;
+  font-size: 12.5px;
 
   &:hover {
-    background: var(--relief-node-open);
+    background: var(--relief-panel-2);
+  }
+
+  > button:not(.iconbtn) {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+    padding: 5px 8px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  &[data-testid='overview-coupling'] {
+    padding: 5px 8px;
+  }
+
+  &.repeated {
+    flex-wrap: wrap;
   }
 }
 
-code {
-  word-break: break-all;
+code,
+.nm {
+  flex: 1;
+  min-width: 0;
+  overflow: clip;
+  font-family: ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.hint {
+.nm {
+  font-family: inherit;
+}
+
+.mt {
+  flex: none;
   color: var(--relief-muted);
-}
-
-.chip {
-  padding: 0 6px;
-  border: 1px solid var(--relief-line-2);
-  border-radius: 8px;
-  font-size: 11px;
-
-  &.breaking {
-    border-color: var(--relief-del);
-    color: var(--relief-del);
-  }
-
-  &.tested {
-    border-color: var(--relief-add);
-    color: var(--relief-add);
-  }
+  font-size: 11.5px;
+  white-space: nowrap;
 }
 
 .quiet {
   opacity: 0.65;
 }
 
+.existing {
+  margin-top: 6px;
+
+  summary {
+    color: var(--relief-faint);
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+}
+
 .members-toggle {
-  width: auto;
+  flex: none;
   padding: 0 6px;
+  border-color: transparent;
 }
 
 .members {
+  flex-basis: 100%;
   padding-left: 16px;
-}
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.tile {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  font-size: 11px;
-
-  strong {
-    color: var(--relief-fg);
-    font-size: 18px;
-  }
-
-  &.on {
-    border-color: var(--relief-fg);
-    color: var(--relief-fg);
+  button {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    padding: 3px 6px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
   }
 }
 
-.couplings li {
-  padding: 4px 6px;
+.empty {
+  margin: 0;
+  color: var(--relief-faint);
   font-size: 12px;
+
+  a {
+    color: var(--relief-muted);
+    font-family: ui-monospace, monospace;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--relief-fg);
+    }
+  }
+}
+
+.copy {
+  border-bottom: 0;
 }

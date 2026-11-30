@@ -8,12 +8,15 @@ import { tid } from '../helpers/ui';
 
 // Contract with the UI (ticket K05), on acme-shop opened WITHOUT a range (`// @no-range` on the
 // second line makes wdio.base.ts start the app on the repository alone):
-//  - `compare-section` reads source -> merged into -> destination: `compare-source` (button),
-//    `compare-merged-into` ("merged into"), `compare-destination` (button);
+//  - `compare-section` holds one frame `compare-control` with `compare-source` (button: a small
+//    "Source" label and the ref), the arrow `compare-arrow`, `compare-destination` (button) and
+//    the swap `range-swap`; the three old chips ("Working tree" / "merged into" / "main") are gone,
+//    so is `compare-merged-into`;
 //  - without configuration the source is "Working tree" and the destination `main`;
 //  - each button opens the `range-popover` (`range-option` rows, tab `range-tab-branches`); picking
 //    a row sets the range `destination...source` (URL `?range=`);
-//  - `compare-default` ("Set as default") writes `.relief/settings.json`; the app reads it back
+//  - `compare-default` ("Set as default") is an entry of the `range-popover` (no free button under
+//    the control) and writes `.relief/settings.json`; the app reads it back
 //    when it is opened again without a range.
 const PROMO = 'feat/promo-codes';
 const settingsFile = () =>
@@ -34,9 +37,15 @@ after(clearSettings);
 it('shows the working tree merged into main without any configuration', async () => {
   clearSettings();
   await openRelief({ size: { width: 1280, height: 800 } });
-  await expect(tid('compare-source')).toHaveText('Working tree');
-  await expect(tid('compare-merged-into')).toHaveText(expect.stringContaining('merged into'));
-  await expect(tid('compare-destination')).toHaveText('main');
+  await expect(tid('compare-source')).toHaveText(expect.stringContaining('Working tree'));
+  await expect(tid('compare-merged-into')).not.toBeExisting();
+  await expect(tid('compare-destination')).toHaveText(expect.stringContaining('main'));
+  await expect(tid('compare-default')).not.toBeDisplayed();
+  // No "WORKTREE" caption in the panel head: the branch is a small `⎇ …` line.
+  const head = await browser.execute(
+    () => (document.querySelector('[data-testid="workspace-header"]') as HTMLElement).innerText,
+  );
+  expect(head.toUpperCase()).not.toContain('WORKTREE');
 });
 
 it('changing the source changes the map: main merged into main is empty', async () => {
@@ -44,7 +53,7 @@ it('changing the source changes the map: main merged into main is empty', async 
   await openRelief({ size: { width: 1280, height: 800 } });
   await tid('pr-stats').waitForExist();
   await pick('compare-source', PROMO);
-  await expect(tid('compare-source')).toHaveText(PROMO);
+  await expect(tid('compare-source')).toHaveText(expect.stringContaining(PROMO));
   await expect(tid('pr-stats')).toHaveAttribute('data-files', '15');
   expect(new URL(await browser.getUrl()).searchParams.get('range')).toBe(`main...${PROMO}`);
 
@@ -56,11 +65,13 @@ it('"Set as default" survives a reload of the app', async () => {
   clearSettings();
   await openRelief({ size: { width: 1280, height: 800 } });
   await pick('compare-source', PROMO);
+  await tid('compare-source').click();
+  await tid('range-popover').waitForDisplayed();
   await tid('compare-default').click();
 
   await openRelief({ size: { width: 1280, height: 800 } });
-  await expect(tid('compare-source')).toHaveText(PROMO);
-  await expect(tid('compare-destination')).toHaveText('main');
+  await expect(tid('compare-source')).toHaveText(expect.stringContaining(PROMO));
+  await expect(tid('compare-destination')).toHaveText(expect.stringContaining('main'));
   await expect(tid('pr-stats')).toHaveAttribute('data-files', '15');
 });
 

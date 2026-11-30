@@ -74,6 +74,22 @@ export class NodePanelComponent {
     ];
   }
 
+  /** The tone of the status chip: the status of the node in the diff. */
+  protected chipTone(status: string): string {
+    switch (status) {
+      case 'added':
+        return 'add';
+      case 'removed':
+        return 'del';
+      case 'moved':
+        return 'mov';
+      case 'unchanged':
+        return '';
+      default:
+        return 'mod';
+    }
+  }
+
   protected countOf(tab: InspectorTab, facts: NodePanelFacts): number {
     switch (tab) {
       case 'diff':
