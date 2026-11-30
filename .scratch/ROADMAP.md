@@ -239,6 +239,19 @@ Retour du 2026-11-23 : sur une PR de migration, des centaines d'arêtes « new �
 | ✓ | 74 | **R19** Relecture pas à pas | Seules les arêtes de l'élément en cours. | aucun |
 | ✓ | 75 | **U32** Tracés d'arête dans les couloirs | Les arêtes ne traversent plus les boîtes. | U31 |
 
+## Phase 15 : aligner l'app sur la maquette interactive
+
+Le 2026-11-30, les maquettes v3 à v6 sont entrées dans `docs/product/maquette/index.html`, avec la barre de menus de l'app et un exemple multidépôt (`?ws=platform`). L'utilisateur a validé v4, le placement de la comparaison dans la carte de la PR, `n` = « Vu, suivant » et les choix multidépôt. v5 (U28) et v6 (N11) sont déjà dans l'app.
+
+| ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
+| - | - | --- | --- | --- |
+| ☐ | 76 | **R22** `n` marque vu puis avance | Le geste le plus fréquent de la relecture en une touche. | aucun |
+| ☐ | 77 | **R20** Panneau gauche « Mon parcours » | Signaux classés par gravité, barre « Vu, suivant » toujours visible. | aucun |
+| ☐ | 78 | **R21** Vue d'ensemble en tuiles, inspecteur en onglets | Le panneau de droite défile trop ; l'onglet suit d'un nœud à l'autre. | aucun |
+| ☐ | 79 | **U33** Comparaison head → base et ligne de lecture | Vocabulaire à trancher face à K05 (needs-triage). | aucun |
+| ☐ | 80 | **K17** Couloirs par étiquette au niveau Dépôts | Avec beaucoup de dépôts, la carte devient vite illisible. | aucun |
+| ☐ | 81 | **K18** En relecture, les dépôts touchés et liés | Les dépôts sans lien sortent de la carte. | K17 |
+
 ## Plus tard (pas encore de tickets)
 
 Dans l'ordre probable, à transformer en specs quand la v1 est là :
