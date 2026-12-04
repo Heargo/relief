@@ -262,12 +262,23 @@ Demandé le 2026-11-30 : ouvrir relief sur un dossier avec les branches à compa
 | ☐ | 83 | **C05** Options `--source` / `--into` / `--direct` / `--repo` | Relire une PR d'une commande, y compris en multidépôt aux branches nommées différemment. | aucun |
 | ☐ | 84 | **C06** Espace temporaire depuis plusieurs dossiers (needs-info) | Ouvrir plusieurs dépôts sans fichier d'espace ; à confirmer par l'utilisateur. | C05 |
 
+## Phase 17 : Java et Spring Boot
+
+Demandé le 2026-12-04 : lire les dépôts Java, Spring Boot en tête, routes et appels HTTP compris. Décisions dans `languages/spec.md` (« Java ») et `frameworks/spec.md` (« Spring Boot »).
+
+| ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
+| - | - | --- | --- | --- |
+| ☐ | 85 | **L02** Adapter Java | Symboles, imports, appels et signatures d'un dépôt Java. | L01 |
+| ☐ | 86 | **L03** Detector Maven et Gradle | Les systèmes d'un projet multimodule et leurs dépendances. | L02 |
+| ☐ | 87 | **H05** Routes Spring MVC | Les contrôleurs Spring comme routes et points d'entrée. | H01, L03 |
+| ☐ | 88 | **H06** Appels Spring : RestTemplate, WebClient, RestClient, Feign | Les appels entre services Java. | H05 |
+
 ## Plus tard (pas encore de tickets)
 
 Dans l'ordre probable, à transformer en specs quand la v1 est là :
 
 - Précision `resolved` par SCIP (`scip-typescript`, puis les autres indexers).
-- Adapter Java puis Rust.
+- Adapter Rust (Java : phase 17).
 - CI (GitHub Actions) dès que le dépôt a un remote : `just lint`, `just test`, `just e2e` (Linux, `tauri-driver`).
 - Partage d'index par `git notes` ou artefact de CI.
 - Paquets `.dmg` (macOS) et `.msi` (Windows) : `tauri-driver` ne tourne pas sous macOS, à reprendre sur demande.
