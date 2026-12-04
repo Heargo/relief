@@ -85,8 +85,8 @@ describe('optimizeOrder', () => {
   });
 
   it('is deterministic: two runs give the same order', () => {
-    const first = optimizeOrder(GRAPH);
-    const second = optimizeOrder(GRAPH);
+    const first = optimizeOrder(GRAPH, { now: () => 0 });
+    const second = optimizeOrder(GRAPH, { now: () => 0 });
     expect([...first.order]).toEqual([...second.order]);
   });
 
