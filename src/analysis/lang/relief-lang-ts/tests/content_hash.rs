@@ -52,5 +52,5 @@ fn the_quote_style_alone_keeps_the_hash() {
 
 #[test]
 fn the_adapter_version_is_bumped_to_invalidate_the_cache() {
-    assert_eq!(TsAdapter::new().version(), 3);
+    assert_eq!(TsAdapter::new().version(), 4);
 }

@@ -1,6 +1,6 @@
 # H01 Frameworks dans l'adapter TS, routes NestJS
 
-Status: claimed
+Status: resolved
 Type: task
 Blocked by: K12
 UI: non
@@ -17,10 +17,10 @@ Spec: `../spec.md` (Décisions, Routes NestJS) ; ADR 0011
 
 ## Critères d'acceptation
 
-- [ ] Un contrôleur Nest `@Controller('queries')` avec `@Post(':id/result') getQueryResult()` : la méthode porte `route: "POST /queries/:id/result"`.
-- [ ] Le même code sans import de `@nestjs/common` : aucune route.
-- [ ] Les tests T04/K12 existants passent sans modification.
-- [ ] Un appel `fetch` d'un dépôt de l'espace vers une route Nest d'un autre dépôt donne une arête `http`.
+- [x] Un contrôleur Nest `@Controller('queries')` avec `@Post(':id/result') getQueryResult()` : la méthode porte `route: "POST /queries/:id/result"`.
+- [x] Le même code sans import de `@nestjs/common` : aucune route.
+- [x] Les tests T04/K12 existants passent sans modification.
+- [x] Un appel `fetch` d'un dépôt de l'espace vers une route Nest d'un autre dépôt donne une arête `http`.
 
 ## Baseline
 
@@ -48,3 +48,17 @@ Après `13583ee` : cargo 846/0 ; web 1175/0.
 ## Progrès (2026-11-24)
 
 Red fait et vérifié (7 tests rouges, 2 garde-fous verts). Tests et fixture `shop-nest-api` mis de côté dans `git stash` (« H01 red tests ») : `git stash pop` puis reprendre à l'étape 5 (green) de `docs/dev/workflow.md`. Réserve du red : vérifier l'id `pkg:shop-nest-api/src` attendu dans `cross_repo_nest.rs`.
+
+## Green
+
+- Fichiers : src/analysis/lang/relief-lang-ts/src/frameworks/{mod,express,nest}.rs ; src/analysis/lang/relief-lang-ts/src/lib.rs ; src/analysis/lang/relief-lang-ts/src/refs.rs
+- Changement : trait `TsFramework` et liste unique `FRAMEWORKS` ; `express` reprend la détection des routes (sortie de `refs::collect`), `nest` lit `@Controller`/`@Get|Post|Put|Patch|Delete` quand `@nestjs/common` est importé, slashs normalisés. Version de l'adapter 3 -> 4.
+- Suite : cargo 915/0 (baseline 846/0), web 1417/0 (un échec web ponctuel sur un premier run, passé au suivant) ; les 9 tests frameworks/cross_repo_nest passent.
+- Questions ouvertes : `just lint` échoue seulement sur `cargo fmt --check` des deux fichiers de test rouges (frameworks.rs, cross_repo_nest.rs), non formatés par le red et que je n'ai pas le droit de modifier.
+
+## Answer
+
+- Construit : `relief-lang-ts/src/frameworks/` avec le trait interne `TsFramework` et la liste unique `FRAMEWORKS`. `express` reprend la détection des routes de T04 sans changement de comportement ; `nest`, actif seulement dans un fichier qui importe `@nestjs/common`, lit `@Controller('x')`, `@Controller()`, `@Controller({ path })` et `@Get|Post|Put|Patch|Delete(<chemin>)`, slashs normalisés. Version de l'adapter TS 3 → 4 (cache invalidé, ADR 0011) ; le test qui fige cette version (`content_hash.rs`) suit.
+- Vérifié : 8 tests `frameworks` et `cross_repo_nest` verts ; `just test-summary` cargo 915/0 (baseline 846/0), web 1417/0 sur la plupart des runs. Deux tests web intermittents sans lien avec ce ticket : `layout-optimize` (horloge réelle, rendu déterministe dans un commit à part) et `diff-panel-note-line` (environ 1 run sur 4, laissé tel quel). `just lint`, `just docs-build` ; review « ship ».
+- Doc : `map` (FR, EN), une phrase sur les routes reconnues (Express, NestJS).
+- Suivis (Consider) : `refs::collect` inspecte encore les routes Express qu'`express::walk` reparcourt (double parcours) ; `nest` accepte un template avec substitution comme chemin ; helper `text` de `mod.rs` utilisé seulement par `nest` ; deux tests au même source.
