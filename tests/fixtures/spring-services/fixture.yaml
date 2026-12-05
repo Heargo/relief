@@ -1,0 +1,5 @@
+# A Maven project with two Spring modules in one repository: `orders-api` serves routes, `billing` calls them (RestClient and @FeignClient).
+commits:
+  - id: init
+    message: "feat: orders-api and billing"
+    date: "2024-05-01T09:00:00Z"

@@ -3,7 +3,9 @@
 
 use std::collections::HashMap;
 
-use relief_adapter_api::{EntryPoint, Extraction, LinkContext};
+use relief_adapter_api::{
+    EntryPoint, Extraction, LinkContext, http_edge, path_matches, verb_matches,
+};
 use relief_model::{Edge, EdgeKind, Node, NodeId, NodeKind, Precision, Visibility};
 
 use crate::{FileIndex, Import};
@@ -53,6 +55,7 @@ pub(crate) fn link(file: &Node, index: &FileIndex, ctx: &LinkContext<'_>) -> Ext
             }
         }
     }
+    link_http(file, index, ctx, &mut out);
     for s in &index.symbols {
         if let Some(entry_type) = &s.entry_type {
             out.entries.push(EntryPoint {
@@ -213,4 +216,28 @@ fn external_node(name: &str, ctx: &LinkContext<'_>, out: &mut Extraction) -> Nod
     out.nodes
         .push(make(&id, NodeKind::External, "external", &group));
     id
+}
+
+/// `http` edges from the client calls of `index` to the routes of the repository.
+fn link_http(file: &Node, index: &FileIndex, ctx: &LinkContext<'_>, out: &mut Extraction) {
+    let mut targets: Vec<(&NodeId, &String)> = ctx.routes.iter().collect();
+    targets.sort_by_key(|(id, _)| id.to_string());
+    for call in &index.http_calls {
+        let from = file.id.clone().symbol(&call.from);
+        for (to, route) in &targets {
+            let Some((verb, path)) = route.split_once(' ') else {
+                continue;
+            };
+            if *to == &from
+                || !verb_matches(call.verb.as_deref(), verb)
+                || !path_matches(path, &call.path)
+            {
+                continue;
+            }
+            let edge = http_edge(from.clone(), (*to).clone(), call.verb.as_deref());
+            if !out.edges.contains(&edge) {
+                out.edges.push(edge);
+            }
+        }
+    }
 }

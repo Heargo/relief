@@ -1,6 +1,8 @@
 //! Framework modules of the Java adapter: each recognises the routes and entry points of one
 //! framework, in the files that import its package.
 
+use std::collections::HashMap;
+
 use crate::{Import, JNode, text};
 
 mod spring;
@@ -13,6 +15,18 @@ pub(crate) trait JavaFramework {
     fn route(&self, class: JNode<'_>, method: JNode<'_>, bytes: &[u8]) -> Option<String>;
     /// Whether `method` of `class` is the `main` entry point of an application.
     fn is_main(&self, class: JNode<'_>, method: JNode<'_>, bytes: &[u8]) -> bool;
+    /// `(verb, path)` of the HTTP calls made by `method` of `class`. `types` are the declared
+    /// types of the fields and parameters in scope.
+    fn http_calls(
+        &self,
+        _imports: &[Import],
+        _class: JNode<'_>,
+        _method: JNode<'_>,
+        _bytes: &[u8],
+        _types: &HashMap<String, String>,
+    ) -> Vec<(Option<String>, String)> {
+        Vec::new()
+    }
 }
 
 /// The single list of frameworks.

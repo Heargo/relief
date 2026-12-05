@@ -2,9 +2,9 @@
 
 use std::collections::HashMap;
 
-use relief_adapter_api::{Extraction, LanguageAdapter, LinkContext};
+use relief_adapter_api::{Extraction, HttpCallSite, LanguageAdapter, LinkContext};
 use relief_model::{Edge, Node, NodeKind, SignatureVerdict, Span, Visibility};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tree_sitter::{Language, Parser};
 
@@ -53,6 +53,23 @@ pub struct Import {
     pub is_static: bool,
 }
 
+/// A client call with a literal path, from the enclosing symbol.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HttpCall {
+    pub from: String,
+    pub verb: Option<String>,
+    /// Substitutions replaced by the path wildcard.
+    pub path: String,
+}
+
+/// What the adapter keeps of a file for `http_calls`.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CallIndex {
+    http_calls: Vec<HttpCall>,
+}
+
 /// Result of indexing one file.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -65,6 +82,8 @@ pub struct FileIndex {
     pub imports: Vec<Import>,
     /// Type uses and calls from the symbols, duplicates merged.
     pub refs: Vec<Ref>,
+    /// Client calls with a literal path.
+    pub http_calls: Vec<HttpCall>,
     pub warnings: Vec<String>,
 }
 
@@ -100,22 +119,29 @@ impl JavaAdapter {
             counts: HashMap::new(),
             refs: Refs::default(),
             frameworks: Vec::new(),
+            imports: Vec::new(),
+            http_calls: Vec::new(),
         };
         let mut package = None;
-        let mut imports = Vec::new();
         let mut cursor = root.walk();
         for child in root.children(&mut cursor) {
             match child.kind() {
                 "package_declaration" => package = package_name(child, bytes),
                 "import_declaration" => {
-                    imports.extend(import_of(child, bytes));
-                    walker.frameworks = frameworks::active(&imports);
+                    walker.imports.extend(import_of(child, bytes));
+                    walker.frameworks = frameworks::active(&walker.imports);
                 }
                 kind if is_type(kind) => walker.visit_type(child, None),
                 _ => {}
             }
         }
-        let Walker { symbols, refs, .. } = walker;
+        let Walker {
+            symbols,
+            refs,
+            imports,
+            http_calls,
+            ..
+        } = walker;
         let mut found = refs.out;
         found.retain(|r| symbols.iter().any(|s| s.name == r.from));
         FileIndex {
@@ -123,6 +149,7 @@ impl JavaAdapter {
             symbols,
             imports,
             refs: found,
+            http_calls,
             warnings,
         }
     }
@@ -134,7 +161,7 @@ impl LanguageAdapter for JavaAdapter {
     }
 
     fn version(&self) -> u32 {
-        2
+        3
     }
 
     fn handles(&self, lang: &str) -> bool {
@@ -156,12 +183,18 @@ impl LanguageAdapter for JavaAdapter {
     fn link_affected(
         &self,
         _path: &str,
-        _index: Option<&str>,
+        index: Option<&str>,
         _ctx: &LinkContext<'_>,
         added: &std::collections::HashSet<String>,
-        _routes_changed: bool,
+        routes_changed: bool,
     ) -> bool {
-        !added.is_empty()
+        if !added.is_empty() {
+            return true;
+        }
+        routes_changed
+            && index
+                .and_then(|j| serde_json::from_str::<CallIndex>(j).ok())
+                .is_none_or(|i| !i.http_calls.is_empty())
     }
 
     fn symbol_signatures(&self, path: &str, bytes: &[u8]) -> Vec<(String, String)> {
@@ -180,9 +213,16 @@ impl LanguageAdapter for JavaAdapter {
     }
 
     fn extract(&self, file: &Node, bytes: &[u8]) -> Extraction {
+        self.extract_indexed(file, bytes).0
+    }
+
+    fn extract_indexed(&self, file: &Node, bytes: &[u8]) -> (Extraction, Option<String>) {
         let id = file.id.to_string();
         let path = id.split_once("::file:").map_or(id.as_str(), |(_, p)| p);
         let index = self.index_file(path, bytes);
+        let calls = CallIndex {
+            http_calls: index.http_calls,
+        };
         let nodes = index
             .symbols
             .into_iter()
@@ -207,12 +247,29 @@ impl LanguageAdapter for JavaAdapter {
                 labels: None,
             })
             .collect();
-        Extraction {
+        let extraction = Extraction {
             nodes,
             edges: Vec::<Edge>::new(),
             warnings: index.warnings,
             entries: Vec::new(),
-        }
+        };
+        (extraction, serde_json::to_string(&calls).ok())
+    }
+
+    fn http_calls(&self, file: &Node, index: Option<&str>) -> Vec<HttpCallSite> {
+        let Some(index) = index.and_then(|json| serde_json::from_str::<CallIndex>(json).ok())
+        else {
+            return Vec::new();
+        };
+        index
+            .http_calls
+            .into_iter()
+            .map(|c| HttpCallSite {
+                from: file.id.clone().symbol(&c.from),
+                verb: c.verb,
+                path: c.path,
+            })
+            .collect()
     }
 
     fn link(&self, file: &Node, bytes: &[u8], ctx: &LinkContext<'_>) -> Extraction {
@@ -306,6 +363,8 @@ struct Walker<'a> {
     refs: Refs,
     /// Frameworks active in the file.
     frameworks: Vec<&'static dyn frameworks::JavaFramework>,
+    imports: Vec<Import>,
+    http_calls: Vec<HttpCall>,
 }
 
 impl Walker<'_> {
@@ -413,6 +472,25 @@ impl Walker<'_> {
         let mut params = Vars::new();
         if let Some(formal) = decl.child_by_field_name("parameters") {
             typed_names(formal, self.bytes, &mut params);
+        }
+        if !decl.has_error() && !constructor {
+            let mut types: Vars = self
+                .refs
+                .fields
+                .iter()
+                .flatten()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect();
+            types.extend(params.clone());
+            for f in &self.frameworks {
+                for (verb, path) in f.http_calls(&self.imports, class, decl, self.bytes, &types) {
+                    self.http_calls.push(HttpCall {
+                        from: unique.clone(),
+                        verb,
+                        path,
+                    });
+                }
+            }
         }
         let tvars = type_var_names(decl, self.bytes);
         let tvars_len = self.refs.tvars.len();
