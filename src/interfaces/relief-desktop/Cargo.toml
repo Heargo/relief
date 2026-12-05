@@ -21,6 +21,7 @@ clap = { version = "4", features = ["derive"] }
 relief-app = { path = "../../app/relief-app" }
 relief-detect = { path = "../../analysis/relief-detect" }
 relief-lang-python = { path = "../../analysis/lang/relief-lang-python" }
+relief-lang-java = { path = "../../analysis/lang/relief-lang-java" }
 relief-lang-ts = { path = "../../analysis/lang/relief-lang-ts" }
 relief-model = { path = "../../domain/relief-model" }
 serde = { version = "1", features = ["derive"] }

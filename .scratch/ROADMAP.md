@@ -268,7 +268,7 @@ Demandé le 2026-12-04 : lire les dépôts Java, Spring Boot en tête, routes et
 
 | ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
 | - | - | --- | --- | --- |
-| ☐ | 85 | **L02** Adapter Java | Symboles, imports, appels et signatures d'un dépôt Java. | L01 |
+| ✓ | 85 | **L02** Adapter Java | Symboles, imports, appels et signatures d'un dépôt Java. | L01 |
 | ☐ | 86 | **L03** Detector Maven et Gradle | Les systèmes d'un projet multimodule et leurs dépendances. | L02 |
 | ☐ | 87 | **H05** Routes Spring MVC | Les contrôleurs Spring comme routes et points d'entrée. | H01, L03 |
 | ☐ | 88 | **H06** Appels Spring : RestTemplate, WebClient, RestClient, Feign | Les appels entre services Java. | H05 |

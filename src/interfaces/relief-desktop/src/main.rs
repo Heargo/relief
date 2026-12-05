@@ -7,6 +7,7 @@ use std::sync::Arc;
 use clap::Parser;
 use relief_app::{DataDirEnv, RangeSpec, Session, SessionOptions, Workspace};
 use relief_detect::default_detectors;
+use relief_lang_java::JavaAdapter;
 use relief_lang_python::PythonAdapter;
 use relief_lang_ts::TsAdapter;
 
@@ -26,7 +27,11 @@ fn open_session(path: &Path, range: Option<RangeSpec>) -> Result<Session, relief
         data_dir: Some(DataDirEnv::from_process()),
         range,
         detectors: default_detectors(),
-        adapters: vec![Box::new(TsAdapter::new()), Box::new(PythonAdapter::new())],
+        adapters: vec![
+            Box::new(TsAdapter::new()),
+            Box::new(PythonAdapter::new()),
+            Box::new(JavaAdapter::new()),
+        ],
     };
     // A `.relief.json` file, or a folder that holds one, is a workspace.
     if Workspace::locate(path).is_some() {

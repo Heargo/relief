@@ -1,0 +1,173 @@
+---
+source: src/app/relief-app/tests/java_diff.rs
+expression: diff()
+---
+{
+  "baseResolved": "344af4f",
+  "diff": {
+    "base": "344af4f4f01643c126d25180b2f3acb7add72159",
+    "edges": [
+      {
+        "commit": "a8adae34e03cac73f770d7542eef7fe8bf1fec5b",
+        "from": "pkg:java-shop/src/main/java/com/acme/shop/billing::file:src/main/java/com/acme/shop/billing/PriceCalculator.java",
+        "kind": "imports",
+        "status": "added",
+        "to": "pkg:java-shop/src/main/java/com/acme/shop/core/money::file:src/main/java/com/acme/shop/core/money/Money.java"
+      },
+      {
+        "commit": "a8adae34e03cac73f770d7542eef7fe8bf1fec5b",
+        "from": "pkg:java-shop/src/main/java/com/acme/shop/web::file:src/main/java/com/acme/shop/web/Checkout.java",
+        "kind": "imports",
+        "status": "added",
+        "to": "pkg:java-shop/src/main/java/com/acme/shop/core/money::file:src/main/java/com/acme/shop/core/money/Money.java"
+      },
+      {
+        "commit": null,
+        "from": "pkg:java-shop/src/main/java/com/acme/shop/billing::file:src/main/java/com/acme/shop/billing/PriceCalculator.java::sym:PriceCalculator.total",
+        "kind": "references",
+        "status": "moved",
+        "to": "pkg:java-shop/src/main/java/com/acme/shop/core/money::file:src/main/java/com/acme/shop/core/money/Money.java::sym:Money"
+      },
+      {
+        "commit": null,
+        "from": "pkg:java-shop/src/main/java/com/acme/shop/web::file:src/main/java/com/acme/shop/web/Checkout.java::sym:Checkout.quote",
+        "kind": "references",
+        "status": "moved",
+        "to": "pkg:java-shop/src/main/java/com/acme/shop/core/money::file:src/main/java/com/acme/shop/core/money/Money.java::sym:Money"
+      },
+      {
+        "commit": null,
+        "from": "pkg:java-shop/src/main/java/com/acme/shop/billing::file:src/main/java/com/acme/shop/billing/PriceCalculator.java",
+        "kind": "imports",
+        "status": "removed",
+        "to": "pkg:java-shop/src/main/java/com/acme/shop/core::file:src/main/java/com/acme/shop/core/Money.java"
+      },
+      {
+        "commit": null,
+        "from": "pkg:java-shop/src/main/java/com/acme/shop/web::file:src/main/java/com/acme/shop/web/Checkout.java",
+        "kind": "imports",
+        "status": "removed",
+        "to": "pkg:java-shop/src/main/java/com/acme/shop/core::file:src/main/java/com/acme/shop/core/Money.java"
+      }
+    ],
+    "files": [
+      {
+        "linesAdded": 2,
+        "linesRemoved": 2,
+        "path": "src/main/java/com/acme/shop/billing/PriceCalculator.java"
+      },
+      {
+        "linesAdded": 13,
+        "linesRemoved": 10,
+        "path": "src/main/java/com/acme/shop/core/Item.java"
+      },
+      {
+        "linesAdded": 1,
+        "linesRemoved": 1,
+        "path": "src/main/java/com/acme/shop/core/money/Money.java"
+      },
+      {
+        "linesAdded": 2,
+        "linesRemoved": 2,
+        "path": "src/main/java/com/acme/shop/web/Checkout.java"
+      }
+    ],
+    "head": "4d4697ecad7dd65eccbf2abfe28f1278c30c06c7",
+    "nodes": [
+      {
+        "id": "pkg:java-shop/src/main/java/com/acme/shop/core/money",
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "status": "added"
+      },
+      {
+        "id": "pkg:java-shop/src/main/java/com/acme/shop/core/money::file:src/main/java/com/acme/shop/core/money/Money.java",
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "status": "added"
+      },
+      {
+        "body": true,
+        "id": "pkg:java-shop/src/main/java/com/acme/shop/billing::file:src/main/java/com/acme/shop/billing/PriceCalculator.java::sym:PriceCalculator",
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "status": "modified"
+      },
+      {
+        "body": true,
+        "id": "pkg:java-shop/src/main/java/com/acme/shop/billing::file:src/main/java/com/acme/shop/billing/PriceCalculator.java::sym:PriceCalculator.total",
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "signature": {
+          "after": "public Money total(List<Item> items, String currency)",
+          "before": "public Money total(List<Item> items)",
+          "breaking": true,
+          "internal": false,
+          "reason": {
+            "code": "paramRequiredAdded",
+            "param": "currency"
+          }
+        },
+        "status": "modified"
+      },
+      {
+        "body": false,
+        "from": "pkg:java-shop/src/main/java/com/acme/shop/core::file:src/main/java/com/acme/shop/core/Money.java::sym:Money",
+        "id": "pkg:java-shop/src/main/java/com/acme/shop/core/money::file:src/main/java/com/acme/shop/core/money/Money.java::sym:Money",
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "status": "moved"
+      },
+      {
+        "body": false,
+        "from": "pkg:java-shop/src/main/java/com/acme/shop/core::file:src/main/java/com/acme/shop/core/Money.java::sym:Money.Money",
+        "id": "pkg:java-shop/src/main/java/com/acme/shop/core/money::file:src/main/java/com/acme/shop/core/money/Money.java::sym:Money.Money",
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "status": "moved"
+      },
+      {
+        "body": false,
+        "from": "pkg:java-shop/src/main/java/com/acme/shop/core::file:src/main/java/com/acme/shop/core/Money.java::sym:Money.cents",
+        "id": "pkg:java-shop/src/main/java/com/acme/shop/core/money::file:src/main/java/com/acme/shop/core/money/Money.java::sym:Money.cents",
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "status": "moved"
+      },
+      {
+        "body": true,
+        "id": "pkg:java-shop/src/main/java/com/acme/shop/web::file:src/main/java/com/acme/shop/web/Checkout.java::sym:Checkout",
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "status": "modified"
+      },
+      {
+        "body": true,
+        "id": "pkg:java-shop/src/main/java/com/acme/shop/web::file:src/main/java/com/acme/shop/web/Checkout.java::sym:Checkout.quote",
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "status": "modified"
+      },
+      {
+        "id": "pkg:java-shop/src/main/java/com/acme/shop/core::file:src/main/java/com/acme/shop/core/Money.java",
+        "linesAdded": 0,
+        "linesRemoved": 0,
+        "status": "removed"
+      }
+    ]
+  },
+  "formatOnly": {
+    "files": 1,
+    "linesAdded": 13,
+    "linesRemoved": 10
+  },
+  "formatOnlyPaths": [
+    "src/main/java/com/acme/shop/core/Item.java"
+  ],
+  "renames": [
+    {
+      "from": "src/main/java/com/acme/shop/core/Money.java",
+      "to": "src/main/java/com/acme/shop/core/money/Money.java"
+    }
+  ]
+}
