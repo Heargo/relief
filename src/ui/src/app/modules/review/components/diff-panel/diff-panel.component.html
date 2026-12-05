@@ -1,18 +1,34 @@
 <section class="diff-panel" data-testid="diff-panel">
   <header class="head">
     <h4>{{ 'review.diffPanel.title' | translate }}</h4>
-    <button
-      pButton
-      type="button"
-      size="small"
-      severity="secondary"
-      [text]="true"
-      data-testid="diff-expand"
-      [attr.aria-pressed]="wide()"
-      (click)="toggleWide.emit()"
-    >
-      {{ (wide() ? 'review.diffPanel.collapse' : 'review.diffPanel.expand') | translate }}
-    </button>
+    <span class="head-actions">
+      @if (wide()) {
+        <button
+          type="button"
+          class="iconbtn"
+          data-testid="diff-view-toggle"
+          [attr.data-view]="panel.view()"
+          (click)="panel.toggleView()"
+        >
+          {{
+            (panel.view() === 'split' ? 'review.diffPanel.unified' : 'review.diffPanel.split')
+              | translate
+          }}
+        </button>
+      }
+      <button
+        pButton
+        type="button"
+        size="small"
+        severity="secondary"
+        [text]="true"
+        data-testid="diff-expand"
+        [attr.aria-pressed]="wide()"
+        (click)="toggleWide.emit()"
+      >
+        {{ (wide() ? 'review.diffPanel.collapse' : 'review.diffPanel.expand') | translate }}
+      </button>
+    </span>
   </header>
   @if (panel.error(); as error) {
     <p class="state error" data-testid="diff-error">{{ error }}</p>
@@ -48,39 +64,121 @@
         [attr.data-node-id]="block.nodeId"
         [attr.data-status]="block.status"
       >
-        @if (blocks().length > 1) {
-          <h5 class="symbol">{{ block.nodeId }}</h5>
+        @if (blocks().length > 1 || block.members.length > 1) {
+          @for (member of block.members; track member.nodeId) {
+            <h5 class="symbol">{{ member.nodeId }}</h5>
+          }
         }
-        @if (block.signature; as signature) {
-          <div class="signature" data-testid="diff-signature">
-            <code class="before" data-testid="signature-before">{{ signature.before }}</code>
-            <code class="after" data-testid="signature-after">{{ signature.after }}</code>
-            <p>
-              <span
-                class="badge"
-                data-testid="signature-badge"
-                [attr.data-breaking]="signature.breaking"
-              >
-                {{
-                  (signature.breaking ? 'review.diffPanel.breaking' : 'review.diffPanel.compatible')
+        @for (member of block.members; track member.nodeId) {
+          @if (member.signature; as signature) {
+            <div class="signature" data-testid="diff-signature">
+              <code class="before" data-testid="signature-before">{{ signature.before }}</code>
+              <code class="after" data-testid="signature-after">{{ signature.after }}</code>
+              <p>
+                <span
+                  class="badge"
+                  data-testid="signature-badge"
+                  [attr.data-breaking]="signature.breaking"
+                >
+                  {{
+                    (signature.breaking
+                      ? 'review.diffPanel.breaking'
+                      : 'review.diffPanel.compatible'
+                    ) | translate
+                  }}
+                </span>
+                @if (member.reason; as reason) {
+                  <span class="reason" data-testid="signature-reason">{{
+                    reason.key | translate: reason.params
+                  }}</span>
+                }
+                <span class="visibility" data-testid="signature-visibility">{{
+                  (signature.internal ? 'review.diffPanel.internal' : 'review.diffPanel.publicApi')
                     | translate
-                }}
-              </span>
-              @if (block.reason; as reason) {
-                <span class="reason" data-testid="signature-reason">{{
-                  reason.key | translate: reason.params
                 }}</span>
-              }
-              <span class="visibility" data-testid="signature-visibility">{{
-                (signature.internal ? 'review.diffPanel.internal' : 'review.diffPanel.publicApi')
-                  | translate
-              }}</span>
-            </p>
+              </p>
+            </div>
+          }
+        }
+        @if (block.head !== null) {
+          <div class="more">
+            <button
+              type="button"
+              class="iconbtn"
+              data-testid="diff-more-above"
+              (click)="panel.more(block.nodeId, 'above')"
+            >
+              {{ 'review.diffPanel.moreAbove' | translate: { count: moreLines } }}
+            </button>
           </div>
         }
-        <pre
-          class="lines"
-        ><code>@for (line of block.lines; track $index) {<span class="line" data-testid="diff-line" [attr.data-kind]="line.kind" [attr.data-old-line]="line.oldLine" [attr.data-new-line]="line.newLine"><span class="g">{{ line.oldLine }}</span><span class="g">{{ line.newLine }}</span><span class="mark">{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '-' : ' ' }}</span><span class="t" data-testid="diff-line-text">{{ line.text }}</span></span>}</code></pre>
+        @if (panel.view() === 'split') {
+          <div class="split" data-testid="diff-split">
+            @for (row of block.rows; track $index) {
+              <div class="row" data-testid="diff-row">
+                @for (cell of [row.left, row.right]; track $index) {
+                  <div
+                    class="cell"
+                    [attr.data-kind]="cell?.kind ?? 'empty'"
+                    (mouseenter)="hover(owner(block, cell?.newLine), cell?.newLine)"
+                    (mouseleave)="hover(block.nodeId, null)"
+                  >
+                    @if (cell; as line) {
+                      <span class="g">{{ $index === 0 ? line.oldLine : line.newLine }}</span>
+                      @if (line.html !== null) {
+                        <span
+                          class="t"
+                          data-testid="diff-line-text"
+                          [innerHTML]="line.html | trustHtml"
+                          (click)="clickCode($event)"
+                        ></span>
+                      } @else {
+                        <span class="t" data-testid="diff-line-text">{{ line.text }}</span>
+                      }
+                      @if ($index === 1 && line.newLine !== null) {
+                        <button
+                          type="button"
+                          class="add-note"
+                          data-testid="diff-line-add-note"
+                          [attr.aria-label]="'review.notes.add' | translate"
+                          (click)="
+                            noteLine.emit({ node: owner(block, line.newLine), line: line.newLine })
+                          "
+                        >
+                          ✎
+                        </button>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <pre
+            class="lines"
+          ><code>@for (line of block.lines; track $index) {<span class="line" data-testid="diff-line" (mouseenter)="hover(owner(block, line.newLine), line.newLine)" (mouseleave)="hover(block.nodeId, null)" [attr.data-kind]="line.kind" [attr.data-old-line]="line.oldLine" [attr.data-new-line]="line.newLine"><span class="g">{{ line.oldLine }}</span><span class="g">{{ line.newLine }}</span><span class="mark">{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '-' : ' ' }}</span>@if (line.html !== null) {<span class="t" data-testid="diff-line-text" [innerHTML]="line.html | trustHtml" (click)="clickCode($event)"></span>} @else {<span class="t" data-testid="diff-line-text">{{ line.text }}</span>}@if (line.newLine !== null && line.newLine !== undefined) {<button type="button" class="add-note" data-testid="diff-line-add-note" [attr.aria-label]="'review.notes.add' | translate" (click)="noteLine.emit({ node: owner(block, line.newLine), line: line.newLine })">✎</button>}</span>}</code></pre>
+        }
+        @if (block.head !== null) {
+          <div class="more">
+            <button
+              type="button"
+              class="iconbtn"
+              data-testid="diff-more-below"
+              (click)="panel.more(block.members[block.members.length - 1].nodeId, 'below')"
+            >
+              {{ 'review.diffPanel.moreBelow' | translate: { count: moreLines } }}
+            </button>
+            <button
+              type="button"
+              class="iconbtn"
+              data-testid="diff-all"
+              (click)="panel.more(block.members[block.members.length - 1].nodeId, 'all')"
+            >
+              {{ 'review.diffPanel.all' | translate }}
+            </button>
+          </div>
+        }
       </article>
     }
   }

@@ -4348,6 +4348,7 @@ dependencies = [
  "relief-fixtures",
  "relief-git",
  "relief-index",
+ "relief-lang-java",
  "relief-lang-python",
  "relief-lang-ts",
  "relief-model",
@@ -4383,6 +4384,7 @@ dependencies = [
  "relief-app",
  "relief-detect",
  "relief-fixtures",
+ "relief-lang-java",
  "relief-lang-python",
  "relief-lang-ts",
  "relief-model",
@@ -4478,6 +4480,19 @@ dependencies = [
  "rusqlite",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "relief-lang-java"
+version = "0.1.0"
+dependencies = [
+ "relief-adapter-api",
+ "relief-model",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "tree-sitter",
+ "tree-sitter-java",
 ]
 
 [[package]]
@@ -6002,6 +6017,16 @@ dependencies = [
  "regex",
  "serde_json",
  "streaming-iterator",
+ "tree-sitter-language",
+]
+
+[[package]]
+name = "tree-sitter-java"
+version = "0.23.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0aa6cbcdc8c679b214e616fd3300da67da0e492e066df01bcf5a5921a71e90d6"
+dependencies = [
+ "cc",
  "tree-sitter-language",
 ]
 

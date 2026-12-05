@@ -33,7 +33,17 @@ Each repository is compared on its own range: by default, its working tree again
 
 A change that touches the front end and the API thus shows on the same map: at the **Repos** level both boxes are marked; going down to the files, the modified files of each repository are marked too, with the reading order and the impact across the whole.
 
+At the **Repos** level the repositories sit in vertical lanes by label: **front**, **shared** (a repository with several labels), **back**, **ops · tools**, then **others** for the repositories without a label. Each lane has its title and its repository count ("3 of 4 repos" when some are hidden); external dependencies stay to the right of everything. The header of a box shows its labels and branch; once it gets small on screen (under 200 px) it keeps only its name, smaller. A manual arrangement applies inside a lane.
+
 ![A workspace of two repositories, web and api, at the Repos level](../../../assets/screens/en/workspace-map.png)
+
+## See what changes
+
+In review, each repository of the workspace is **touched** (at least one change in its range), **linked** (no change, but an arrow to a touched repository) or **unlinked**. By default the map shows the touched and the linked ones; unlinked repositories take no room, the map tightens. A linked repository has a dotted border and the badge "linked to the change".
+
+The **On the map** selector in the left panel changes the scope: **Touched**, **+ linked** or **All**. The choice is remembered for each workspace and combines with **Filter by label**. When exploring, every repository is shown.
+
+Under the selector the repositories are grouped: **Touched · N** (branch, `+` / `−`, files), **Linked · N** (the reason: arrow kind, touched repository, symbols) and **Unlinked · N** (folded). A click on a repository frames it; if it is hidden, the scope switches to **All** and it is framed.
 
 ## Follow an arrow between repositories
 

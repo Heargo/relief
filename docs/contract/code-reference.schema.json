@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CodeReference",
+  "description": "One identifier of a file that the graph knows: a link to another node.",
+  "type": "object",
+  "properties": {
+    "column": {
+      "description": "0-based char offset of the identifier in that line.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "length": {
+      "description": "Length of the identifier, in chars.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "line": {
+      "description": "1-based line in the file.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "target": {
+      "description": "The node the identifier refers to.",
+      "$ref": "#/$defs/NodeId"
+    }
+  },
+  "required": [
+    "line",
+    "column",
+    "length",
+    "target"
+  ],
+  "$defs": {
+    "NodeId": {
+      "type": "string"
+    }
+  }
+}

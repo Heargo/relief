@@ -132,9 +132,12 @@ it('opening a URL with ?range= loads that range', async () => {
 
 const INVOICES = 'pkg:@acme/web/pages::file:apps/web/pages/Invoices.tsx';
 
-it('only client.ts is format-only: the PR card counts 1 and Invoices.tsx (moved import) is not badged', async () => {
+it('only client.ts is format-only: the overview names it in its "Format only" line and Invoices.tsx (moved import) is not badged', async () => {
   await openFilesLevel();
-  await expect(tid('pr-stats')).toHaveText(expect.stringContaining('1 format only'));
+  // The PR card no longer carries the "N format only" hint; the right panel's discreet paragraph
+  // `overview-format-only` lists the files (mockup: "Format seul : …").
+  await expect(tid('pr-stats')).not.toHaveText(expect.stringContaining('format only'));
+  await expect(tid('overview-format-only')).toHaveText(expect.stringContaining('client.ts'));
   expect((await waitForNode(CLIENT)).badges).toContain('format-only');
   // apps/web is the bottom row of the level: pan up so that its pages are on screen too.
   await browser

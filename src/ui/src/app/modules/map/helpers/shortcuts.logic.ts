@@ -5,8 +5,11 @@ export type ShortcutAction =
   | { type: 'escape' }
   | { type: 'impact' }
   | { type: 'focus' }
+  | { type: 'note' }
   | { type: 'range'; side: 'base' | 'head' }
-  | { type: 'reading'; move: 'next' | 'previous' | 'seen' };
+  | { type: 'back-to-entry' }
+  | { type: 'detach'; panel: 'journey' | 'inspector' }
+  | { type: 'reading'; move: 'seen-next' | 'previous' | 'seen' };
 
 export interface Shortcut {
   /** `KeyboardEvent.key` values. */
@@ -25,10 +28,11 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: ['/'], descriptionKey: 'map.shortcutsList.search', action: () => ({ type: 'search' }) },
   { keys: ['i'], descriptionKey: 'map.shortcutsList.impact', action: () => ({ type: 'impact' }) },
   { keys: ['f'], descriptionKey: 'map.shortcutsList.focus', action: () => ({ type: 'focus' }) },
+  { keys: ['c'], descriptionKey: 'map.shortcutsList.note', action: () => ({ type: 'note' }) },
   {
     keys: ['n'],
     descriptionKey: 'map.shortcutsList.next',
-    action: () => ({ type: 'reading', move: 'next' }),
+    action: () => ({ type: 'reading', move: 'seen-next' }),
   },
   {
     keys: ['p'],
@@ -41,6 +45,11 @@ export const SHORTCUTS: Shortcut[] = [
     action: () => ({ type: 'reading', move: 'seen' }),
   },
   {
+    keys: ['r'],
+    descriptionKey: 'map.shortcutsList.backToEntry',
+    action: () => ({ type: 'back-to-entry' }),
+  },
+  {
     keys: ['b'],
     descriptionKey: 'map.shortcutsList.rangeBase',
     action: () => ({ type: 'range', side: 'base' }),
@@ -50,12 +59,27 @@ export const SHORTCUTS: Shortcut[] = [
     descriptionKey: 'map.shortcutsList.rangeHead',
     action: () => ({ type: 'range', side: 'head' }),
   },
+  {
+    keys: ['j'],
+    descriptionKey: 'map.shortcutsList.detachJourney',
+    action: () => ({ type: 'detach', panel: 'journey' }),
+  },
+  {
+    keys: ['d'],
+    descriptionKey: 'map.shortcutsList.detachInspector',
+    action: () => ({ type: 'detach', panel: 'inspector' }),
+  },
   { keys: ['?'], descriptionKey: 'map.shortcutsList.help', action: () => ({ type: 'help' }) },
   {
     keys: ['Escape'],
     descriptionKey: 'map.shortcutsList.escape',
     action: () => ({ type: 'escape' }),
   },
+];
+
+/** Pointer gestures of the map, listed in the help after the keys (labels are i18n keys). */
+export const GESTURES: { keys: string[]; descriptionKey: string }[] = [
+  { keys: ['map.gestures.shift', 'map.gestures.click'], descriptionKey: 'map.shortcutsList.path' },
 ];
 
 export function actionForKey(key: string): ShortcutAction | null {

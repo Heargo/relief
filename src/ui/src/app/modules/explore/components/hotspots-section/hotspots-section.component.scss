@@ -1,31 +1,55 @@
-.hotspots {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.lst {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
-  p {
-    margin: 0;
-  }
-
-  button {
+  li {
     display: flex;
     gap: 8px;
-    justify-content: space-between;
-    cursor: pointer;
-    padding: 3px 8px;
-    border: 1px solid var(--relief-line);
+    align-items: center;
+    margin: 0 -8px;
+    padding: 5px 8px;
     border-radius: 6px;
-    background: transparent;
-    color: inherit;
-    text-align: left;
+    font-size: 12.5px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--relief-panel-2);
+    }
+
+    &.hint {
+      margin: 0;
+      padding: 0;
+      cursor: default;
+      font-size: 11px;
+
+      &:hover {
+        background: none;
+      }
+    }
   }
 
-  .risk {
-    color: var(--relief-risk-4);
-    font-weight: 600;
+  .nm {
+    flex: 1;
+    min-width: 0;
+    overflow: clip;
+    font-family: ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
+}
 
-  .hint {
-    color: var(--relief-muted);
+.bar {
+  flex: none;
+  width: 50px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--relief-panel-2);
+
+  i {
+    display: block;
+    height: 100%;
+    background: var(--relief-risk-4);
   }
 }

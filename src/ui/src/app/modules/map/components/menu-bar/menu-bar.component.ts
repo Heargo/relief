@@ -72,6 +72,7 @@ export class MenuBarComponent {
   readonly createWorkspace = output<void>();
   readonly addRepo = output<void>();
   readonly openAsWorkspace = output<void>();
+  readonly detachInspector = output<void>();
 
   protected readonly menus = MENU_IDS;
   protected readonly openMenu = signal<MenuId | null>(null);
@@ -107,6 +108,9 @@ export class MenuBarComponent {
             {
               disabled: this.workspace(),
             },
+          ),
+          this.entry('detach-inspector', 'menu.items.detachInspector', () =>
+            this.detachInspector.emit(),
           ),
         ];
       case 'settings':

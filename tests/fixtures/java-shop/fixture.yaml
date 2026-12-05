@@ -1,0 +1,14 @@
+commits:
+  - id: base
+    message: "chore: java-shop before the currency pull request"
+    date: "2024-05-01T09:00:00Z"
+  - id: signature
+    message: "feat(billing): total takes a currency"
+    date: "2024-05-04T10:00:00Z"
+    branch: feat/currency
+  - id: move
+    message: "refactor: Money moves to core.money"
+    date: "2024-05-05T10:00:00Z"
+  - id: reformat
+    message: "style(core): reformat Item"
+    date: "2024-05-06T10:00:00Z"

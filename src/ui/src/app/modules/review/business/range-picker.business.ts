@@ -1,4 +1,4 @@
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 
 import type { LogEntry } from '../../../core/models/contract';
 import { ReliefApiService } from '../../../core/services/relief-api.service';
@@ -15,10 +15,15 @@ import {
   type RangeParts,
   type RangeTab,
   rangeCount,
+  rangeArrow,
   readingLine,
   shortcutRefs,
+  toggleMergeBase,
 } from '../helpers/range.logic';
 import { DiffBusiness } from './diff.business';
+
+/** How long the reading line stays after a range change. */
+const READING_MS = 5000;
 
 export type RangeSide = 'base' | 'head';
 
@@ -48,6 +53,8 @@ export class RangePickerBusiness {
     head: null,
   });
   private readonly _found = signal<{ query: string; entries: LogEntry[] } | null>(null);
+  private readonly _readingVisible = signal(false);
+  private fade: ReturnType<typeof setTimeout> | undefined;
   private token = 0;
   private searchToken = 0;
 
@@ -55,6 +62,7 @@ export class RangePickerBusiness {
   readonly tab = this._tab.asReadonly();
   readonly query = this._query.asReadonly();
   readonly active = this._active.asReadonly();
+  readonly readingVisible = this._readingVisible.asReadonly();
 
   readonly parts = computed<RangeParts>(() => parseRange(currentRange(this.diff.range())));
   readonly headIsWorktree = computed(() => this.parts().head === WORKTREE_RANGE);
@@ -63,6 +71,8 @@ export class RangePickerBusiness {
     const resolved = this.diff.diff()?.baseResolved;
     return resolved ? readingLine(this.parts(), resolved) : null;
   });
+  /** `···→` from the common ancestor, `→` for a direct diff. */
+  readonly arrow = computed(() => rangeArrow(this.parts()));
   /** Number of commits of the range; null while unknown. */
   readonly count = computed(() => {
     const { base, head } = this._shas();
@@ -113,11 +123,39 @@ export class RangePickerBusiness {
   });
 
   constructor() {
+    // A new reading line shows for a few seconds.
+    effect(() => {
+      const reading = this.reading();
+      untracked(() => (reading ? this.flash() : this.hideReading()));
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.fade));
     effect(() => {
       const parts = this.parts();
       if (!this.repo.meta()) return;
       untracked(() => void this.readHistory(parts));
     });
+  }
+
+  showReading(): void {
+    clearTimeout(this.fade);
+    this._readingVisible.set(true);
+  }
+
+  hideReading(): void {
+    clearTimeout(this.fade);
+    this._readingVisible.set(false);
+  }
+
+  /** Shows the reading line, then fades it after a few seconds. */
+  flash(): void {
+    this.showReading();
+    this.fade = setTimeout(() => this._readingVisible.set(false), READING_MS);
+  }
+
+  /** Switches between the comparison from the common ancestor and the direct diff. */
+  async toggleArrow(): Promise<void> {
+    if (this.headIsWorktree()) return;
+    await this.diff.setRange(toggleMergeBase(formatRange(this.parts())));
   }
 
   openSide(side: RangeSide): void {

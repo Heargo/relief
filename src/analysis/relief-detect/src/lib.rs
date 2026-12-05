@@ -4,6 +4,8 @@
 //! caller and never read git themselves.
 
 mod generic;
+mod gradle;
+mod maven;
 mod pyproject;
 mod workspaces;
 
@@ -11,14 +13,18 @@ pub use relief_adapter_api::Detection;
 use relief_adapter_api::Detector;
 
 pub use generic::GenericDetector;
+pub use gradle::GradleDetector;
+pub use maven::MavenDetector;
 pub use pyproject::PyprojectDetector;
 pub use workspaces::WorkspacesDetector;
 
-/// The default detector chain: workspaces, then Python projects, generic as a fallback.
+/// The default detector chain: workspaces, Python projects, Maven, Gradle, generic as a fallback.
 pub fn default_detectors() -> Vec<Box<dyn Detector>> {
     vec![
         Box::new(WorkspacesDetector::new()),
         Box::new(PyprojectDetector::new()),
+        Box::new(MavenDetector::new()),
+        Box::new(GradleDetector::new()),
         Box::new(GenericDetector::new()),
     ]
 }

@@ -10,6 +10,8 @@ export class DocumentTitleService {
   private readonly title = inject(Title);
 
   async init(): Promise<void> {
+    // A detached panel window sets its own title.
+    if (location.pathname.startsWith('/panel/')) return;
     try {
       const meta = await this.api.meta();
       this.title.setTitle(`${meta.repo} · relief`);

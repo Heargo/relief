@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use relief_model::EdgeKind;
 
-use crate::http::{self, Found, HttpCall, Route};
+use crate::http::{self, Found, HttpCall};
 use serde::{Deserialize, Serialize};
 
 type TsNode<'a> = tree_sitter::Node<'a>;
@@ -166,7 +166,6 @@ struct State<'a> {
     instances: HashMap<&'a str, &'a str>,
     refs: Vec<Ref>,
     calls: Vec<HttpCall>,
-    routes: Vec<Route>,
 }
 
 impl State<'_> {
@@ -193,7 +192,7 @@ pub(crate) fn collect(
     bytes: &[u8],
     bindings: &[Binding],
     instances: &[Instance],
-) -> (Vec<Ref>, Vec<HttpCall>, Vec<Route>) {
+) -> (Vec<Ref>, Vec<HttpCall>) {
     let mut st = State {
         bytes,
         imported: bindings.iter().map(|b| b.local.as_str()).collect(),
@@ -203,7 +202,6 @@ pub(crate) fn collect(
             .collect(),
         refs: Vec::new(),
         calls: Vec::new(),
-        routes: Vec::new(),
     };
     let mut cursor = root.walk();
     for child in root.children(&mut cursor) {
@@ -256,7 +254,7 @@ pub(crate) fn collect(
             _ => {}
         }
     }
-    (st.refs, st.calls, st.routes)
+    (st.refs, st.calls)
 }
 
 fn is_name_of_parent(node: TsNode<'_>) -> bool {
@@ -271,7 +269,7 @@ fn visit(node: TsNode<'_>, from: &str, st: &mut State<'_>) {
     match node.kind() {
         "call_expression" => {
             match http::inspect(node, bytes) {
-                Some(Found::Route(route)) => st.routes.push(route),
+                Some(Found::Route(_)) => {}
                 Some(Found::Call { verb, path }) => {
                     let call = HttpCall {
                         from: from.to_owned(),

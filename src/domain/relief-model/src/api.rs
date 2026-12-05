@@ -272,6 +272,13 @@ pub struct ImpactResponse {
     pub reached: Vec<ImpactedNode>,
 }
 
+/// Response of the `path` command: the shortest dependency path between two nodes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct PathResponse {
+    /// Every step from the start to the target, both included; `null` when not connected.
+    pub path: Option<Vec<NodeId>>,
+}
+
 /// Response of the `metrics` command: the metrics of the files and symbols of a ref, kept apart
 /// from the snapshot (the churn depends on a window of time).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -295,6 +302,79 @@ pub struct Settings {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct ReviewState {
     pub seen: Vec<NodeId>,
+}
+
+/// How the repository is shown, whatever the range: the nodes the user hid from the map and the
+/// order of the children of the containers the user arranged.
+/// Stored versioned; unknown fields are ignored when reading.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ViewState {
+    #[serde(default = "ViewState::current_version")]
+    pub version: u32,
+    #[serde(default)]
+    pub hidden: Vec<NodeId>,
+    /// Children of a container in the order the user chose (parent id -> child ids).
+    #[serde(default)]
+    pub order: std::collections::BTreeMap<NodeId, Vec<NodeId>>,
+}
+
+impl ViewState {
+    /// The version written to `view.json`.
+    pub const VERSION: u32 = 1;
+
+    fn current_version() -> u32 {
+        Self::VERSION
+    }
+}
+
+impl Default for ViewState {
+    fn default() -> Self {
+        Self {
+            version: Self::VERSION,
+            hidden: Vec::new(),
+            order: std::collections::BTreeMap::new(),
+        }
+    }
+}
+
+/// The kind of a review note, from the least to the most serious.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NoteKind {
+    Note,
+    Question,
+    ToFix,
+}
+
+/// Whether a review note still needs attention.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NoteStatus {
+    Open,
+    Resolved,
+}
+
+/// A review note to create: anchored on `node`, or on the edge `node -> to`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct NewReviewNote {
+    pub node: NodeId,
+    pub to: Option<NodeId>,
+    /// Line of the new file in the diff, an optional landmark.
+    pub line: Option<u32>,
+    pub kind: NoteKind,
+    pub text: String,
+}
+
+/// A review note saved with the seen state of a range.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ReviewNote {
+    pub id: u32,
+    pub node: NodeId,
+    pub to: Option<NodeId>,
+    pub line: Option<u32>,
+    pub kind: NoteKind,
+    pub status: NoteStatus,
+    pub text: String,
 }
 
 /// Why a file or symbol is on the reading list.
@@ -407,6 +487,20 @@ pub struct Usage {
     /// Enclosing function or method (`Class.method`); none at top level.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enclosing: Option<String>,
+}
+
+/// One identifier of a file that the graph knows: a link to another node.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CodeReference {
+    /// 1-based line in the file.
+    pub line: u32,
+    /// 0-based char offset of the identifier in that line.
+    pub column: u32,
+    /// Length of the identifier, in chars.
+    pub length: u32,
+    /// The node the identifier refers to.
+    pub target: NodeId,
 }
 
 /// The usages found in one source file.

@@ -2,7 +2,7 @@ import { computed, Injectable, signal } from '@angular/core';
 
 import {
   clampPanelWidths,
-  DEFAULT_PANEL_WIDTHS,
+  defaultPanelWidths,
   isRightPanelWide,
   PanelWidths,
   readPanelWidths,
@@ -38,7 +38,7 @@ export class PanelsBusiness {
   }
 
   reset(side: 'left' | 'right'): void {
-    this.preferred.update((p) => ({ ...p, [side]: DEFAULT_PANEL_WIDTHS[side] }));
+    this.preferred.update((p) => ({ ...p, [side]: defaultPanelWidths(window.innerWidth)[side] }));
     this.save();
   }
 
@@ -54,6 +54,7 @@ export class PanelsBusiness {
 
   private load(): PanelWidths {
     const source = storage();
-    return source ? readPanelWidths(source) : DEFAULT_PANEL_WIDTHS;
+    const defaults = defaultPanelWidths(window.innerWidth);
+    return source ? readPanelWidths(source, defaults) : defaults;
   }
 }

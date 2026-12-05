@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReviewNote",
+  "description": "A review note saved with the seen state of a range.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "kind": {
+      "$ref": "#/$defs/NoteKind"
+    },
+    "line": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0
+    },
+    "node": {
+      "$ref": "#/$defs/NodeId"
+    },
+    "status": {
+      "$ref": "#/$defs/NoteStatus"
+    },
+    "text": {
+      "type": "string"
+    },
+    "to": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NodeId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "node",
+    "kind",
+    "status",
+    "text"
+  ],
+  "$defs": {
+    "NodeId": {
+      "type": "string"
+    },
+    "NoteKind": {
+      "description": "The kind of a review note, from the least to the most serious.",
+      "type": "string",
+      "enum": [
+        "note",
+        "question",
+        "to_fix"
+      ]
+    },
+    "NoteStatus": {
+      "description": "Whether a review note still needs attention.",
+      "type": "string",
+      "enum": [
+        "open",
+        "resolved"
+      ]
+    }
+  }
+}

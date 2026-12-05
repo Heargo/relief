@@ -122,60 +122,58 @@ describe('MapPageComponent, left panel: mode tools, then display', () => {
     api.openDocs.mockReset().mockResolvedValue(undefined);
   });
 
-  it('in PR mode, stacks the mode switch, the PR tools, then the display block', async () => {
+  it('in PR mode, stacks the head, the mode switch, the PR card, "Look at first", the reading order, the display block and the sticky bar', async () => {
     const { el } = await render();
     const panel = byId(el, 'left-panel')!;
-    expect(panel.children[1]?.contains(byId(el, 'review-toggle'))).toBe(true);
-    const tools = byId(el, 'tools-section')!;
-    const display = byId(el, 'display-section')!;
-    expect(tools.parentElement).toBe(panel);
-    expect(display.parentElement).toBe(panel);
-    expect(order(panel, ['review-toggle', 'tools-section', 'display-section'])).toEqual([
+    const expected = [
+      'left-panel-title',
       'review-toggle',
-      'tools-section',
-      'display-section',
-    ]);
-    expect(order(tools, ['pr-card', 'reading-order', 'signals-section', 'rules-section'])).toEqual([
       'pr-card',
-      'reading-order',
       'signals-section',
-      'rules-section',
-    ]);
+      'reading-order',
+      'display-section',
+      'reading-bar',
+    ];
+    expect(order(panel, expected)).toEqual(expected);
+    // the "Tools · PR" wrapper and its title are gone
+    expect(byId(el, 'tools-section')).toBeNull();
+    expect(panel.textContent).not.toContain('Tools');
+    const display = byId(el, 'display-section')!;
+    expect(display.parentElement).toBe(panel);
     expect(byId(display, 'layout-section')).not.toBeNull();
     // the layers live in the top bar's Layers menu, not in the left panel
     expect(byId(panel, 'layers-section')).toBeNull();
-    // nothing of the tools leaks into the display block, nor the reverse
     expect(display.querySelector('[data-testid="pr-card"]')).toBeNull();
-    expect(tools.querySelector('[data-testid="layout-section"]')).toBeNull();
   });
 
-  it('in Explorer, stacks the mode switch, the explore tools, then the display block', async () => {
+  it('in Explorer, stacks the head, the mode switch, the figures, the entry points, the hotspots, the rules, then the display block', async () => {
     const { el, fixture } = await render();
     await explore(fixture, el);
     const panel = byId(el, 'left-panel')!;
-    const tools = byId(el, 'tools-section')!;
-    const display = byId(el, 'display-section')!;
-    expect(order(panel, ['explore-toggle', 'tools-section', 'display-section'])).toEqual([
+    const expected = [
+      'left-panel-title',
       'explore-toggle',
-      'tools-section',
-      'display-section',
-    ]);
-    expect(order(tools, ['entry-points-section', 'hotspots-section', 'rules-section'])).toEqual([
+      'explore-overview',
       'entry-points-section',
       'hotspots-section',
       'rules-section',
-    ]);
+      'display-section',
+    ];
+    expect(order(panel, expected)).toEqual(expected);
+    expect(byId(el, 'tools-section')).toBeNull();
+    const display = byId(el, 'display-section')!;
     expect(byId(display, 'layout-section')).not.toBeNull();
     expect(byId(panel, 'layers-section')).toBeNull();
-    for (const id of ['pr-card', 'reading-order', 'signals-section']) {
+    for (const id of ['pr-card', 'reading-order', 'signals-section', 'reading-bar']) {
       expect(byId(el, id), id).toBeNull();
     }
   });
 
-  it('leaves out the rules tool when the repository has no rule', async () => {
+  it('leaves out the rules section in Explorer when the repository has no rule', async () => {
     api.rules.mockReset().mockResolvedValue({ rules: [], source: null });
-    const { el } = await render();
-    expect(byId(el, 'tools-section')).not.toBeNull();
+    const { el, fixture } = await render();
+    await explore(fixture, el);
+    expect(byId(el, 'entry-points-section')).not.toBeNull();
     expect(byId(el, 'rules-section')).toBeNull();
   });
 
@@ -238,29 +236,18 @@ describe('MapPageComponent, left panel: mode tools, then display', () => {
     expect(byId(el, 'toggle-focus-layer')!.getAttribute('aria-checked')).not.toBe(before);
   });
 
-  it('titles the blocks with the mockup .ptitle style and the mode name', async () => {
-    const { el, fixture } = await render();
-    const tools = byId(el, 'tools-section')!;
-    const toolsTitle = tools.firstElementChild as HTMLElement;
-    expect(toolsTitle.classList.contains('ptitle')).toBe(true);
-    expect(toolsTitle.textContent).toContain('Tools');
-    const prName = toolsTitle.textContent!.replace(/\s+/g, ' ').trim();
-
-    const displayTitle = byId(el, 'display-section')!.firstElementChild as HTMLElement;
-    expect(displayTitle.classList.contains('ptitle')).toBe(true);
-    expect(displayTitle.textContent).toContain('Display');
-
-    await explore(fixture, el);
-    const exploreName = (byId(el, 'tools-section')!.firstElementChild as HTMLElement)
-      .textContent!.replace(/\s+/g, ' ')
-      .trim();
-    expect(exploreName).toContain('Tools');
-    expect(exploreName).not.toBe(prName);
+  it('folds the display block behind a fold line with its hint, in English and in French', async () => {
+    const { el } = await render();
+    const display = byId(el, 'display-section')!;
+    expect(byId(display, 'display-toggle')!.getAttribute('aria-expanded')).toBe('false');
+    expect(byId(display, 'display-toggle')!.textContent).toContain('Display');
+    expect(byId(display, 'display-hint')!.textContent).toContain('Layers');
   });
 
-  it('titles the blocks in French', async () => {
+  it('titles the display block in French', async () => {
     const { el } = await render('fr');
-    expect(byId(el, 'tools-section')!.firstElementChild?.textContent).toContain('Outils');
-    expect(byId(el, 'display-section')!.firstElementChild?.textContent).toContain('Affichage');
+    expect(byId(el, 'display-toggle')!.textContent).toContain('Affichage');
+    expect(byId(el, 'tools-section')).toBeNull();
+    expect(byId(el, 'left-panel')!.textContent).not.toContain('Outils');
   });
 });

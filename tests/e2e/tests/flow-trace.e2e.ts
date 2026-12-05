@@ -2,7 +2,7 @@ import { $, expect } from '@wdio/globals';
 import { clearReviewState } from '../helpers/review-state';
 import { openRelief } from '../helpers/open-relief';
 import { settledNodeCount, waitForScene } from '../helpers/map-scene';
-import { poll, tid, tids } from '../helpers/ui';
+import { openInspectorTab, poll, tid, tids } from '../helpers/ui';
 
 // Contract with the UI, on acme-shop main...feat/promo-codes (French UI), exploration mode:
 //  - a click on an `entry-point-row` ("POST /checkout") selects the node (`selected-node`) and
@@ -30,6 +30,7 @@ describe('flow trace from an entry point', () => {
       'data-node-id',
       expect.stringMatching(/sym:postCheckout$/),
     );
+    await openInspectorTab('impact');
     await expect($('[data-testid="impact-direction"] [data-value="dependencies"]')).toHaveAttribute(
       'aria-pressed',
       'true',

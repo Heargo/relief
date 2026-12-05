@@ -16,6 +16,7 @@ Tu fais passer au **vert** les tests d'un ticket. Ton brief nomme le fichier du 
 ## Fais-les passer
 
 - Écris le plus petit changement de production qui fait passer les tests rouges, plus l'UI que demande le ticket. Laisse le refactoring à l'étape de review.
+- Une UI reprend la vue de la maquette `docs/product/maquette/index.html` que cite le ticket : ordre des blocs, densité, typographie, jetons de couleur, libellés (lis son HTML et son CSS). Un bloc qu'elle remplace (même rôle) disparaît de l'app ; un élément qui n'existe que dans l'app, absent de la maquette (minimap, notes…), reste en place, habillé dans son style. Si la maquette ne dit pas quoi afficher, arrête-toi et demande : n'invente pas d'écran (`docs/dev/rules.md`, section « Maquette »).
 - Les fichiers de test rouges sont la spec : ils sont indexés dans git et restent identiques à l'octet près. Si un test te semble faux, arrête-toi et dis pourquoi dans ta réponse.
 - Suis les motifs de la crate ou du dossier où tu travailles. La logique de requête va dans les crates de requêtes (fonctions pures sur des snapshots) ; l'UI ne recalcule pas ce que le cœur sait calculer ; côté UI, composant → business → service, et la logique non triviale va dans un `*.logic.ts`.
 - Toute nouvelle chaîne affichée va dans `src/ui/public/i18n/en.json` et `fr.json` ; les icônes existent dans `@openng/icons`. Si tu changes un type exposé par l'API, lance `just contract`.

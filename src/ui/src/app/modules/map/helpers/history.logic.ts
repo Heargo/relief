@@ -14,6 +14,13 @@ export function pushStep<T>(history: History<T>, step: T): History<T> {
   return { steps, index: steps.length - 1 };
 }
 
+/** Adds a step right after the current one without moving to it: the next "forward" reaches it. */
+export function queueStep<T>(history: History<T>, step: T): History<T> {
+  const steps = [...history.steps];
+  steps.splice(history.index + 1, 0, step);
+  return { steps, index: history.index };
+}
+
 export function currentStep<T>(history: History<T>): T | null {
   return history.index >= 0 ? history.steps[history.index] : null;
 }

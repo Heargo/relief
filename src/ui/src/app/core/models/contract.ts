@@ -149,6 +149,14 @@ export type RepeatedChangeItem =
       type: 'symbol_removed';
     };
 /**
+ * The kind of a review note, from the least to the most serious.
+ */
+export type NoteKind = 'note' | 'question' | 'to_fix';
+/**
+ * Whether a review note still needs attention.
+ */
+export type NoteStatus = 'open' | 'resolved';
+/**
  * Why a file or symbol is on the reading list.
  */
 export type ReadingReason =
@@ -185,15 +193,20 @@ export interface Contract {
   ApiError: ApiError;
   ReviewSummary: ReviewSummary;
   ImpactResponse: ImpactResponse;
+  PathResponse: PathResponse;
   MetricsResponse: MetricsResponse;
   CoChangeResponse: CoChangeResponse;
   ReviewState: ReviewState;
+  ViewState: ViewState;
+  ReviewNote: ReviewNote;
+  NewReviewNote: NewReviewNote;
   Settings: Settings;
   RepoComparison: RepoComparison;
   ReadingOrderResponse: ReadingOrderResponse;
   CommitReadingResponse: CommitReadingResponse;
   LogResponse: LogResponse;
   SearchResponse: SearchResponse;
+  CodeReference: CodeReference;
   EdgeUsagesResponse: EdgeUsagesResponse;
   RulesResponse: RulesResponse;
 }
@@ -597,6 +610,15 @@ export interface ImpactedNode {
   via: NodeId[];
 }
 /**
+ * Response of the `path` command: the shortest dependency path between two nodes.
+ */
+export interface PathResponse {
+  /**
+   * Every step from the start to the target, both included; `null` when not connected.
+   */
+  path?: NodeId[] | null;
+}
+/**
  * Response of the `metrics` command: the metrics of the files and symbols of a ref, kept apart
  * from the snapshot (the churn depends on a window of time).
  */
@@ -651,6 +673,46 @@ export interface CoChangePair {
  */
 export interface ReviewState {
   seen: NodeId[];
+}
+/**
+ * How the repository is shown, whatever the range: the nodes the user hid from the map and the
+ * order of the children of the containers the user arranged.
+ * Stored versioned; unknown fields are ignored when reading.
+ */
+export interface ViewState {
+  hidden?: NodeId[];
+  /**
+   * Children of a container in the order the user chose (parent id -> child ids).
+   */
+  order?: {
+    [k: string]: NodeId[];
+  };
+  version?: number;
+}
+/**
+ * A review note saved with the seen state of a range.
+ */
+export interface ReviewNote {
+  id: number;
+  kind: NoteKind;
+  line?: number | null;
+  node: NodeId;
+  status: NoteStatus;
+  text: string;
+  to?: NodeId | null;
+}
+/**
+ * A review note to create: anchored on `node`, or on the edge `node -> to`.
+ */
+export interface NewReviewNote {
+  kind: NoteKind;
+  /**
+   * Line of the new file in the diff, an optional landmark.
+   */
+  line?: number | null;
+  node: NodeId;
+  text: string;
+  to?: NodeId | null;
 }
 /**
  * The comparison kept by default: `source` is merged into `destination`.
@@ -763,6 +825,27 @@ export interface SearchResponse {
 export interface SearchHit {
   id: NodeId;
   kind: NodeKind;
+}
+/**
+ * One identifier of a file that the graph knows: a link to another node.
+ */
+export interface CodeReference {
+  /**
+   * 0-based char offset of the identifier in that line.
+   */
+  column: number;
+  /**
+   * Length of the identifier, in chars.
+   */
+  length: number;
+  /**
+   * 1-based line in the file.
+   */
+  line: number;
+  /**
+   * The node the identifier refers to.
+   */
+  target: string;
 }
 /**
  * Response of the `edge_usages` command.

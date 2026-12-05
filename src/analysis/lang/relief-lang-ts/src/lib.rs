@@ -18,6 +18,7 @@ use tree_sitter::{Language, Parser, Query, QueryCursor, QueryError};
 
 mod compare;
 mod complexity;
+mod frameworks;
 mod http;
 mod refs;
 mod resolve;
@@ -201,11 +202,10 @@ impl TsAdapter {
         let bindings = refs::bindings(root, bytes);
         let instances = refs::instances(root, bytes);
         let known: HashSet<&str> = symbols.iter().map(|s: &Symbol| s.name.as_str()).collect();
-        let (mut found_refs, mut http_calls, routes) =
-            refs::collect(root, bytes, &bindings, &instances);
+        let (mut found_refs, mut http_calls) = refs::collect(root, bytes, &bindings, &instances);
         found_refs.retain(|r| known.contains(r.from.as_str()));
         http_calls.retain(|c| known.contains(c.from.as_str()));
-        for route in routes {
+        for route in frameworks::routes(root, bytes, &imports) {
             if let Some(handler) = symbols.iter_mut().find(|s| s.name == route.handler) {
                 handler.subkind = "route".to_owned();
                 handler.route = Some(route.route);
@@ -271,7 +271,7 @@ impl LanguageAdapter for TsAdapter {
     }
 
     fn version(&self) -> u32 {
-        3
+        4
     }
 
     fn handles(&self, lang: &str) -> bool {

@@ -13,14 +13,15 @@ The **Explore the repo** button, at the top of the left sidebar, switches from r
 
 The **Entry points** section of the left sidebar lists where the code starts, grouped by kind:
 
-- **Routes**: the declared HTTP routes (`app.get("/invoices", …)`);
+- **Routes**: the declared HTTP routes (Express `app.get("/invoices", …)`, NestJS or Spring controllers, see [The map](../map/#levels-system-modules-files-symbols));
 - **Pages**: the components under a `pages/` folder;
 - **Jobs**: the exported functions under a `jobs/` folder;
-- **Scripts**: the packages that declare `scripts` in their `package.json` (`start`, `dev`, `test`…).
+- **Scripts**: the packages that declare `scripts` in their `package.json` (`start`, `dev`, `test`…);
+- **Main**: the `main` of a `@SpringBootApplication` class.
 
-Click an entry point to select it on the map. On acme-shop, relief finds 4 routes, 3 pages (Checkout, Invoices, Login) the `renewSubscriptions` job, and the scripts of `@acme/api` and `@acme/web`.
+Click an entry point to select it on the map and trace its flow (see below). On acme-shop, relief finds 4 routes, 3 pages (Checkout, Invoices, Login) the `renewSubscriptions` job, and the scripts of `@acme/api` and `@acme/web`.
 
-Below it, the **Overview** counts the repository: the detector used, the number of packages, external dependencies, files and symbols, and the links by type.
+Above the entry points, one line counts the repository: packages, files and symbols (the detector and the links by type are in the tooltip). With nothing selected, the right panel shows the **Repository overview**: the detector, the number of packages, external dependencies, files, symbols and links, and **Where to start**.
 
 ![The Entry points section, in exploration](../../../assets/screens/en/explore-entry-points.png)
 
@@ -32,7 +33,7 @@ On acme-shop, `POST /checkout` leads to `computeTotal` and `chargeCustomer` (dir
 
 ## Hotspots: where to look first
 
-In exploration, the **Hotspots** section lists the 6 riskiest symbols of the repository. Click one to select it. The risk combines three measures:
+In exploration, the **Hotspots** section lists the 6 riskiest symbols of the repository, each with a risk bar; the formula ("complexity × churn × tests") is recalled in the title. Click one to select it. The risk combines three measures:
 
 - **churn**: the number of commits in the last 90 days that touch the symbol (or the file), counted from the date of the displayed commit;
 - **complexity**: the cyclomatic complexity (each `if`, loop, `case`, `catch`, ternary, `&&`, `||` or `??` adds a path);

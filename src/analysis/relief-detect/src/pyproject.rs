@@ -26,10 +26,10 @@ impl PyprojectDetector {
     }
 }
 
-struct Project {
-    name: String,
-    dir: String,
-    dependencies: BTreeSet<String>,
+pub(crate) struct Project {
+    pub name: String,
+    pub dir: String,
+    pub dependencies: BTreeSet<String>,
 }
 
 /// Distribution name of a PEP 508 requirement (extras, versions and markers stripped).
@@ -195,12 +195,19 @@ impl PyprojectDetector {
             return Some(detection);
         }
         Some(build(
-            repo_name, paths, read_blob, known, &projects, warnings,
+            "pyproject",
+            repo_name,
+            paths,
+            read_blob,
+            known,
+            &projects,
+            warnings,
         ))
     }
 }
 
-fn build(
+pub(crate) fn build(
+    detector: &str,
     repo_name: &str,
     paths: &[&str],
     read_blob: &dyn Fn(&str) -> Option<Vec<u8>>,
@@ -362,7 +369,7 @@ fn build(
 
     crate::generic::mark_tests(&mut nodes);
     Detection {
-        detector: "pyproject".to_owned(),
+        detector: detector.to_owned(),
         nodes,
         edges,
         warnings,

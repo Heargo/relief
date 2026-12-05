@@ -11,9 +11,10 @@ The repository as a zoomable map.
 
 - **Top bar**: on the left, the menu bar **Workspace**, **Layers**, **Settings** and **Help** (from the keyboard: `Alt` + `W`, `L`, `S` or `H`, then the arrows, `Enter` to pick, `Esc` to close); then the search field. The **Layers** menu holds the switches of what the map draws (see [Layers](../review/#layers)): it stays open while you flip several, and it is greyed out until the map is loaded. The **Settings** menu holds the theme (Light, Dark or System, which follows the system setting), the language (English or Français), the **Shortcuts** (also on the `?` key) and **Reload**; the **Help** menu opens the **Documentation**. The **Workspace** menu offers "Open a repository…", "Open a workspace…" (the workspace folder, with its `.relief.json` file), "Create a workspace…", "Add a repository to the workspace…" (greyed out outside a workspace) and "Open this repository as a workspace" (greyed out in a workspace); the journey is in [Workspace](../workspace/). A menu closes on `Esc` or a click outside.
 - **Three columns**: the left sidebar, the map in the middle, and the right panel.
-- **Left sidebar**: at the top, the repository name, followed by the languages read and the detector used (for example "TypeScript · workspaces"; hidden in a narrow window), and the current branch (in a workspace, the list of its repositories, each with its branch and labels). Then the **Review the PR / Explore the repo** switch; in review, the comparison (commit range) shows below it, or, in a workspace, the **Comparisons per repository** button. Then the **Tools** block, specific to the mode: the PR card, reading order, signals and rules in review; entry points, hotspots and rules in exploration. Last, the **Display** block, shared by both modes: the label filter (in a workspace) and the layout. The layers are in the **Layers** menu of the top bar.
+- **Left sidebar**: its title gives the mode, **My journey** in review, **Exploration** otherwise, with the ⧉ button that detaches it. Below, the repository name, followed by the languages read and the detector used (for example "TypeScript · workspaces"; hidden in a narrow window), and the current branch (in a workspace, the list of its repositories, each with its branch and labels). Then the **Review the PR / Explore the repo** toggle. In review come the PR card (with the comparison, or, in a workspace, the **Comparisons per repository** button), **Look at first** and the reading order, and a bar stuck to the bottom shows the current entry; in exploration, the repository figures, the entry points and the hotspots. The notes and the rules follow, in both modes. Last, the **Display** block: the label filter (in a workspace), the layout (folded until the block is opened) and the hidden elements. The layers are in the **Layers** menu of the top bar.
 - **Resize**: drag the handle on a column's edge. relief remembers the width for next time. Double-click the handle to restore the default width.
 - **Widen**: the button at the top of the right panel makes it larger for easier reading; click it again to restore its width.
+- **Detach a panel (multi-screen)**: the ⧉ button in the header of the left sidebar (journey) or of the right panel (inspector) opens the panel in its own window, to put on another screen; "Open the inspector in a window" is also in the **Workspace** menu, and the `j` (journey) and `d` (inspector) keys open or attach the window. In its place stays a narrow "in another window" rail: a click brings the window to the front, its button attaches it back, and the map takes the freed width. The detached window (titled "relief · Inspector · <repository>") follows the main window, with the **synchronized** marker: the selection, the range, the layers and the reading order; picking a node or marking it seen there acts on the main window. **Attach**, or closing the window, puts the panel back. Closing the main window closes the detached windows. Detached panels and the windows' position and size are remembered per repository; if the screen is gone, the window opens on the main screen.
 - Language and theme switch immediately, without reloading the page, and are remembered.
 - If the API answers with an error, its message is shown instead of the map. A repository with no commits says so too.
 
@@ -24,7 +25,7 @@ The map is nested: systems (packages, services, external dependencies when shown
 - **Semantic zoom**: a box opens by itself once it is large enough on screen, and then shows its children. A box that is still closed hints at its children as faint outlines. When you zoom out, the title of an open box shrinks with it; once it would be too small to read, it moves into a tab sitting on the box's top border. A closed box too small for its name shows none. The name stays visible on hover.
 - **Four levels**: `0 · System`, `1 · Modules`, `2 · Files`, `3 · Symbols`. Pick them with the buttons at the bottom right of the map or with the `0` to `3` keys. The current level is shown at the top left of the map.
 - Level 4, the code, is shown in the right panel.
-- **Repos level (workspace)**: when you open a workspace, the map gains a level `0 · Repos` above the others, which become `1 · System`, `2 · Modules`, `3 · Files` and `4 · Symbols` (use the buttons: keys `0` to `3` stay those of the four levels of a single repository). Each repository is a box with its name, its branch and its labels (`front`, `back`…); a double click on it zooms into the repository and opens its systems. The diff of each repository, computed on its own range (its source against its destination, set in the workspace file), shows on the same map, with the reading order and the impact on the whole. A single repository has no such level. In a workspace, the architecture rules (`relief.config.yaml`) are not evaluated yet. In a workspace, an import of a package that another repository of the workspace publishes (the `name` of a `package.json`, or the `[project].name` of a `pyproject.toml`) is an arrow between the two repositories, to the entry point of the package, rather than to an external dependency. Likewise, an HTTP call in one repository (for example `fetch("/orders")`) is linked to the route declared in another repository (`GET /orders`) by the same rule as inside a repository: same verb and matching path; the impact of a change to the route then reaches the caller across repositories.
+- **Repos level (workspace)**: when you open a workspace, the map gains a level `0 · Repos` above the others, which become `1 · System`, `2 · Modules`, `3 · Files` and `4 · Symbols` (use the buttons: keys `0` to `3` stay those of the four levels of a single repository). Each repository is a box with its name, its branch and its labels (`front`, `back`…); a double click on it zooms into the repository and opens its systems. The diff of each repository, computed on its own range (its source against its destination, set in the workspace file), shows on the same map, with the reading order and the impact on the whole. A single repository has no such level. In a workspace, the architecture rules (`relief.config.yaml`) are not evaluated yet. In a workspace, an import of a package that another repository of the workspace publishes (the `name` of a `package.json`, or the `[project].name` of a `pyproject.toml`) is an arrow between the two repositories, to the entry point of the package, rather than to an external dependency. Likewise, an HTTP call in one repository (for example `fetch("/orders")`) is linked to the route declared in another repository (`GET /orders`) by the same rule as inside a repository: same verb and matching path; the impact of a change to the route then reaches the caller across repositories. Routes are recognised in the Express form (`app.get("/orders", handler)`) and in NestJS controllers (`@Controller("orders")` on the class, `@Get()`, `@Post(":id")`… on the method, in a file that imports `@nestjs/common`) and in Spring controllers (`@RestController` and `@RequestMapping("/orders")` on the class, `@GetMapping("/{id}")`, `@PostMapping`… or `@RequestMapping(method = …)` on the method); Spring route methods and the `main` of a `@SpringBootApplication` class are also entry points of the exploration. On the Java side, `RestTemplate` calls (`getForObject`, `postForEntity`, `exchange`…), `RestClient` and `WebClient` calls (`.get().uri("/orders/{id}")`) and the methods of a `@FeignClient` interface are HTTP calls; a `{id}` template matches any segment, and a full URL (`http://api/orders`) is reduced to its path.
 
 ## Zoom and navigation
 
@@ -32,6 +33,7 @@ The map is nested: systems (packages, services, external dependencies when shown
 - **Zoom**: the mouse wheel zooms around the pointer; the `+` and `−` buttons zoom around the centre.
 - **Fit everything**: the `⤢` button (or the `0` key) frames the whole map.
 - **Dive in**: double-click a box to frame and open it.
+- **Minimap**: in a corner of the map, it shows the systems and modules, the frame of what you see, the changed nodes as dots of their diff color, and the reached nodes when the Impact radius layer is on. A click or a drag in the minimap moves the view. Its button hides or shows it, and the choice is remembered.
 - Framing changes are animated. Boxes outside the screen are not drawn, which keeps the map smooth on a large repository.
 
 ## Search and find your way
@@ -50,22 +52,26 @@ The map is nested: systems (packages, services, external dependencies when shown
 
 The `?` key (or Settings › Shortcuts) opens the shortcut list; Escape closes it.
 
-| Key               | Action                                                             |
-| ----------------- | ------------------------------------------------------------------ |
-| `0` to `3`        | Zoom level: system, modules, files, symbols                        |
-| `/`               | Search                                                             |
-| `i`               | Impact radius layer                                                |
-| `f`               | PR focus layer                                                     |
-| `n` / `p`         | Next / previous entry of the reading order                         |
-| `v`               | Mark the selected entry as seen                                    |
-| `h` / `b`         | Pick the source / the destination of the comparison                |
-| `?`               | Show the shortcut help                                             |
-| `Alt` + `←` / `→` | Previous / next step of the history                                |
-| `Esc`             | Close the help, deselect, then go up a level, then show everything |
+| Key               | Action                                                              |
+| ----------------- | ------------------------------------------------------------------- |
+| `0` to `3`        | Zoom level: system, modules, files, symbols                         |
+| `/`               | Search                                                              |
+| `i`               | Impact radius layer                                                 |
+| `f`               | PR focus layer                                                      |
+| `n`               | Seen, next: marks the current entry seen, opens the next unseen one |
+| `p`               | Previous entry of the reading order                                 |
+| `v`               | Mark the selected entry as seen (verified, out of the diff)         |
+| `r`               | Back to the current reading entry                                   |
+| `j` / `d`         | Open or attach the journey / inspector window                       |
+| `c`               | Add a review note (selected node or hovered line)                   |
+| `h` / `b`         | Pick the source / the destination of the comparison                 |
+| `?`               | Show the shortcut help                                              |
+| `Alt` + `←` / `→` | Previous / next step of the history                                 |
+| `Esc`             | Close the help, deselect, then go up a level, then show everything  |
 
 ## Inspecting a node
 
-The right panel is an inspector. Its header says what it shows: a **Node** badge (with its kind), **Edge** (with its link kind) or **Overview** when nothing is selected, and a ✕ button that deselects. In exploration, with nothing selected, it asks you to click a node or an edge.
+The right panel is an inspector. With nothing selected, its header reads **Overview** in review (see [Overview: structural changes](../review/#overview-structural-changes)) and **Repository overview** in exploration, where it counts the repository (detected, packages, externals, files, symbols, links) and offers **Where to start**: pick an entry point on the left. With a selection, the header carries a pill (the node kind, **Edge** or **Bundle**) followed by the path, and the **Overview** button (`Esc`) deselects. The ⧉ button detaches the inspector.
 
 Selecting a node (click, search then Enter, breadcrumbs) opens it in the right panel:
 
@@ -95,6 +101,18 @@ The arrows between boxes are the code's dependencies: imports, calls, component 
 - **Edges at the Symbols level**: even when a file shows its symbols, the arrows between two files stay one arrow per pair of files, and its number tells how many links it holds. Select a file or a symbol to see its arrows go down to the symbols; `Esc` folds them back. The inspector of an arrow still lists every symbol-to-symbol link.
 - **Unchanged edges**: the switch in the **Layers** menu of the top bar hides or shows the arrows. In review, it keeps only the dependencies the diff touches.
 
+### Hide elements
+
+A generated or tooling module clutters the map? Right-click its box, then **Hide**: the node, what it contains and their arrows go away, and the layout is redone without them. The **Hidden** section of the left sidebar, under Display, lists them: **Show again** brings one back, **Show all** brings them all back.
+
+Hiding is saved per repository in `.relief/state/view.json`, for every range. In review, a hidden element that holds changes is still counted in the PR card ("n hidden on the map") and in the reading order, marked "hidden"; picking it in the reading order shows it again.
+
+### Why A depends on B
+
+Select a first node, then `Shift` + click a second one: relief looks for the shortest dependency path from the first to the second, along the edges, at symbol level. A file or a module stands for the symbols it contains. The path is highlighted on the map, and the inspector's **Path between two nodes** section lists it step by step; clicking a step selects it. If the two nodes are not linked in that direction, the section says "No dependency path". HTTP calls count according to the impact radius's **via HTTP** box. **Clear the path** removes the highlight.
+
+On acme-shop, `CheckoutPage` leads to `SessionStore.refresh` through `useCheckoutTotals`, `postCheckout` (HTTP call) and `chargeCustomer`.
+
 ## Risk map
 
 The **Risk map** layer, in the Layers menu, colours each node by its risk (complexity × churn, doubled without a test, see [Hotspots](../explore/#hotspots-where-to-look-first)): four shades, from the lightest to the strongest. A box takes the shade of its riskiest element. It is off by default.
@@ -117,6 +135,14 @@ The **Layout** section, in the left sidebar, chooses how boxes are arranged insi
 - **Fewer crossings** (default): relief reorders the children of each box so that arrows cross less at the Modules, Files and Symbols levels. The grid and the box sizes stay the same; only the order changes. The computation is capped at 300 ms: on a large repository, relief keeps the best order found in that time. The first top-level box stays in place.
 - **Raw grid**: boxes are arranged in alphabetical order.
 - Switching layouts moves the boxes with an animation. The choice is remembered for the next visit.
+
+### Arrange by hand
+
+To put the front end on the left and the API on the right, drag a box by its header (a handle shows on hover) among its siblings. Elsewhere, dragging still moves the map, and a click still selects. While dragging, the siblings shift around a dotted slot and the container is outlined; outside the container, the outline turns red and the box goes back to its place when released. Symbols are not arranged.
+
+On release, the whole order of that container becomes manual ("✋ manual order" on its header); the others stay automatic. The **Moved · Undo** banner (or `Ctrl` + `Z`) undoes the last move. The breadcrumbs show **Personal layout · Reset**, and **Reset layout** is also in this section.
+
+The order is saved per repository with the hidden elements (`.relief/state/view.json`). A new node (added by the diff or the working tree) goes at the end of its siblings, with the "new" chip.
 
 ## Labelling the repositories of a workspace
 

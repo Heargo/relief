@@ -146,27 +146,32 @@ describe('MapPageComponent, left panel like the mockup', () => {
     expect(section.querySelector('.hint')).toBeNull();
   });
 
-  it('heads the PR card with the range, with no title and no old section heading', async () => {
+  it('heads the PR card with the comparison frame, with no title, no range line and no old section heading', async () => {
     const { el } = await render();
     const card = byId(el, 'pr-card')!;
-    expect(byId(el, 'pr-range')?.textContent?.trim()).toBe('main...feat/promo-codes');
+    expect(byId(el, 'pr-range')).toBeNull();
+    expect(byId(card, 'compare-control')).not.toBeNull();
     expect(card.querySelector('h3')).toBeNull();
     expect(card.textContent).not.toMatch(/#\d+/);
   });
 
-  it('shows the PR stats as one line of counts with a coloured dot per status', async () => {
+  it('shows the figures on one line (files, +a, −d, commits on the right), then a stacked bar and a legend with a coloured dot per status', async () => {
     const { el } = await render();
     const stats = byId(el, 'pr-stats')!;
     expect(stats.getAttribute('data-symbols-added')).toBe('3');
-    expect(stats.classList.contains('stats')).toBe(true);
     expect(stats.querySelector('.chip')).toBeNull();
-    const count = (status: string) =>
-      stats.querySelector(`i.dot.${status}`)?.parentElement?.textContent?.replace(/\s+/g, '');
-    expect(count('add')).toBe('3');
-    expect(count('mod')).toBe('2');
-    expect(count('del')).toBe('1');
-    // a status with no symbol shows no dot
-    expect(stats.querySelector('i.dot.mov')).toBeNull();
+    expect(stats.querySelector('i.dot')).toBeNull();
+    expect(byId(stats, 'pr-files')).not.toBeNull();
+    expect(byId(stats, 'pr-added')).not.toBeNull();
+    expect(byId(stats, 'pr-removed')).not.toBeNull();
+    expect(byId(stats, 'pr-commits')).not.toBeNull();
+    const legend = byId(el, 'pr-status-legend')!;
+    expect(legend.textContent?.replace(/\s+/g, ' ')).toMatch(/3 added/i);
+    expect(legend.querySelectorAll('i.dot')).toHaveLength(
+      el.querySelectorAll('[data-testid="pr-status-segment"]').length,
+    );
+    // a status with no symbol shows no entry
+    expect(legend.textContent).not.toMatch(/\bmoved\b|déplacé/i);
   });
 
   it('shows the review progress as a bar with "N/M seen"', async () => {
@@ -176,11 +181,11 @@ describe('MapPageComponent, left panel like the mockup', () => {
     expect(bar.getAttribute('aria-valuenow')).toBe('1');
     expect(bar.getAttribute('aria-valuemax')).toBe('2');
     expect(bar.classList.contains('prog')).toBe(true);
-    expect(byId(el, 'pr-card')?.textContent).toContain('1/2 seen');
+    expect(byId(el, 'pr-card')?.textContent).toContain('1 / 2 seen');
   });
 
   it('writes the progress in French', async () => {
     const { el } = await render('fr');
-    expect(byId(el, 'pr-card')?.textContent).toContain('1/2 vus');
+    expect(byId(el, 'pr-card')?.textContent).toContain('1 / 2 vus');
   });
 });

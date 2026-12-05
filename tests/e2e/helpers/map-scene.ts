@@ -33,6 +33,8 @@ export interface SceneNode extends ClientRect {
   /** K08: the labels of a repository box (front, back, ops, tools), empty elsewhere. */
   tags: string[];
   impact: 'hit' | 'box' | 'dim' | null;
+  /** R13: the node is a step of the path between two nodes shown in the inspector. */
+  onPath: boolean;
   impactCount: number;
   reading: { seen: boolean; count: { seen: number; total: number } | null } | null;
   flagged: boolean;
@@ -44,6 +46,12 @@ export interface SceneNode extends ClientRect {
   testedBy: { count: number; added: number } | null;
   /** R18: "×N identical" on the representative of a group of repeated changes, null without. */
   repeated: { count: number } | null;
+  /** R09: badge of the open review notes on the node or below it (kind = most serious), null without. */
+  notes: { open: number; kind: 'note' | 'question' | 'to_fix' } | null;
+  /** R11: a node outside the diff the reviewer marked verified (dimmed with a tick). */
+  verified?: boolean;
+  /** K18: a repository linked to the change (no change of its own) has a dotted border. */
+  dashed?: boolean;
 }
 
 export interface SceneEdge {
@@ -56,6 +64,8 @@ export interface SceneEdge {
   merged: boolean;
   coChange: boolean;
   impactPath: boolean;
+  /** R13: the edge joins two consecutive steps of the path between two nodes. */
+  onPath: boolean;
   violation: 'new' | 'old' | null;
   emphasis: 'out' | 'in' | 'picked' | 'dim' | 'hidden' | 'normal';
   label: { text: string; cls: string; visible: boolean };
@@ -92,8 +102,20 @@ export interface SceneBundle {
   mid: { x: number; y: number };
 }
 
+/** K17: a vertical lane of repositories at the Repos level (front, shared, back, ops, others). */
+export interface SceneLane extends ClientRect {
+  id: 'front' | 'shared' | 'back' | 'ops' | 'others';
+  /** The title drawn above the lane. */
+  title: string;
+  /** The count drawn with it: "1 repo", "1 of 2 repos". */
+  count: string;
+  repos: string[];
+}
+
 export interface Scene {
   nodes: SceneNode[];
+  /** K17: empty outside the Repos level. */
+  lanes: SceneLane[];
   edges: SceneEdge[];
   bundles: SceneBundle[];
 }
@@ -268,4 +290,21 @@ export async function settledNodeCount(timeout = 8000): Promise<number> {
     { timeout, interval: 600, timeoutMsg: 'the map never settled' },
   );
   return now;
+}
+
+/** A real pointer click at the node with `Shift` held. */
+export async function shiftClickNode(id: string): Promise<void> {
+  const node = await waitForNode(id);
+  const { x, y } = clickPoint(node);
+  const SHIFT = '\uE008';
+  await browser.actions([
+    browser.action('key').down(SHIFT).pause(0).pause(0).up(SHIFT),
+    browser.action('pointer').move({ x, y }).down().up().pause(0),
+  ]);
+}
+
+/** A real pointer right click (context menu) at the node. */
+export async function rightClickNode(id: string): Promise<void> {
+  const { x, y } = await nodePoint(id);
+  await browser.action('pointer').move({ x, y }).down({ button: 2 }).up({ button: 2 }).perform();
 }

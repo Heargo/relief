@@ -28,6 +28,7 @@
       (createWorkspace)="onCreateWorkspace()"
       (addRepo)="onAddRepo()"
       (openAsWorkspace)="onOpenAsWorkspace()"
+      (detachInspector)="windows.detach('inspector')"
       [layers]="map.status() === 'ready'"
     >
       @if (map.status() === 'ready') {
@@ -123,73 +124,119 @@
   } @else {
     <main
       class="main"
-      [style.--lw.px]="panels.widths().left"
-      [style.--rw.px]="panels.widths().right"
+      [style.--lw.px]="windows.journeyDetached() ? 28 : panels.widths().left"
+      [style.--rw.px]="windows.inspectorDetached() ? 28 : panels.widths().right"
     >
-      <aside class="panel left" data-testid="left-panel">
+      <aside
+        class="panel rail left"
+        role="button"
+        tabindex="0"
+        data-testid="panel-rail-journey"
+        [class.away]="!windows.journeyDetached()"
+        [title]="'map.detach.focusTitle' | translate"
+        (click)="windows.focus('journey')"
+        (keydown.enter)="windows.focus('journey')"
+      >
+        <button
+          type="button"
+          class="iconbtn"
+          data-testid="attach-journey"
+          [title]="'map.detach.attachTitle' | translate"
+          [attr.aria-label]="'map.detach.attachTitle' | translate"
+          (click)="$event.stopPropagation(); windows.attach('journey')"
+        >
+          ⇤
+        </button>
+        <span class="rail-name">
+          {{ 'map.detach.panel.journey' | translate }} · {{ 'map.detach.elsewhere' | translate }}
+        </span>
+      </aside>
+      <aside class="panel left" data-testid="left-panel" [class.away]="windows.journeyDetached()">
         @if (repoComparisons.menuOpen()) {
           <app-repo-comparisons />
         } @else {
           <div class="ws-head" data-testid="workspace-header">
-            @if (repo.repoName(); as name) {
-              <div class="repo">
-                <span data-testid="repo-name"
-                  ><b>{{ name }}</b></span
-                >
-                @if (repoMeta(); as line) {
-                  <span class="sep">·</span> <span data-testid="repo-meta">{{ line }}</span>
-                }
-              </div>
-            }
-            @if (workspaceRepos().length > 0) {
-              <ul class="repos" data-testid="workspace-repos">
-                @for (item of workspaceRepos(); track item.id) {
-                  <li data-testid="workspace-repo">
-                    <b>{{ item.name }}</b>
-                    @if (item.branch) {
-                      <span class="ref" data-testid="workspace-repo-branch">{{ item.branch }}</span>
-                    }
-                    @for (label of item.labels; track label) {
-                      <span class="tag" data-testid="repo-label">{{ label }}</span>
-                    }
-                    <button
-                      type="button"
-                      class="chip edit"
-                      data-testid="repo-labels-edit"
-                      [attr.aria-label]="'map.repoLabels.edit' | translate: { name: item.name }"
-                      [attr.aria-expanded]="editingRepo() === item.name"
-                      (click)="toggleLabelEditor(item.name)"
-                    >
-                      +
-                    </button>
-                    @if (editingRepo() === item.name) {
-                      <span
-                        class="options"
-                        role="group"
-                        [attr.aria-label]="'map.repoLabels.title' | translate"
+            <div class="phd">
+              <h2 class="journey-title" data-testid="left-panel-title">
+                {{
+                  (review.reviewMode() ? 'review.journey.title' : 'explore.panelTitle') | translate
+                }}
+              </h2>
+              <span class="sp"></span>
+              <button
+                type="button"
+                class="iconbtn detach-journey"
+                data-testid="detach-journey"
+                [title]="'map.detach.open' | translate"
+                [attr.aria-label]="'map.detach.open' | translate"
+                (click)="windows.detach('journey')"
+              >
+                ⧉
+              </button>
+            </div>
+            <div class="wsh">
+              @if (repo.repoName(); as name) {
+                <div class="repo">
+                  <span data-testid="repo-name"
+                    ><b>{{ name }}</b></span
+                  >
+                  @if (repoMeta(); as line) {
+                    <span class="sep">·</span> <span data-testid="repo-meta">{{ line }}</span>
+                  }
+                </div>
+              }
+              @if (workspaceRepos().length > 0) {
+                <ul class="repos" data-testid="workspace-repos">
+                  @for (item of workspaceRepos(); track item.id) {
+                    <li data-testid="workspace-repo">
+                      <b>{{ item.name }}</b>
+                      @if (item.branch) {
+                        <span class="ref" data-testid="workspace-repo-branch">{{
+                          item.branch
+                        }}</span>
+                      }
+                      @for (label of item.labels; track label) {
+                        <span class="rtag" data-testid="repo-label">{{ label }}</span>
+                      }
+                      <button
+                        type="button"
+                        class="iconbtn chip edit"
+                        data-testid="repo-labels-edit"
+                        [attr.aria-label]="'map.repoLabels.edit' | translate: { name: item.name }"
+                        [attr.aria-expanded]="editingRepo() === item.name"
+                        (click)="toggleLabelEditor(item.name)"
                       >
-                        @for (option of repo.availableLabels(); track option) {
-                          <button
-                            type="button"
-                            class="chip"
-                            [attr.data-testid]="'repo-label-option-' + option"
-                            [class.on]="item.labels.includes(option)"
-                            [attr.aria-pressed]="item.labels.includes(option)"
-                            (click)="toggleRepoLabel(item, option)"
-                          >
-                            {{ option }}
-                          </button>
-                        }
-                      </span>
-                    }
-                  </li>
-                }
-              </ul>
-            } @else if (repo.ref(); as ref) {
-              <span class="ref" data-testid="ref">{{ ref }}</span>
-            }
+                        +
+                      </button>
+                      @if (editingRepo() === item.name) {
+                        <span
+                          class="options"
+                          role="group"
+                          [attr.aria-label]="'map.repoLabels.title' | translate"
+                        >
+                          @for (option of repo.availableLabels(); track option) {
+                            <button
+                              type="button"
+                              class="iconbtn chip"
+                              [attr.data-testid]="'repo-label-option-' + option"
+                              [class.on]="item.labels.includes(option)"
+                              [attr.aria-pressed]="item.labels.includes(option)"
+                              (click)="toggleRepoLabel(item, option)"
+                            >
+                              {{ option }}
+                            </button>
+                          }
+                        </span>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else if (branchRef(); as ref) {
+                <span class="ref" data-testid="ref">⎇ {{ ref }}</span>
+              }
+            </div>
           </div>
-          <div class="sec">
+          <div class="sec mode-sec">
             <div class="seg">
               <button
                 type="button"
@@ -210,35 +257,107 @@
                 {{ 'explore.toggle' | translate }}
               </button>
             </div>
-            @if (review.reviewMode() && repoComparisons.available()) {
-              <button
-                type="button"
-                class="chip"
-                data-testid="repo-comparisons-button"
-                (click)="repoComparisons.openMenu()"
-              >
-                {{ 'map.repoComparisons.button' | translate }}
-              </button>
-            }
           </div>
-          @if (review.reviewMode() && repo.meta() && !repo.meta()?.workspace) {
-            <div class="sec" data-testid="compare-section">
-              <app-range-picker />
-            </div>
+          @if (review.reviewMode() && repoGroups().all > 0) {
+            <section class="sec repo-scope" data-testid="repo-scope">
+              @for (group of repoGroups().groups; track group.state) {
+                <div class="repo-group" [attr.data-testid]="'repo-group-' + group.state">
+                  <div
+                    class="rgh group-head"
+                    role="button"
+                    tabindex="0"
+                    [attr.aria-expanded]="isGroupOpen(group.state)"
+                    (click)="toggleGroup(group.state)"
+                    (keydown.enter)="toggleGroup(group.state)"
+                    (keydown.space)="toggleGroup(group.state); $event.preventDefault()"
+                  >
+                    <span class="chev" aria-hidden="true">{{
+                      isGroupOpen(group.state) ? '▾' : '▸'
+                    }}</span>
+                    {{
+                      'map.repoScope.group.' + group.state | translate: { count: group.rows.length }
+                    }}
+                  </div>
+                  @if (isGroupOpen(group.state)) {
+                    <ul>
+                      @for (row of group.rows; track row.id) {
+                        <li
+                          class="scope-row"
+                          data-testid="repo-scope-row"
+                          role="button"
+                          tabindex="0"
+                          (click)="map.focusRepo(row.id)"
+                          (keydown.enter)="map.focusRepo(row.id)"
+                          (keydown.space)="map.focusRepo(row.id); $event.preventDefault()"
+                        >
+                          <b>{{ row.name }}</b>
+                          @if (group.state === 'touched') {
+                            @if (row.branch) {
+                              <span class="ref">⎇ {{ row.branch }}</span>
+                            }
+                            <span class="plus">+{{ row.linesAdded }}</span>
+                            <span class="minus">−{{ row.linesRemoved }}</span>
+                            <span class="muted">{{
+                              'map.repoScope.files' | translate: { count: row.files }
+                            }}</span>
+                          }
+                          @for (link of row.links; track link.kind + link.repo) {
+                            <span class="muted">
+                              {{ 'explore.overview.linkKinds.' + link.kind | translate }}
+                              {{ link.repo }}
+                              @if (link.symbols.length > 0) {
+                                · {{ link.symbols.join(', ') }}
+                              }
+                            </span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              }
+              <div class="scope">
+                <span>{{ 'map.repoScope.title' | translate }}</span>
+                <span
+                  class="mini-seg seg"
+                  role="group"
+                  [attr.aria-label]="'map.repoScope.title' | translate"
+                >
+                  @for (scope of repoScopes; track scope) {
+                    <button
+                      type="button"
+                      [attr.data-testid]="'repo-scope-' + scope"
+                      [class.on]="map.repoScope() === scope"
+                      [attr.aria-pressed]="map.repoScope() === scope"
+                      (click)="map.setRepoScope(scope)"
+                    >
+                      {{ 'map.repoScope.' + scope | translate }}
+                    </button>
+                  }
+                </span>
+              </div>
+            </section>
           }
-          <div data-testid="tools-section">
-            <div class="ptitle">
-              {{ 'map.panel.tools' | translate }}
-              <span class="sub">{{
-                (review.reviewMode() ? 'map.panel.modePr' : 'map.panel.modeExplore') | translate
-              }}</span>
-            </div>
-            @if (review.reviewMode() && review.status() !== 'loading') {
-              <section class="sec pr-card" data-testid="pr-card">
-                <div class="range" data-testid="pr-range">{{ review.range() }}</div>
+          @if (review.reviewMode()) {
+            <section class="sec pr-card" data-testid="pr-card">
+              @if (repo.meta() && !repo.meta()?.workspace) {
+                <div class="compare" data-testid="compare-section">
+                  <app-range-picker />
+                </div>
+              } @else if (repoComparisons.available()) {
+                <button
+                  type="button"
+                  class="iconbtn wsbtn"
+                  data-testid="repo-comparisons-button"
+                  (click)="repoComparisons.openMenu()"
+                >
+                  {{ 'map.repoComparisons.button' | translate }}
+                </button>
+              }
+              @if (review.status() !== 'loading') {
                 @if (review.stats(); as stats) {
                   <div
-                    class="stats"
+                    class="prmeta"
                     data-testid="pr-stats"
                     [attr.data-files]="stats.files"
                     [attr.data-lines-added]="stats.linesAdded"
@@ -249,120 +368,151 @@
                     [attr.data-symbols-moved]="stats.symbols.moved"
                     [attr.data-signatures]="stats.signatures"
                   >
-                    <span>
-                      {{ plural('review.card.files', stats.files) }}
-                      <span class="plus">+{{ stats.linesAdded }}</span>
-                      <span class="minus">−{{ stats.linesRemoved }}</span>
-                    </span>
-                    @if (stats.symbols.added > 0) {
-                      <span><i class="dot add"></i>{{ stats.symbols.added }}</span>
-                      <span class="sr-only">{{
-                        plural('review.card.added', stats.symbols.added)
-                      }}</span>
-                    }
-                    @if (stats.symbols.modified > 0) {
-                      <span><i class="dot mod"></i>{{ stats.symbols.modified }}</span>
-                      <span class="sr-only">{{
-                        plural('review.card.modified', stats.symbols.modified)
-                      }}</span>
-                    }
-                    @if (stats.symbols.removed > 0) {
-                      <span><i class="dot del"></i>{{ stats.symbols.removed }}</span>
-                      <span class="sr-only">{{
-                        plural('review.card.removed', stats.symbols.removed)
-                      }}</span>
-                    }
-                    @if (stats.symbols.moved > 0) {
-                      <span><i class="dot mov"></i>{{ stats.symbols.moved }}</span>
-                      <span class="sr-only">{{
-                        plural('review.card.moved', stats.symbols.moved)
-                      }}</span>
-                    }
-                    <span class="hint">
-                      {{ plural('review.card.signatures', stats.signatures) }}
-                      ·
-                      {{ plural('review.card.filesMoved', stats.filesMoved) }}
-                      ·
-                      {{ plural('review.card.formatOnly', stats.formatOnlyFiles) }}
-                    </span>
+                    <span data-testid="pr-files"
+                      ><b>{{ stats.files }}</b>
+                      {{ plural('review.card.filesWord', stats.files) }}</span
+                    >
+                    <span class="plus" data-testid="pr-added">+{{ stats.linesAdded }}</span>
+                    <span class="minus" data-testid="pr-removed">−{{ stats.linesRemoved }}</span>
+                    <span class="r" data-testid="pr-commits">{{
+                      commitCount() > 0 ? plural('review.card.commits', commitCount()) : ''
+                    }}</span>
                   </div>
+                  <div
+                    class="status-bar stack"
+                    data-testid="pr-status-bar"
+                    role="img"
+                    [attr.aria-label]="'review.card.statusBar' | translate"
+                  >
+                    @for (segment of statusSegments(); track segment.status) {
+                      <i
+                        data-testid="pr-status-segment"
+                        [class]="segment.status"
+                        [attr.data-status]="segment.status"
+                        [attr.data-count]="segment.count"
+                        [style.flex-grow]="segment.count"
+                      ></i>
+                    }
+                  </div>
+                  <ul class="status-legend stackleg" data-testid="pr-status-legend">
+                    @for (segment of statusSegments(); track segment.status) {
+                      <li>
+                        <i class="dot" [class]="segment.status"></i>
+                        {{ plural('review.card.' + segment.status, segment.count) }}
+                      </li>
+                    }
+                  </ul>
                 } @else {
                   <p class="state error" data-testid="diff-error">{{ review.error() }}</p>
                 }
                 @if (reading.progress(); as progress) {
                   @if (progress.total > 0) {
-                    <div
-                      class="prog"
-                      role="progressbar"
-                      data-testid="pr-progress"
-                      aria-valuemin="0"
-                      [attr.aria-valuenow]="progress.seen"
-                      [attr.aria-valuemax]="progress.total"
-                    >
-                      <i [style.width.%]="(progress.seen / progress.total) * 100"></i>
+                    <div class="progrow">
+                      <div
+                        class="prog"
+                        role="progressbar"
+                        data-testid="pr-progress"
+                        aria-valuemin="0"
+                        [attr.aria-valuenow]="progress.seen"
+                        [attr.aria-valuemax]="progress.total"
+                      >
+                        <i [style.width.%]="(progress.seen / progress.total) * 100"></i>
+                      </div>
+                      <span class="t" data-testid="pr-progress-label"
+                        ><b>{{ progress.seen }}</b>
+                        {{ 'review.card.progressOf' | translate: { total: progress.total } }}</span
+                      >
                     </div>
-                    <p class="hint">
-                      {{
-                        'review.reading.counts'
-                          | translate: { seen: progress.seen, total: progress.total }
-                      }}
-                    </p>
+                    @if (hiddenReadingIds().size > 0) {
+                      <p class="hint" data-testid="pr-hidden">
+                        {{ 'review.card.hidden' | translate: { count: hiddenReadingIds().size } }}
+                      </p>
+                    }
                   }
                 }
-              </section>
-            }
-            @if (review.reviewMode() && reading.items().length > 0) {
-              <app-reading-order-section
-                [items]="reading.items()"
-                [mode]="reading.mode()"
-                [selected]="map.selectedNodeId()"
-                [seenIds]="seenIds()"
-                [progress]="reading.progress()"
-                [persisted]="reading.persisted()"
-                [repeated]="repeated()"
-                [commits]="reading.commitRows()"
-                [selectedCommit]="reading.selectedCommit()"
-                [stepByStep]="reading.stepByStep()"
-                [current]="reading.current()"
-                (stepChange)="reading.setStepByStep($event)"
-                (move)="onReading($event)"
-                (commitSelect)="reading.selectCommit($event)"
-                (showAll)="reading.selectCommit(null)"
-                (modeChange)="reading.setMode($event)"
-                (nodeSelect)="map.selectResult($event)"
-                (toggle)="reading.toggle($event)"
-                (groupMark)="reading.markGroup($event)"
-                (markNext)="markSeenAndNext()"
-              />
-            }
-            @if (review.reviewMode() && overview.summary(); as summary) {
-              <app-signals-section [summary]="summary" (nodeSelect)="map.selectResult($event)" />
-            }
-            @if (!review.reviewMode() && map.status() === 'ready') {
-              <app-explore-section
-                [groups]="entryGroups()"
-                [overview]="exploreOverview()"
-                [label]="labelOf"
-                (nodeSelect)="traceEntryPoint($event)"
-              />
-              <app-hotspots-section
-                [hotspots]="hotspotRows()"
-                [label]="labelOf"
-                (nodeSelect)="map.selectResult($event)"
-              />
-            }
-            @if (ruleState.rules().length > 0) {
-              <app-rules-section
-                [rules]="ruleState.rules()"
-                [violations]="violations()"
-                [source]="ruleState.source()"
-                (ruleSelect)="selectRule($event)"
-              />
-            }
-          </div>
+              }
+            </section>
+          }
+          @if (review.reviewMode() && overview.summary(); as summary) {
+            <app-signals-section [summary]="summary" (nodeSelect)="map.selectResult($event)" />
+          }
+          @if (review.reviewMode() && reading.items().length > 0) {
+            <app-reading-order-section
+              [items]="reading.items()"
+              [mode]="reading.mode()"
+              [selected]="map.selectedNodeId()"
+              [seenIds]="seenIds()"
+              [progress]="reading.progress()"
+              [persisted]="reading.persisted()"
+              [repeated]="repeated()"
+              [commits]="reading.commitRows()"
+              [selectedCommit]="reading.selectedCommit()"
+              [stepByStep]="reading.stepByStep()"
+              [current]="reading.current()"
+              [systemOf]="systemOf()"
+              (stepChange)="reading.setStepByStep($event)"
+              (move)="onReading($event)"
+              (commitSelect)="reading.selectCommit($event)"
+              (showAll)="reading.selectCommit(null)"
+              (modeChange)="reading.setMode($event)"
+              [hiddenIds]="hiddenReadingIds()"
+              (nodeSelect)="selectReading($event)"
+              (toggle)="reading.toggle($event)"
+              (groupMark)="reading.markGroup($event)"
+            />
+          }
+          @if (!review.reviewMode() && map.status() === 'ready') {
+            <app-explore-section
+              [groups]="entryGroups()"
+              [overview]="exploreOverview()"
+              [label]="labelOf"
+              (nodeSelect)="traceEntryPoint($event)"
+            />
+            <app-hotspots-section
+              [hotspots]="hotspotRows()"
+              [label]="labelOf"
+              (nodeSelect)="map.selectResult($event)"
+            />
+          }
+          @if (notes.error(); as error) {
+            <p class="state error" data-testid="notes-error">{{ error }}</p>
+          }
+          @if (notes.notes().length > 0) {
+            <app-notes-section
+              [notes]="shownNotes()"
+              [total]="notes.notes().length"
+              [filter]="notes.filter()"
+              (filterChange)="notes.setFilter($event)"
+              (nodeSelect)="map.selectResult($event)"
+              (toggle)="notes.toggleResolved($event)"
+              (remove)="notes.remove($event)"
+            />
+          }
+          @if (ruleState.rules().length > 0) {
+            <app-rules-section
+              [rules]="ruleState.rules()"
+              [violations]="violations()"
+              [source]="ruleState.source()"
+              (ruleSelect)="selectRule($event)"
+            />
+          }
           @if (map.status() === 'ready') {
-            <div data-testid="display-section">
-              <div class="ptitle">{{ 'map.panel.display' | translate }}</div>
+            <div class="display" data-testid="display-section">
+              <div class="sec fold-row">
+                <button
+                  type="button"
+                  class="iconbtn fold"
+                  data-testid="display-toggle"
+                  [attr.aria-expanded]="displayOpen()"
+                  (click)="displayOpen.set(!displayOpen())"
+                >
+                  <span class="chev" aria-hidden="true">›</span>
+                  {{ 'map.panel.display' | translate }}
+                  <span class="r" data-testid="display-hint">{{
+                    'map.panel.displayHint' | translate
+                  }}</span>
+                </button>
+              </div>
               @if (workspaceRepos().length > 0) {
                 <section class="sec" data-testid="label-filter">
                   <h3>{{ 'map.repoLabels.filter' | translate }}</h3>
@@ -385,7 +535,7 @@
                   </div>
                 </section>
               }
-              <section class="sec" data-testid="layout-section">
+              <section class="sec" data-testid="layout-section" [hidden]="!displayOpen()">
                 <h3>{{ 'map.layout.title' | translate }}</h3>
                 <div class="seg">
                   <button
@@ -407,12 +557,89 @@
                     {{ 'map.layout.rawGrid' | translate }}
                   </button>
                 </div>
+                <button
+                  type="button"
+                  class="iconbtn btn sm"
+                  data-testid="layout-reset"
+                  [disabled]="!map.layoutPersonal()"
+                  (click)="map.resetLayout()"
+                >
+                  {{ 'map.layout.reset' | translate }}
+                </button>
               </section>
+
+              @if (map.hiddenNodes().length > 0) {
+                <section class="sec" data-testid="hidden-section">
+                  <h3>{{ 'map.hide.title' | translate }}</h3>
+                  <ul class="hidden-list">
+                    @for (id of map.hiddenNodes(); track id) {
+                      <li>
+                        <button
+                          type="button"
+                          class="iconbtn"
+                          data-testid="hidden-item"
+                          [attr.data-node-id]="id"
+                          [title]="'map.hide.show' | translate"
+                          (click)="map.unhide(id)"
+                        >
+                          {{ hiddenLabel(id) }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                  <button
+                    type="button"
+                    class="iconbtn btn sm"
+                    data-testid="hidden-show-all"
+                    (click)="map.showAllHidden()"
+                  >
+                    {{ 'map.hide.showAll' | translate }}
+                  </button>
+                </section>
+              }
+            </div>
+          }
+          @if (review.reviewMode() && reading.items().length > 0) {
+            <div class="reading-bar sticky" data-testid="reading-bar">
+              <code class="curf" data-testid="reading-bar-current" [title]="barTitle()">{{
+                barLabel() ?? ('review.bar.none' | translate)
+              }}</code>
+              <button
+                type="button"
+                class="iconbtn btn ghost sm"
+                data-testid="reading-bar-skip"
+                [disabled]="!barCurrent()"
+                [title]="'review.bar.skipHint' | translate"
+                (click)="skipCurrent()"
+              >
+                {{ 'review.bar.skip' | translate }}
+              </button>
+              <button
+                type="button"
+                class="iconbtn btn pri acc sm"
+                data-testid="reading-bar-next"
+                [disabled]="!barCurrent()"
+                (click)="seenNextCurrent()"
+              >
+                {{ 'review.bar.seenNext' | translate }} <kbd>n</kbd>
+              </button>
             </div>
           }
         }
       </aside>
-      <section class="center">
+      <section
+        class="center"
+        (pointerdown)="rangePicker.hideReading()"
+        (wheel)="rangePicker.hideReading()"
+      >
+        @if (
+          review.reviewMode() && rangePicker.readingVisible() && rangePicker.reading();
+          as line
+        ) {
+          <div class="map-reading-line" data-testid="map-reading-line" role="status">
+            {{ line.key | translate: line.params }}
+          </div>
+        }
         @switch (repo.status()) {
           @case ('loading') {
             <p class="state">{{ 'map.loading' | translate }}</p>
@@ -429,6 +656,8 @@
                 [repoName]="repo.repoName() ?? ''"
                 [diff]="mapDiff()"
                 [impact]="impactMarks()"
+                [path]="pathMarks()"
+                (pathTo)="onPathTo($event)"
                 [reading]="reviewReading()"
                 [focus]="focusIds()"
                 [stepEdges]="stepEdges()"
@@ -438,12 +667,42 @@
                 [risk]="riskLevels()"
                 [loading]="repo.loading()"
                 [repeated]="repeated()"
+                [notes]="noteBadges()"
               />
+              <app-minimap [reached]="impactMarks()?.reached ?? null" />
             }
           }
         }
       </section>
-      <aside class="panel right" data-testid="right-panel">
+      <aside
+        class="panel rail right"
+        role="button"
+        tabindex="0"
+        data-testid="panel-rail-inspector"
+        [class.away]="!windows.inspectorDetached()"
+        [title]="'map.detach.focusTitle' | translate"
+        (click)="windows.focus('inspector')"
+        (keydown.enter)="windows.focus('inspector')"
+      >
+        <button
+          type="button"
+          class="iconbtn"
+          data-testid="attach-inspector"
+          [title]="'map.detach.attachTitle' | translate"
+          [attr.aria-label]="'map.detach.attachTitle' | translate"
+          (click)="$event.stopPropagation(); windows.attach('inspector')"
+        >
+          ⇥
+        </button>
+        <span class="rail-name">
+          {{ 'map.detach.panel.inspector' | translate }} · {{ 'map.detach.elsewhere' | translate }}
+        </span>
+      </aside>
+      <aside
+        class="panel right"
+        data-testid="right-panel"
+        [class.away]="windows.inspectorDetached()"
+      >
         <button
           type="button"
           class="expand iconbtn"
@@ -456,10 +715,43 @@
         <app-inspector-header
           [kind]="inspectorKind()"
           [subtitle]="inspectorSubtitle()"
+          [crumb]="inspectorCrumb()"
+          [title]="
+            (review.reviewMode()
+              ? 'map.inspector.overviewTitle'
+              : 'map.inspector.overviewRepoTitle'
+            ) | translate
+          "
           (close)="clearSelection()"
+          (detach)="windows.detach('inspector')"
         />
         @if (inspectorKind() === 'none' && !review.reviewMode()) {
-          <p class="hint inspector-hint">{{ 'map.inspector.hint' | translate }}</p>
+          @if (exploreOverview(); as figures) {
+            <div data-testid="explore-panel-overview">
+              <div class="sec">
+                <dl class="kv">
+                  <dt>{{ 'explore.panelOverview.detected' | translate }}</dt>
+                  <dd>{{ figures.detector }}</dd>
+                  <dt>{{ 'explore.panelOverview.packages' | translate }}</dt>
+                  <dd>{{ figures.packages }}</dd>
+                  <dt>{{ 'explore.panelOverview.externals' | translate }}</dt>
+                  <dd>{{ figures.externals }}</dd>
+                  <dt>{{ 'explore.panelOverview.files' | translate }}</dt>
+                  <dd>{{ figures.files }}</dd>
+                  <dt>{{ 'explore.panelOverview.symbols' | translate }}</dt>
+                  <dd>{{ figures.symbols }}</dd>
+                  <dt>{{ 'explore.panelOverview.links' | translate }}</dt>
+                  <dd>{{ linkLine(figures) }}</dd>
+                </dl>
+              </div>
+              <div class="sec">
+                <h3>{{ 'explore.panelOverview.start' | translate }}</h3>
+                <p class="muted">{{ 'explore.panelOverview.startText' | translate }}</p>
+              </div>
+            </div>
+          } @else {
+            <p class="hint inspector-hint">{{ 'map.inspector.hint' | translate }}</p>
+          }
         }
         @if (map.selectedBundle(); as bundle) {
           <section class="edge-panel bundle-panel" data-testid="bundle-panel">
@@ -495,6 +787,19 @@
               [added]="edgeAdded()"
               (nodeSelect)="map.selectResult($event)"
             />
+            <div class="add-note">
+              <button
+                type="button"
+                class="iconbtn"
+                data-testid="add-note"
+                (click)="notes.openForm(edge.from, edge.to)"
+              >
+                {{ 'review.notes.add' | translate }}
+              </button>
+            </div>
+            @if (notes.form()) {
+              <app-note-form (save)="onNoteSave($event)" (cancel)="notes.closeForm()" />
+            }
             <h3>{{ edgeTitle(edge) }}</h3>
             <ul>
               @for (link of edge.links; track $index) {
@@ -527,9 +832,14 @@
           !map.selectedBundle() &&
           review.reviewMode()
         ) {
-          @if (overview.summary(); as summary) {
-            <app-structural-overview [summary]="summary" (nodeSelect)="map.selectResult($event)" />
-          }
+          <app-structural-overview
+            [summary]="overview.summary() ?? emptySummary"
+            [copied]="notes.copied()"
+            [filter]="inspector.tileFilter()"
+            (tileToggle)="inspector.toggleTile($event)"
+            (nodeSelect)="map.selectResult($event)"
+            (copyReview)="notes.copyReview()"
+          />
         }
         @if (!map.selectedEdge() && map.selectedNodeId(); as nodeId) {
           <section class="selected-node" data-testid="selected-node" [attr.data-node-id]="nodeId">
@@ -539,53 +849,129 @@
                 [nodeId]="nodeId"
                 [metrics]="selectedMetrics()"
                 [focusLine]="usageFocus()?.file === nodeId ? (usageFocus()?.line ?? null) : null"
+                [tab]="inspector.tab()"
+                [diffCount]="selectedChange().changes"
+                [impactCount]="selectedImpactStats()?.transitive ?? 0"
+                [stats]="selectedImpactStats()"
+                [change]="selectedChange()"
+                [actions]="true"
+                [canMarkSeen]="review.reviewMode()"
+                [canNextSeen]="review.reviewMode() && reading.has(nodeId)"
+                (tabChange)="inspector.setTab($event)"
+                (markSeen)="markSelectedSeen()"
+                (nextSeen)="markSeenAndNext()"
+                (center)="map.selectResult(nodeId)"
                 (selectNode)="map.selectResult($event)"
-              />
-            }
-            <app-node-edges
-              [edges]="map.selectedNodeEdges()"
-              [label]="labelOf"
-              (edgeSelect)="map.selectListedEdge($event)"
-            />
-            <app-rule-box
-              [violations]="nodeRules()"
-              [rules]="ruleState.rules()"
-              [base]="rangeBase()"
-            />
-            @if (impactState.impact(); as impact) {
-              <app-impact-section
-                [impact]="impact"
-                [direction]="impactState.direction()"
-                [followHttp]="impactState.followHttp()"
-                (directionChange)="impactState.setDirection($event)"
-                (followHttpChange)="impactState.setFollowHttp($event)"
-                (nodeSelect)="map.selectResult($event)"
-              />
-            }
-            @if (review.reviewMode() && panelView(); as view) {
-              @if (view.has(nodeId)) {
-                <app-diff-panel
-                  [nodeId]="nodeId"
-                  [diff]="view.diff"
-                  [range]="view.range"
-                  [baseGraph]="view.base"
-                  [headGraph]="view.head"
-                  [wide]="panels.rightWide()"
-                  (toggleWide)="toggleRightWide()"
-                />
-              }
+                (codeReference)="onCodeReference($event)"
+              >
+                <div before-tabs>
+                  @if (orientation(); as where) {
+                    <p
+                      class="where-am-i"
+                      data-testid="where-am-i"
+                      [attr.data-in-diff]="where.inDiff"
+                      [attr.data-hops]="where.hops"
+                      [attr.data-relation]="where.relation"
+                    >
+                      {{ where.key | translate: where.params }}
+                    </p>
+                  }
+                  @if (entryLabel(); as entry) {
+                    <div class="add-note">
+                      <button
+                        type="button"
+                        class="iconbtn"
+                        data-testid="back-to-entry"
+                        (click)="backToEntry()"
+                      >
+                        {{ 'review.orientation.back' | translate: { position: entry.count } }}
+                      </button>
+                    </div>
+                  }
+                  <div class="add-note">
+                    <button
+                      type="button"
+                      class="iconbtn"
+                      data-testid="add-note"
+                      (click)="notes.openForm(nodeId)"
+                    >
+                      {{ 'review.notes.add' | translate }}
+                    </button>
+                  </div>
+                  @if (notes.form()) {
+                    <app-note-form (save)="onNoteSave($event)" (cancel)="notes.closeForm()" />
+                  }
+                  <app-rule-box
+                    [violations]="nodeRules()"
+                    [rules]="ruleState.rules()"
+                    [base]="rangeBase()"
+                  />
+                </div>
+                <div class="tab-pane" [hidden]="inspector.tab() !== 'diff'">
+                  @if (diffViewOf(nodeId); as view) {
+                    <app-diff-panel
+                      [nodeId]="nodeId"
+                      [diff]="view.diff"
+                      [range]="view.range"
+                      [baseGraph]="view.base"
+                      [headGraph]="view.head"
+                      [wide]="panels.rightWide()"
+                      (toggleWide)="toggleRightWide()"
+                      (noteLine)="notes.openForm($event.node, null, $event.line)"
+                      (lineHover)="hoveredLine.set($event)"
+                      (codeReference)="onCodeReference($event)"
+                    />
+                  } @else {
+                    <p class="hint" data-testid="no-diff">
+                      {{ 'map.inspector.noDiff' | translate }}
+                    </p>
+                  }
+                </div>
+                <div class="tab-pane" [hidden]="inspector.tab() !== 'impact'">
+                  @if (pathState.result(); as found) {
+                    <app-path-section
+                      [steps]="found.steps"
+                      [target]="found.to"
+                      (nodeSelect)="map.selectResult($event)"
+                      (close)="pathState.clear()"
+                    />
+                  }
+                  @if (impactState.impact(); as impact) {
+                    <app-impact-section
+                      [impact]="impact"
+                      [direction]="impactState.direction()"
+                      [followHttp]="impactState.followHttp()"
+                      [depth]="impactState.depth()"
+                      (depthChange)="impactState.setDepth($event)"
+                      [verified]="reading.seenList()"
+                      (directionChange)="impactState.setDirection($event)"
+                      (followHttpChange)="impactState.setFollowHttp($event)"
+                      (nodeSelect)="map.selectResult($event)"
+                    />
+                  }
+                </div>
+                <div class="tab-pane" [hidden]="inspector.tab() !== 'dependencies'">
+                  <app-node-edges
+                    [edges]="map.selectedNodeEdges()"
+                    [label]="labelOf"
+                    (edgeSelect)="map.selectListedEdge($event)"
+                  />
+                </div>
+              </app-node-panel>
             }
           </section>
         }
       </aside>
       <div
         class="handle left"
+        [class.away]="windows.journeyDetached()"
         data-testid="resize-left"
         (pointerdown)="startDrag('left', $event)"
         (dblclick)="resetPanel('left')"
       ></div>
       <div
         class="handle right"
+        [class.away]="windows.inspectorDetached()"
         data-testid="resize-right"
         (pointerdown)="startDrag('right', $event)"
         (dblclick)="resetPanel('right')"
@@ -613,6 +999,16 @@
               }
             </td>
             <td>{{ shortcut.descriptionKey | translate }}</td>
+          </tr>
+        }
+        @for (gesture of gestures; track gesture.descriptionKey) {
+          <tr>
+            <td>
+              @for (key of gesture.keys; track key) {
+                <kbd>{{ key | translate }}</kbd>
+              }
+            </td>
+            <td>{{ gesture.descriptionKey | translate }}</td>
           </tr>
         }
       </table>

@@ -1,59 +1,175 @@
 @if (panel.facts(); as facts) {
-  <header class="head">
-    <h3 class="name" data-testid="node-name">{{ facts.name }}</h3>
-    <p class="meta">
-      <span class="kind" data-testid="node-type">
+  <header class="ihead" data-testid="node-header">
+    <div class="kind">
+      <span class="type" data-testid="node-type">
         {{ 'map.kinds.' + facts.kind | translate }}
         @if (facts.kind === 'symbol' || facts.kind === 'service') {
           · {{ facts.subkind }}
         }
       </span>
       <span class="visibility" data-testid="node-visibility">{{ facts.visibility }}</span>
-    </p>
+    </div>
+    <h3 class="name" data-testid="node-name" [title]="facts.name">{{ facts.name }}</h3>
     @if (facts.path; as path) {
-      <code class="path" data-testid="node-path">{{ path }}</code>
+      <div class="path" data-testid="node-path" [title]="path">
+        @if (facts.ancestors.length > 0) {
+          @for (up of facts.ancestors; track up.id) {
+            <span
+              class="step"
+              role="link"
+              tabindex="0"
+              [attr.data-node-id]="up.id"
+              (click)="selectNode.emit(up.id)"
+              (keydown.enter)="selectNode.emit(up.id)"
+              >{{ up.label.endsWith('/') ? up.label : up.label + '/' }}</span
+            >
+          }
+          <span>{{ facts.name }}</span>
+        } @else {
+          {{ path }}
+        }
+      </div>
+    }
+    @if (change(); as c) {
+      <div class="chips">
+        <span
+          class="chip"
+          [class]="'chip ' + chipTone(c.status)"
+          data-testid="node-status"
+          [attr.data-status]="c.status"
+        >
+          <i class="dot" [class]="chipTone(c.status)"></i>
+          {{ 'map.inspector.status.' + c.status | translate }}
+        </span>
+        @if (c.linesAdded > 0 || c.linesRemoved > 0) {
+          <span class="chip" data-testid="node-lines">
+            <span class="plus">+{{ c.linesAdded }}</span>
+            <span class="minus">−{{ c.linesRemoved }}</span>
+          </span>
+        }
+      </div>
+    }
+    @if (actions()) {
+      <div class="actions">
+        <button
+          type="button"
+          class="iconbtn btn sm"
+          data-testid="mark-seen"
+          [disabled]="!canMarkSeen()"
+          (click)="markSeen.emit()"
+        >
+          ☐ {{ 'map.inspector.actions.markSeen' | translate }} <kbd>v</kbd>
+        </button>
+        <button
+          type="button"
+          class="iconbtn btn pri acc sm"
+          data-testid="next-seen"
+          [disabled]="!canNextSeen()"
+          (click)="nextSeen.emit()"
+        >
+          {{ 'map.inspector.actions.nextSeen' | translate }} <kbd>n</kbd>
+        </button>
+        <button
+          type="button"
+          class="iconbtn btn ghost sm"
+          data-testid="center-node"
+          [title]="'map.inspector.actions.center' | translate"
+          [attr.aria-label]="'map.inspector.actions.center' | translate"
+          (click)="center.emit()"
+        >
+          ⌖
+        </button>
+      </div>
     }
   </header>
 
-  @if (metrics(); as m) {
-    <section class="metrics" data-testid="node-metrics">
-      <h4>{{ 'explore.metrics.title' | translate }}</h4>
-      <dl>
-        <dt>{{ 'explore.metrics.churn' | translate }}</dt>
-        <dd data-testid="metric-churn">{{ m.churn ?? 0 }}</dd>
-        @if (m.complexity != null) {
-          <dt>{{ 'explore.metrics.complexity' | translate }}</dt>
-          <dd data-testid="metric-complexity">{{ m.complexity }}</dd>
-        }
-        @if (m.owner) {
-          <dt>{{ 'explore.metrics.owner' | translate }}</dt>
-          <dd data-testid="metric-owner">{{ m.owner }}</dd>
-        }
-        <dt>{{ 'explore.metrics.tested' | translate }}</dt>
-        <dd data-testid="metric-tested">
-          {{ (m.tested ? 'explore.metrics.yes' : 'explore.metrics.no') | translate }}
-        </dd>
-        <dt>{{ 'explore.metrics.loc' | translate }}</dt>
-        <dd>{{ m.loc }}</dd>
-      </dl>
-    </section>
+  @if (stats(); as figures) {
+    <div class="facts">
+      @for (stat of statRows(figures); track stat.key) {
+        <button
+          type="button"
+          class="iconbtn stat"
+          data-testid="inspector-stat"
+          [class.warn]="stat.key === 'transitive' && stat.value > 5"
+          [class.bad]="stat.key === 'untested' && stat.value > 0"
+          [attr.data-stat]="stat.key"
+          [attr.data-value]="stat.value"
+          [title]="'map.inspector.tabs.impact' | translate"
+          (click)="tabChange.emit('impact')"
+        >
+          <strong>{{ stat.value }}</strong>
+          <span>{{ 'map.inspector.stats.' + stat.key | translate }}</span>
+        </button>
+      }
+    </div>
   }
 
-  @if (facts.children.length > 0) {
-    <section class="links" data-testid="node-children">
-      <h4>{{ 'map.node.children' | translate }}</h4>
-      <ul>
-        @for (child of facts.children; track child.id) {
-          <li>
-            <button type="button" data-testid="node-child" (click)="selectNode.emit(child.id)">
-              <span>{{ child.label }}</span>
-              <span class="kind">{{ 'map.kinds.' + child.kind | translate }}</span>
-            </button>
-          </li>
-        }
-      </ul>
-    </section>
+  <ng-content select="[before-tabs]" />
+
+  @if (tab() !== null) {
+    <div class="tabs" role="tablist" [attr.aria-label]="'map.inspector.tabs.label' | translate">
+      @for (name of tabs(); track name) {
+        <button
+          type="button"
+          role="tab"
+          class="iconbtn tabbtn"
+          data-testid="inspector-tab"
+          [attr.data-tab]="name"
+          [attr.data-count]="countOf(name, facts)"
+          [attr.aria-selected]="tab() === name"
+          [class.on]="tab() === name"
+          (click)="tabChange.emit(name)"
+        >
+          {{ 'map.inspector.tabs.' + name | translate }}
+          <span class="count pill n">{{ countOf(name, facts) }}</span>
+        </button>
+      }
+    </div>
   }
+
+  <ng-content />
+
+  <div [hidden]="!showDetails()">
+    @if (metrics(); as m) {
+      <section class="metrics" data-testid="node-metrics">
+        <h4>{{ 'explore.metrics.title' | translate }}</h4>
+        <dl>
+          <dt>{{ 'explore.metrics.churn' | translate }}</dt>
+          <dd data-testid="metric-churn">{{ m.churn ?? 0 }}</dd>
+          @if (m.complexity != null) {
+            <dt>{{ 'explore.metrics.complexity' | translate }}</dt>
+            <dd data-testid="metric-complexity">{{ m.complexity }}</dd>
+          }
+          @if (m.owner) {
+            <dt>{{ 'explore.metrics.owner' | translate }}</dt>
+            <dd data-testid="metric-owner">{{ m.owner }}</dd>
+          }
+          <dt>{{ 'explore.metrics.tested' | translate }}</dt>
+          <dd data-testid="metric-tested">
+            {{ (m.tested ? 'explore.metrics.yes' : 'explore.metrics.no') | translate }}
+          </dd>
+          <dt>{{ 'explore.metrics.loc' | translate }}</dt>
+          <dd>{{ m.loc }}</dd>
+        </dl>
+      </section>
+    }
+
+    @if (facts.children.length > 0) {
+      <section class="links" data-testid="node-children">
+        <h4>{{ 'map.node.children' | translate }}</h4>
+        <ul>
+          @for (child of facts.children; track child.id) {
+            <li>
+              <button type="button" data-testid="node-child" (click)="selectNode.emit(child.id)">
+                <span>{{ child.label }}</span>
+                <span class="kind">{{ 'map.kinds.' + child.kind | translate }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
 
   <ng-template #linkList let-title="title" let-links="links" let-testid="testid">
     <section class="links">
@@ -77,36 +193,40 @@
       </ul>
     </section>
   </ng-template>
-  <ng-container
-    *ngTemplateOutlet="
-      linkList;
-      context: { title: 'map.node.uses', links: facts.uses, testid: 'node-uses' }
-    "
-  />
-  <ng-container
-    *ngTemplateOutlet="
-      linkList;
-      context: { title: 'map.node.usedBy', links: facts.usedBy, testid: 'node-used-by' }
-    "
-  />
+  <div [hidden]="!showDependencies()">
+    <ng-container
+      *ngTemplateOutlet="
+        linkList;
+        context: { title: 'map.node.uses', links: facts.uses, testid: 'node-uses' }
+      "
+    />
+    <ng-container
+      *ngTemplateOutlet="
+        linkList;
+        context: { title: 'map.node.usedBy', links: facts.usedBy, testid: 'node-used-by' }
+      "
+    />
+  </div>
 
-  @switch (panel.status()) {
-    @case ('loading') {
-      <p class="state">{{ 'map.node.codeLoading' | translate }}</p>
+  <div [hidden]="!showDetails()">
+    @switch (panel.status()) {
+      @case ('loading') {
+        <p class="state">{{ 'map.node.codeLoading' | translate }}</p>
+      }
+      @case ('error') {
+        <p class="state error" data-testid="node-code-error">
+          {{ 'map.node.codeError' | translate }}
+        </p>
+      }
+      @case ('ready') {
+        <section class="code-section">
+          <h4>{{ 'map.node.code' | translate }}</h4>
+          <pre
+            class="code"
+            data-testid="node-code"
+          ><code>@for (line of panel.lines(); track line.number) {<span class="ln" data-testid="code-line" [attr.data-line]="line.number" [attr.data-focused]="line.number === focusLine() ? 'true' : null"><span class="g">{{ line.number }}</span>@if (line.html !== null) {<span class="t" [innerHTML]="line.html | trustHtml" (click)="clickCode($event)"></span>} @else {<span class="t">{{ line.text }}</span>}</span>}</code></pre>
+        </section>
+      }
     }
-    @case ('error') {
-      <p class="state error" data-testid="node-code-error">
-        {{ 'map.node.codeError' | translate }}
-      </p>
-    }
-    @case ('ready') {
-      <section class="code-section">
-        <h4>{{ 'map.node.code' | translate }}</h4>
-        <pre
-          class="code"
-          data-testid="node-code"
-        ><code>@for (line of panel.lines(); track line.number) {<span class="ln" data-testid="code-line" [attr.data-line]="line.number" [attr.data-focused]="line.number === focusLine() ? 'true' : null"><span class="g">{{ line.number }}</span>@if (line.html !== null) {<span class="t" [innerHTML]="line.html"></span>} @else {<span class="t">{{ line.text }}</span>}</span>}</code></pre>
-      </section>
-    }
-  }
+  </div>
 }

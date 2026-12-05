@@ -8,6 +8,7 @@ import type {
   GraphDiff,
   GraphSnapshot,
   RepeatedChange,
+  ViewState,
   Violation,
   ViolationEdge,
 } from '../../../core/models/contract';
@@ -15,6 +16,7 @@ import type { Split } from '../../rules/helpers/rules.logic';
 import { ReliefApiService } from '../../../core/services/relief-api.service';
 import {
   type Camera,
+  cameraAt,
   currentLevel,
   easeInOutCubic,
   fitRect,
@@ -55,7 +57,15 @@ import {
   writeLayoutMode,
 } from '../helpers/layout-mode.logic';
 import { bundleEdges, type BundleInput, type EdgeBundle } from '../helpers/edge-bundles.logic';
-import { interpolateLayout, type MapLayout, type Rect } from '../helpers/layout.logic';
+import { interpolateLayout, layoutGraph, type MapLayout, type Rect } from '../helpers/layout.logic';
+import { dropSlot, type Point } from '../helpers/layout-drag.logic';
+import {
+  dragTarget,
+  newNodeIds,
+  orderWithSlot,
+  type DragTarget,
+  type ManualOrder,
+} from '../helpers/layout-manual.logic';
 import { createBoxGrid } from '../helpers/box-grid.logic';
 import { type EdgeState } from '../helpers/edge-state.logic';
 import { createEdgeAggregator } from '../helpers/edge-aggregator.logic';
@@ -68,12 +78,23 @@ import {
   type EdgeDetail,
 } from '../helpers/edge-culling.logic';
 import { onImpactPath, type ImpactMarks } from '../../review/helpers/impact.logic';
+import { onPathEdge, type PathMarks } from '../../review/helpers/path.logic';
 import { foldRepeatedEdges } from '../../review/helpers/repeated-changes.logic';
 import { foldTestEdges, testNodeIds } from '../helpers/test-edges.logic';
 import { buildNodeInfos, type NodeInfo } from '../helpers/node-info.logic';
-import { mapLevels } from '../helpers/repo-level.logic';
+import { mapLevels, repoBoxes } from '../helpers/repo-level.logic';
+import { laneOf, type LaneId } from '../helpers/repo-lanes.logic';
 import { headRef } from '../helpers/repo.logic';
-import { filterReposByLabels } from '../helpers/repo-filter.logic';
+import {
+  DEFAULT_REPO_SCOPE,
+  filterReposByIds,
+  readRepoScope,
+  repoStatuses,
+  visibleRepoIds,
+  writeRepoScope,
+  type RepoScope,
+  type RepoStatus,
+} from '../helpers/repo-scope.logic';
 import { containerToLoad, zoomedBox } from '../helpers/subgraph.logic';
 import {
   DEFAULT_HIDE_EXTERNAL,
@@ -85,6 +106,15 @@ import {
   writeEdgeLabelsAlways,
   writeHideExternal,
 } from '../helpers/external.logic';
+import {
+  hiddenEntries,
+  hideNodes,
+  isHiddenNode,
+  revealAll,
+  revealFor,
+  withHidden,
+  withoutHidden,
+} from '../helpers/hidden.logic';
 import { buildSearchIndex, searchNodes, type SearchResult } from '../helpers/search.logic';
 import { edgesAround, nodeEdges } from '../helpers/node-edges.logic';
 import {
@@ -104,6 +134,7 @@ import {
   goForward,
   type History,
   pushStep,
+  queueStep,
 } from '../helpers/history.logic';
 import { escapeStep } from '../helpers/shortcuts.logic';
 import {
@@ -172,12 +203,35 @@ function storage(): Storage | null {
   }
 }
 
+const MINIMAP_KEY = 'relief.minimap';
+
+function readMinimapShown(): boolean {
+  try {
+    return storage()?.getItem(MINIMAP_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
 const EMPTY_GRAPH: GraphSnapshot = { commit: '', nodes: [], edges: [] };
 const MAX_SCALE = 2.6;
 /** Pixels around the screen where nodes are drawn already. */
 const RENDER_MARGIN = 120;
 const ANIMATION_MS = 480;
 const FIT_OPTIONS = { pad: 50, maxScale: 9 };
+/** How long the "Moved" banner stays. */
+const UNDO_MS = 10000;
+
+/** The box being dragged, in world units. */
+export interface DragView {
+  id: string;
+  /** False when the pointer left the container: the box goes back at the drop. */
+  inside: boolean;
+  slot: Rect;
+  container: Rect;
+  floating: Rect;
+}
+
 const EMPTY_LAYOUT: MapLayout = {
   nodes: new Map(),
   roots: [],
@@ -227,6 +281,29 @@ export class MapBusiness {
   private readonly _hoveredEdge = signal<{ from: string; to: string } | null>(null);
   /** The graph as received, before the display filters. */
   private sourceGraph: GraphSnapshot = EMPTY_GRAPH;
+  private readonly _source = signal<GraphSnapshot>(EMPTY_GRAPH);
+  /** The nodes the user hid, kept per repository by the core (every range). */
+  private readonly _hidden = signal<string[]>([]);
+  private readonly _hiddenNodes = signal<string[]>([]);
+  private viewState: ViewState | null = null;
+  /** The order of the containers the user arranged (container id -> children), kept by the core. */
+  private readonly _order = signal<ManualOrder>({});
+  /** The order before the last move, for "Undo"; null when there is nothing to undo. */
+  private readonly _undo = signal<ManualOrder | null>(null);
+  private undoTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Id of the box being dragged; its edges and its drawing wait for the drop. */
+  private readonly _dragId = signal<string | null>(null);
+  private readonly _drag = signal<DragView | null>(null);
+  private dragState: {
+    id: string;
+    target: DragTarget;
+    layout: MapLayout;
+    original: string[];
+    order: string[];
+    grab: Point;
+  } | null = null;
+  private hiddenLoad: Promise<void> | null = null;
+  private hiddenReady = false;
   private readonly _infos = signal<Map<string, NodeInfo>>(new Map());
   private readonly _camera = signal<Camera>({ scale: 1, tx: 0, ty: 0 });
   /** The camera the modes, headers and edge shapes were computed for (it lags during a zoom). */
@@ -263,6 +340,7 @@ export class MapBusiness {
   private readonly _graph = signal<GraphSnapshot>(EMPTY_GRAPH);
   private readonly _labelFilter = signal<string[]>([]);
   private readonly _repoName = signal('');
+  private readonly _repoScope = signal<RepoScope>(DEFAULT_REPO_SCOPE);
   private readonly _helpOpen = signal(false);
 
   /** Where the last zoom in pointed, in screen pixels; null after any other camera move. */
@@ -290,11 +368,53 @@ export class MapBusiness {
   readonly status = this._status.asReadonly();
   readonly layoutMode = this._layoutMode.asReadonly();
   readonly hideExternal = this._hideExternal.asReadonly();
+  /** The graph as received, with the hidden nodes still in it. */
+  readonly sourceGraphSignal = this._source.asReadonly();
+  /** Ids of the hidden nodes. */
+  readonly hidden = this._hidden.asReadonly();
+  /** The hidden nodes of the graph, for the "Hidden" list. */
+  readonly hiddenNodes = this._hiddenNodes.asReadonly();
   /** The labels chosen in the Display section: only the repositories that carry one are shown. */
   readonly labelFilter = this._labelFilter.asReadonly();
+  /** Which repositories of a workspace the map shows in review (remembered per workspace). */
+  readonly repoScope = this._repoScope.asReadonly();
+  /** Each repository of the workspace face to the change: touched, linked or unlinked. */
+  readonly repoStatuses = computed(() => repoStatuses(this._source(), this._diff()?.diff ?? null));
+  /** The names of the repositories linked to the change, for their dotted border and badge. */
+  readonly linkedRepos = computed<ReadonlySet<string>>(() =>
+    this.reviewScoped(this.repoStatuses())
+      ? new Set(
+          this.repoStatuses()
+            .filter((r) => r.state === 'linked')
+            .map((r) => r.id),
+        )
+      : new Set(),
+  );
   readonly camera = this._camera.asReadonly();
   /** The whole camera, as the CSS transform of the layer that holds the nodes and the edges. */
   readonly layerTransform = computed(() => layerTransform(this._camera()));
+  /** The repositories of each lane in the workspace, the ones the label filter hides included. */
+  readonly laneTotals = computed(() => {
+    const totals = new Map<LaneId, number>();
+    for (const repo of repoBoxes(this._source()))
+      totals.set(laneOf(repo.labels), (totals.get(laneOf(repo.labels)) ?? 0) + 1);
+    return totals;
+  });
+  /** The layout drawn now, for the minimap. */
+  readonly layout = this._layout.asReadonly();
+  /** Whether the minimap is shown: the choice is remembered. */
+  readonly minimapShown = signal(readMinimapShown());
+  /** Status of each changed file and symbol, for the dots of the minimap. */
+  readonly changedStatuses = computed(() => {
+    const infos = this._infos();
+    const statuses = new Map<string, string>();
+    for (const [id, mark] of this.marks()) {
+      const kind = infos.get(id)?.kind;
+      if (mark.status === 'unchanged' || mark.oldLocation) continue;
+      if (kind === 'file' || kind === 'symbol') statuses.set(id, mark.status);
+    }
+    return statuses;
+  });
   /** Scale the modes, headers and edge shapes are drawn for (the scale at rest). */
   readonly modesScale = computed(() => this._modesCamera().scale);
   readonly viewport = this._viewport.asReadonly();
@@ -337,6 +457,7 @@ export class MapBusiness {
       const viewport = this._viewport();
       const modes = this.modes();
       const marks = this.marks();
+      const dragged = this._dragId();
       // A ring around the screen is drawn too, so that nodes just out of sight do not pop in.
       const padded: Viewport = {
         width: viewport.width + 2 * RENDER_MARGIN,
@@ -351,6 +472,7 @@ export class MapBusiness {
       for (const node of layout.nodes.values()) {
         const mode = modes.get(node.id);
         if (!mode || mode === 'hidden' || !isInViewport(node, shifted, padded)) continue;
+        if (dragged !== null && this.within(node.id, dragged)) continue;
         result.push({
           id: node.id,
           kind: node.kind,
@@ -479,6 +601,15 @@ export class MapBusiness {
   });
   /** Aggregated edges drawn: after the "Tests" layer, then the "unchanged edges" layer. */
   readonly edges = computed(() => {
+    const all = this.shownEdges();
+    const dragged = this._dragId();
+    // The edges of the box being dragged are hidden until it is dropped.
+    return dragged === null
+      ? all
+      : all.filter((e) => !this.within(e.from, dragged) && !this.within(e.to, dragged));
+  });
+
+  private readonly shownEdges = computed(() => {
     const tested = this.testFold().edges;
     const selected = this._selectedNodeId();
     // The changed edges of the faded members of a repeated change count on their representative.
@@ -718,6 +849,8 @@ export class MapBusiness {
 
   /** The impact radius painted on the map: its edges keep their full rendering. */
   private readonly _impact = signal<ImpactMarks | null>(null);
+  /** The path between two nodes painted on the map. */
+  private readonly _path = signal<PathMarks | null>(null);
 
   /** The edges that meet the screen (and its render margin), with what decides their rendering. */
   private readonly viewEdges = computed<DetailedEdgeLine[]>(() =>
@@ -726,6 +859,7 @@ export class MapBusiness {
       const states = this.edgeStates();
       const selected = this.selectedEdge();
       const impact = this._impact();
+      const path = this._path();
       const emphasis = this.selection() ? this.emphasis().edges : null;
       const layout = this._layout();
       const camera = this._cullCamera();
@@ -750,7 +884,10 @@ export class MapBusiness {
           selected !== null && selected.from === edge.from && selected.to === edge.to;
         // An edge the selection singles out (linked, picked, folded) keeps its full rendering,
         // so that the common path only holds edges the selection dims.
-        const onPath = onImpactPath(impact, edge.from, edge.to) || singledOut(edge, emphasis);
+        const onPath =
+          onImpactPath(impact, edge.from, edge.to) ||
+          onPathEdge(path, edge.from, edge.to) ||
+          singledOut(edge, emphasis);
         const detail: EdgeDetail = {
           changed: edge.changed || state.status !== 'unchanged',
           violations: state.violations,
@@ -822,6 +959,10 @@ export class MapBusiness {
     this._repeated.set(repeated);
   }
 
+  setPath(path: PathMarks | null): void {
+    this._path.set(path);
+  }
+
   setImpact(impact: ImpactMarks | null): void {
     this._impact.set(impact);
   }
@@ -867,10 +1008,15 @@ export class MapBusiness {
     this.record();
   }
 
-  /** Selects an edge listed by a node: the one the map draws, else the listed one itself. */
+  /**
+   * Selects an edge listed by a node: the one the map draws, else the listed one itself. The
+   * listed edge is always kept: the node's own flight (zoom, level) changes which edges the map
+   * draws, and the selection must not vanish for a moment while it does.
+   */
   selectListedEdge(edge: AggregatedEdge): void {
+    this.interrupt();
     this.applyEdge(edge.from, edge.to);
-    if (!this.selectedEdge()) this._listedEdge.set(edge);
+    this._listedEdge.set(edge);
     this.record();
   }
 
@@ -908,7 +1054,9 @@ export class MapBusiness {
 
   /** Switches the mode: the layer takes the remembered choice of the mode, else its default. */
   setReviewMode(review: boolean): void {
+    const before = this.repoSignature();
     this._reviewMode.set(review);
+    if (before !== this.repoSignature()) this.reshowRepos();
     let remembered: string | null = null;
     try {
       remembered = storage()?.getItem(unchangedKey(review)) ?? null;
@@ -920,7 +1068,14 @@ export class MapBusiness {
 
   /** Applies a diff on the map, or none (the map alone). */
   setDiff(diff: DiffResponse | null): void {
+    const before = this.repoSignature();
     this._diff.set(diff);
+    if (before !== this.repoSignature()) this.reshowRepos();
+  }
+
+  /** The repositories the map shows now, as a string to tell when they change. */
+  private repoSignature(): string {
+    return [...this.visibleRepos()].join('|');
   }
 
   /** Gives the map the translator of the current language (it writes the edge labels). */
@@ -943,6 +1098,55 @@ export class MapBusiness {
 
   setRepoName(name: string): void {
     this._repoName.set(name);
+    const source = storage();
+    const scope = source ? readRepoScope(source, name) : DEFAULT_REPO_SCOPE;
+    if (scope !== this._repoScope()) {
+      this._repoScope.set(scope);
+      this.reshowRepos();
+    }
+  }
+
+  /** Chooses which repositories the map shows in review; the choice is remembered. */
+  setRepoScope(scope: RepoScope): void {
+    if (scope === this._repoScope()) return;
+    this._repoScope.set(scope);
+    const source = storage();
+    if (source) writeRepoScope(source, this._repoName(), scope);
+    this.reshowRepos();
+  }
+
+  /**
+   * Frames a repository picked in the left panel; a repository the scope hides switches the scope
+   * to All first.
+   */
+  focusRepo(id: string): void {
+    if (this._repoScope() !== 'all' && !this.visibleRepos().has(id)) {
+      this.whenShown(() => this.selectResult(id));
+      this.setRepoScope('all');
+      return;
+    }
+    this.selectResult(id);
+  }
+
+  /** The scope applies in review, once the diff is known and touches a repository. */
+  private reviewScoped(statuses: readonly RepoStatus[]): boolean {
+    return (
+      this._reviewMode() && this._diff() !== null && statuses.some((r) => r.state === 'touched')
+    );
+  }
+
+  private visibleRepos(): Set<string> {
+    const statuses = this.repoStatuses();
+    return visibleRepoIds(statuses, {
+      scope: this._repoScope(),
+      labels: this._labelFilter(),
+      review: this.reviewScoped(statuses),
+    });
+  }
+
+  /** The map is laid out again where it is, when the repositories it shows changed. */
+  private reshowRepos(): void {
+    if (this.sourceGraph.nodes.length > 0) void this.show(this.sourceGraph, true);
   }
 
   search(query: string): SearchResult[] {
@@ -980,6 +1184,27 @@ export class MapBusiness {
     this.clearEdgeSelection();
     this.focusNode(id);
     this.record();
+  }
+
+  /** Adds a node to the history, framed, without leaving the current selection (`Ctrl` + click). */
+  queueVisit(id: string): void {
+    if (this.deferUntilLaidOut(() => this.queueVisit(id))) return;
+    const parent = this._parents().get(id);
+    const framedId = this._infos().get(id)?.kind === 'symbol' && parent ? parent : id;
+    const node = this._layout().nodes.get(framedId);
+    if (!node) return;
+    const camera = fitRect(node, this._viewport(), { pad: 30, maxScale: FIT_OPTIONS.maxScale });
+    this._history.update((history) =>
+      queueStep(history, {
+        nodeId: id,
+        edgeKey: null,
+        listedEdge: null,
+        fine: null,
+        camera,
+        level: levelOfKind(node.kind),
+        cap: null,
+      }),
+    );
   }
 
   /** Back to the previous step of the navigation: selection and camera. */
@@ -1100,7 +1325,7 @@ export class MapBusiness {
     this._status.set('loading');
     try {
       const meta = await this.api.meta();
-      this._repoName.set(meta.repo);
+      this.setRepoName(meta.repo);
       const snapshot = await this.api.snapshot(headRef(meta.range));
       await this.show(snapshot.graph);
     } catch {
@@ -1114,18 +1339,29 @@ export class MapBusiness {
    * goes on and lands on it.
    */
   show(received: GraphSnapshot, keepView = false): Promise<void> {
+    // The hidden nodes are read before the first layout: the map never shows them, even briefly.
+    if (!this.hiddenReady) {
+      this.hiddenLoad ??= this.loadHidden();
+      return this.hiddenLoad.then(() => this.show(received, keepView));
+    }
     this.sourceGraph = received;
-    const graph = filterReposByLabels(
-      hideExternalDeps(received, this._hideExternal()),
-      this._labelFilter(),
+    this._source.set(received);
+    this.purgeOrder(received);
+    this._hiddenNodes.set(this.hiddenIds(received));
+    const graph = filterReposByIds(
+      hideExternalDeps(hideNodes(received, this._hidden()), this._hideExternal()),
+      this.visibleRepos(),
     );
     const request = ++this.showRequest;
     if (!keepView) this.layingOut = true;
     if (this.executeLayout === onThreadExecutor) {
-      this.applyShow(graph, computeLayouts(graph), keepView);
+      this.applyShow(graph, computeLayouts(graph, this._order()), keepView);
       return Promise.resolve();
     }
-    return this.executeLayout(graph)
+    const order = this._order();
+    return (
+      Object.keys(order).length > 0 ? this.executeLayout(graph, order) : this.executeLayout(graph)
+    )
       .then((layouts) => {
         // The graph was replaced while the layouts were computed: the map keeps the newer one.
         if (request === this.showRequest) this.applyShow(graph, layouts, keepView);
@@ -1206,6 +1442,242 @@ export class MapBusiness {
     if (source) writeEdgeLabelsAlways(source, always);
   }
 
+  /** Reads the hidden nodes of the repository; a failure leaves everything shown. */
+  private async loadHidden(): Promise<void> {
+    try {
+      const state = await this.api.viewState();
+      this.viewState = state;
+      this._hidden.set([...(state.hidden ?? [])]);
+      this._order.set({ ...state.order });
+    } catch {
+      // No data folder, or no API: the nodes stay shown and the choice is not kept.
+    }
+    this.hiddenReady = true;
+  }
+
+  /** The hidden entries of the list: those of the graph, then those the range does not hold. */
+  private hiddenIds(graph: GraphSnapshot): string[] {
+    const hidden = this._hidden();
+    const known = hiddenEntries(graph, hidden).map((n) => n.id);
+    const absent = hidden.filter(
+      (id) =>
+        !known.includes(id) &&
+        !graph.nodes.some((n) => n.id === id) &&
+        !hidden.some((other) => other !== id && id.startsWith(`${other}::`)),
+    );
+    return [...known, ...absent];
+  }
+
+  private reshow(): Promise<void> {
+    return this.sourceGraph.nodes.length > 0
+      ? this.show(this.sourceGraph, true)
+      : Promise.resolve();
+  }
+
+  private async setHidden(hidden: string[]): Promise<void> {
+    this._hidden.set(hidden);
+    const selected = this._selectedNodeId();
+    if (selected !== null && isHiddenNode(this.sourceGraph, hidden, selected)) {
+      this._selectedNodeId.set(null);
+      this.clearEdgeSelection();
+    }
+    const saved = this.persistView();
+    await this.reshow();
+    await saved;
+  }
+
+  private orderPurged = false;
+
+  /** Drops once the orders of containers the repository no longer has; nothing written if none. */
+  private purgeOrder(graph: GraphSnapshot): void {
+    if (this.orderPurged || graph.nodes.length === 0) return;
+    this.orderPurged = true;
+    const ids = new Set(graph.nodes.map((n) => n.id));
+    const known = (key: string) =>
+      ids.has(key) || graph.nodes.some((n) => n.id.startsWith(`${key}::`));
+    const order = this._order();
+    const kept = Object.entries(order).filter(([key]) => known(key));
+    if (kept.length === Object.keys(order).length) return;
+    this._order.set(Object.fromEntries(kept));
+    void this.persistView();
+  }
+
+  /** Saves what the user chose (hidden nodes and order); a failure keeps it for this session. */
+  private persistView(): Promise<void> {
+    const state: ViewState = {
+      ...(this.viewState ?? { version: 1 }),
+      hidden: this._hidden(),
+      order: this._order(),
+    };
+    this.viewState = state;
+    return this.api.setViewState(state).catch(() => undefined);
+  }
+
+  /** True once the user arranged at least one container. */
+  readonly layoutPersonal = computed(() => Object.keys(this._order()).length > 0);
+  /** The containers drawn with "manual order" on their header. */
+  readonly manualContainers = computed<ReadonlySet<string>>(
+    () => new Set(Object.keys(this._order())),
+  );
+  /** The nodes added since the order was made: they go last, with the "new" chip. */
+  readonly newNodes = computed<ReadonlySet<string>>(() => newNodeIds(this._graph(), this._order()));
+  /** A move can be undone: the banner is shown. */
+  readonly moved = computed(() => this._undo() !== null);
+  /** The box being dragged, with its slot and its container, for the overlay; null for none. */
+  readonly drag = this._drag.asReadonly();
+
+  /** Applies an order: saved with the hidden nodes, then the map is laid out again. */
+  private async setOrder(order: ManualOrder): Promise<void> {
+    this._order.set(order);
+    const saved = this.persistView();
+    await this.reshow();
+    await saved;
+  }
+
+  /** Back to the automatic layout. */
+  resetLayout(): Promise<void> {
+    this.clearUndo();
+    return this.setOrder({});
+  }
+
+  /** Undoes the last move. */
+  undoMove(): Promise<void> {
+    const previous = this._undo();
+    if (previous === null) return Promise.resolve();
+    this.clearUndo();
+    return this.setOrder(previous);
+  }
+
+  private clearUndo(): void {
+    if (this.undoTimer !== null) clearTimeout(this.undoTimer);
+    this.undoTimer = null;
+    this._undo.set(null);
+  }
+
+  /** The key of the top level in the stored order: the id of the repository node. */
+  private containerId(parent: string | null): string | null {
+    if (parent !== null) return parent;
+    return this._graph().nodes.find((n) => n.kind === 'repo' && !n.parent)?.id ?? null;
+  }
+
+  /** Where a box can be dragged: its siblings, null when it cannot (a symbol, an only child). */
+  canDrag(id: string): boolean {
+    return this.dragCandidate(id) !== null;
+  }
+
+  private dragCandidate(id: string): DragTarget | null {
+    const target = dragTarget(this._targetLayout(), id);
+    return target && this.containerId(target.parent) !== null ? target : null;
+  }
+
+  /** Starts dragging `id`; `grab` is the pointer in world units. */
+  beginDrag(id: string, grab: Point): boolean {
+    const target = this.dragCandidate(id);
+    const layout = this._targetLayout();
+    const node = layout.nodes.get(id);
+    if (!target || !node) return false;
+    this.stopAnimation();
+    const original = target.siblings.map((s) => s.id);
+    this.dragState = {
+      id,
+      target,
+      layout,
+      original,
+      order: original,
+      grab: { x: grab.x - node.x, y: grab.y - node.y },
+    };
+    this._dragId.set(id);
+    this.moveDrag(grab);
+    return true;
+  }
+
+  /** Moves the dragged box with the pointer (world units): the siblings make room live. */
+  moveDrag(pointer: Point): void {
+    const state = this.dragState;
+    if (!state) return;
+    const current = this._targetLayout();
+    const node = current.nodes.get(state.id);
+    if (!node) return;
+    const siblings = dragTarget(current, state.id)?.siblings ?? state.target.siblings;
+    const slot = dropSlot(siblings, state.id, pointer, state.target.container);
+    // Outside the container the box goes back to where it was.
+    const order = slot.inside ? slot.order : state.original;
+    let layout = current;
+    if (order.join('\u0000') !== state.order.join('\u0000')) {
+      state.order = order;
+      layout = layoutGraph(this._graph(), orderWithSlot(state.layout, state.target.parent, order));
+      this._layout.set(layout);
+      this._targetLayout.set(layout);
+    }
+    const placed = layout.nodes.get(state.id) ?? node;
+    const parent = state.target.parent === null ? undefined : layout.nodes.get(state.target.parent);
+    const b = layout.bounds;
+    const container = parent
+      ? { x: parent.x, y: parent.y, w: parent.w, h: parent.h }
+      : { x: b.x - 80, y: b.y - 80, w: b.w + 160, h: b.h + 160 };
+    state.target = { ...state.target, container };
+    this._drag.set({
+      id: state.id,
+      inside: slot.inside,
+      slot: { x: placed.x, y: placed.y, w: placed.w, h: placed.h },
+      container,
+      floating: {
+        x: pointer.x - state.grab.x,
+        y: pointer.y - state.grab.y,
+        w: placed.w,
+        h: placed.h,
+      },
+    });
+  }
+
+  /** Drops the box: its container keeps the order shown, or the box goes back when outside. */
+  endDrag(): Promise<void> {
+    const state = this.dragState;
+    const view = this._drag();
+    this.dragState = null;
+    this._drag.set(null);
+    this._dragId.set(null);
+    if (!state || !view) return Promise.resolve();
+    const changed = state.order.join('\u0000') !== state.original.join('\u0000');
+    if (!view.inside || !changed) {
+      this._layout.set(state.layout);
+      this._targetLayout.set(state.layout);
+      return Promise.resolve();
+    }
+    const key = this.containerId(state.target.parent);
+    if (key === null) return Promise.resolve();
+    const previous = this._order();
+    this.clearUndo();
+    this._undo.set(previous);
+    this.undoTimer = setTimeout(() => this.clearUndo(), UNDO_MS);
+    return this.setOrder({ ...previous, [key]: state.order });
+  }
+
+  /** Hides a node with everything below it; the map is laid out again without it. */
+  hide(id: string): Promise<void> {
+    return this.setHidden(withHidden(this._hidden(), id));
+  }
+
+  /** Shows a hidden node again. */
+  unhide(id: string): Promise<void> {
+    return this.setHidden(withoutHidden(this._hidden(), id));
+  }
+
+  /** Shows everything again. */
+  showAllHidden(): Promise<void> {
+    return this.setHidden(revealAll());
+  }
+
+  /** True when `id` is a hidden node or sits below one. */
+  isHidden(id: string): boolean {
+    return isHiddenNode(this.sourceGraph, this._hidden(), id);
+  }
+
+  /** Shows `id` again: what hides it (itself or an ancestor) is shown, the rest stays hidden. */
+  reveal(id: string): Promise<void> {
+    return this.setHidden(revealFor(this.sourceGraph, this._hidden(), id));
+  }
+
   /** Hides or shows the external dependencies; the map is laid out again where it is. */
   setHideExternal(hide: boolean): void {
     if (hide === this._hideExternal()) return;
@@ -1218,7 +1690,7 @@ export class MapBusiness {
   /** Keeps the repositories that carry one of `labels` (none: all); the map is laid out again. */
   setLabelFilter(labels: string[]): void {
     this._labelFilter.set(labels);
-    if (this.sourceGraph.nodes.length > 0) void this.show(this.sourceGraph, true);
+    this.reshowRepos();
   }
 
   /** Switches the layout, animated; the choice is remembered. */
@@ -1304,6 +1776,26 @@ export class MapBusiness {
     this._zoomPoint.set(null);
     this._diveTarget.set(null);
     this.setCamera(panBy(this._camera(), dx, dy));
+  }
+
+  /** Shows or hides the minimap, and remembers it. */
+  toggleMinimap(): void {
+    const shown = !this.minimapShown();
+    this.minimapShown.set(shown);
+    try {
+      storage()?.setItem(MINIMAP_KEY, shown ? '1' : '0');
+    } catch {
+      // The choice is not kept.
+    }
+  }
+
+  /** Centres the view on a world point, at the current zoom. */
+  centerOn(center: { x: number; y: number }): void {
+    if (this.deferUntilLaidOut(() => this.centerOn(center))) return;
+    this.interrupt();
+    this._zoomPoint.set(null);
+    this._diveTarget.set(null);
+    this.setCamera(cameraAt(this._camera().scale, center, this._viewport()));
   }
 
   fitAll(): void {

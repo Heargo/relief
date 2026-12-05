@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ViewState",
+  "description": "How the repository is shown, whatever the range: the nodes the user hid from the map and the\norder of the children of the containers the user arranged.\nStored versioned; unknown fields are ignored when reading.",
+  "type": "object",
+  "properties": {
+    "hidden": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/NodeId"
+      }
+    },
+    "order": {
+      "description": "Children of a container in the order the user chose (parent id -> child ids).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/NodeId"
+        }
+      },
+      "default": {}
+    },
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "default": 1,
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "NodeId": {
+      "type": "string"
+    }
+  }
+}

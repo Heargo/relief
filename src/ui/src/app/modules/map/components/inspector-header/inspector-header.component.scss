@@ -1,46 +1,63 @@
-.inspector-header {
+// The head of the right panel, like .rhead in the mockup: the crumb on the left, the way back to the
+// overview and the detach button on the right (the expand button of the panel sits at the far right).
+.rhead {
   position: sticky;
   top: 0;
   z-index: 2;
   display: flex;
-  align-items: center;
   gap: 8px;
-  padding: 8px 44px 8px 14px;
+  align-items: center;
+  min-height: 41px;
+  padding: 7px 44px 7px 14px;
   border-bottom: 1px solid var(--relief-line);
   background: var(--relief-panel);
 }
 
-.badge {
-  display: inline-flex;
+.crumb {
+  display: flex;
+  gap: 6px;
   align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  border: 1px solid currentcolor;
-  font-size: 11px;
-  font-weight: 600;
-
-  &.none {
-    color: var(--relief-muted);
-  }
-
-  &.node {
-    color: var(--relief-accent);
-  }
-
-  &.edge,
-  &.bundle {
-    color: var(--relief-impact);
-  }
-}
-
-.subtitle {
+  min-width: 0;
+  overflow: hidden;
   color: var(--relief-muted);
   font-size: 12px;
+  white-space: nowrap;
 }
 
-button.close {
-  margin-left: auto;
-  padding: 1px 7px;
-  font-size: 11px;
+.path {
+  min-width: 0;
+  overflow: clip;
+  text-overflow: ellipsis;
+}
+
+.sp {
+  flex: 1;
+}
+
+.btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.detbtn {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--relief-muted);
+  font-size: 13px;
+
+  &:hover {
+    border-color: var(--relief-line-2);
+    color: var(--relief-fg);
+  }
+}
+
+.title {
+  overflow: clip;
+  color: var(--relief-fg);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

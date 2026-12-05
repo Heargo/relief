@@ -1,51 +1,125 @@
-.count {
-  margin-left: 4px;
-  padding: 0 6px;
-  border-radius: 8px;
-  background: var(--relief-line);
-  font-size: 11px;
-}
-
+// "Look at first", like .att in the mockup: a gravity icon in a square, the name in mono, the reason
+// below it; nothing wraps, a long name is cut with an ellipsis (the full text is in the title).
 ul {
+  display: grid;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 li {
-  margin: 4px 0;
-  font-size: 12px;
-  word-break: break-all;
+  margin: 0 -8px;
+  border-radius: 6px;
+
+  &:hover {
+    background: var(--relief-panel-2);
+  }
+
+  &.quiet {
+    opacity: 0.65;
+  }
 }
 
-button {
-  display: block;
-  padding: 0;
+[data-testid='signal-row'],
+[data-testid='quiet-row'] {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 0 6px;
+  align-items: start;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
+}
+
+button[data-testid] {
   cursor: pointer;
 }
 
-.hint {
-  display: block;
+.gi {
+  display: grid;
+  grid-row: 1 / span 2;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 5px;
+  font:
+    700 11px/1 ui-sans-serif,
+    system-ui,
+    sans-serif;
+
+  &.brk {
+    background: color-mix(in srgb, var(--relief-del) 15%, transparent);
+    color: var(--relief-del);
+  }
+
+  &.viol {
+    background: color-mix(in srgb, var(--relief-viol) 15%, transparent);
+    color: var(--relief-viol);
+  }
+
+  &.add {
+    background: color-mix(in srgb, var(--relief-add) 15%, transparent);
+    color: var(--relief-add);
+  }
+
+  &.imp {
+    background: color-mix(in srgb, var(--relief-impact) 15%, transparent);
+    color: var(--relief-impact);
+  }
+
+  &.info {
+    background: var(--relief-panel-2);
+    color: var(--relief-muted);
+  }
+}
+
+.tt {
+  grid-column: 2;
+  overflow: clip;
+  font:
+    500 12.5px/1.35 ui-monospace,
+    'JetBrains Mono',
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.why {
+  grid-column: 2;
+  overflow: clip;
   color: var(--relief-muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-li:not(:has(button)) .hint {
-  display: inline;
+.more {
+  padding: 0;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--relief-accent);
+  font: inherit;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
 }
 
-.mark.add {
-  color: var(--relief-add);
+.more:hover {
+  border-color: transparent;
+  color: var(--relief-accent);
 }
 
-.mark.del {
-  color: var(--relief-del);
-}
-
-.quiet {
-  opacity: 0.65;
+.fold-back {
+  margin-top: 6px;
 }

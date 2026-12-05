@@ -3,10 +3,10 @@
 use schemars::{JsonSchema, schema_for};
 
 use crate::{
-    ApiError, CoChangeResponse, CommitReadingResponse, DiffResponse, EdgeUsagesResponse, GraphDiff,
-    GraphSnapshot, ImpactResponse, LogResponse, MetaResponse, MetricsResponse,
-    ReadingOrderResponse, RepoComparison, ReviewState, ReviewSummary, SearchResponse, Settings,
-    SnapshotResponse,
+    ApiError, CoChangeResponse, CodeReference, CommitReadingResponse, DiffResponse,
+    EdgeUsagesResponse, GraphDiff, GraphSnapshot, ImpactResponse, LogResponse, MetaResponse,
+    MetricsResponse, NewReviewNote, PathResponse, ReadingOrderResponse, RepoComparison, ReviewNote,
+    ReviewState, ReviewSummary, SearchResponse, Settings, SnapshotResponse, ViewState,
 };
 
 fn render<T: JsonSchema>() -> String {
@@ -50,6 +50,11 @@ pub fn review_summary_schema() -> String {
     render::<ReviewSummary>()
 }
 
+/// JSON Schema of [`PathResponse`] (the `path` command).
+pub fn path_response_schema() -> String {
+    render::<PathResponse>()
+}
+
 /// JSON Schema of [`ImpactResponse`] (the `impact` command).
 pub fn impact_response_schema() -> String {
     render::<ImpactResponse>()
@@ -58,6 +63,11 @@ pub fn impact_response_schema() -> String {
 /// JSON Schema of [`ReviewState`] (the `review_state` commands).
 pub fn review_state_schema() -> String {
     render::<ReviewState>()
+}
+
+/// JSON Schema of [`ViewState`] (the `view_state` commands).
+pub fn view_state_schema() -> String {
+    render::<ViewState>()
 }
 
 /// JSON Schema of [`Settings`] (the `settings` commands).
@@ -103,4 +113,19 @@ pub fn search_response_schema() -> String {
 /// JSON Schema of [`EdgeUsagesResponse`] (the `edge_usages` command).
 pub fn edge_usages_response_schema() -> String {
     render::<EdgeUsagesResponse>()
+}
+
+/// JSON Schema of [`CodeReference`] (the `code_references` command returns a list of them).
+pub fn code_reference_schema() -> String {
+    render::<CodeReference>()
+}
+
+/// JSON Schema of [`ReviewNote`] (the `review_notes` commands).
+pub fn review_note_schema() -> String {
+    render::<ReviewNote>()
+}
+
+/// JSON Schema of [`NewReviewNote`] (the `add_review_note` command).
+pub fn new_review_note_schema() -> String {
+    render::<NewReviewNote>()
 }

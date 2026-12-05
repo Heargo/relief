@@ -11,9 +11,10 @@ Le dépôt vu comme une carte zoomable.
 
 - **Barre du haut** : à gauche, la barre de menus **Espace de travail**, **Calques**, **Paramètres** et **Aide** (au clavier : `Alt` + `E`, `C`, `P` ou `A`, puis les flèches, `Entrée` pour choisir, `Échap` pour fermer) ; puis le champ de recherche. Le menu **Calques** regroupe les interrupteurs de ce que dessine la carte (voir [Calques](../review/#calques)) : il reste ouvert pendant que vous en basculez plusieurs, et il est grisé tant que la carte n'est pas chargée. Le menu **Paramètres** regroupe le thème (Clair, Sombre ou Système, qui suit le réglage du système), la langue (English ou Français), les **Raccourcis** (aussi par la touche `?`) et **Recharger** ; le menu **Aide** ouvre la **Documentation**. Le menu **Espace de travail** propose « Ouvrir un dépôt… », « Ouvrir un espace de travail… » (le dossier de l'espace, avec son fichier `.relief.json`), « Créer un espace de travail… », « Ajouter un dépôt à l'espace… » (grisé hors d'un espace) et « Ouvrir ce dépôt comme espace de travail » (grisé dans un espace) ; le parcours est dans [Espace de travail](../workspace/). Un menu se ferme sur `Échap` ou d'un clic à côté.
 - **Trois colonnes** : la barre de gauche, la carte au centre et le panneau de droite.
-- **Barre de gauche** : en haut, le nom du dépôt, suivi des langages lus et du detector utilisé (par exemple « TypeScript · workspaces » ; masqués sur une fenêtre étroite), et la branche courante (dans un espace de travail, la liste de ses dépôts, chacun avec sa branche et ses étiquettes). Puis la bascule **Relire la PR / Explorer le repo** ; en relecture, la comparaison (plage de commits) s'affiche dessous, ou, dans un espace, le bouton **Comparaisons par dépôt**. Puis le bloc **Outils**, propre au mode : carte de la PR, ordre de lecture, signaux et règles en relecture ; points d'entrée, hotspots et règles en exploration. Enfin le bloc **Affichage**, commun aux deux modes : le filtre par étiquette (dans un espace de travail) et la disposition. Les calques sont dans le menu **Calques** de la barre du haut.
+- **Barre de gauche** : son titre dit le mode, **Mon parcours** en relecture, **Exploration** sinon, avec le bouton ⧉ qui la détache. Dessous, le nom du dépôt, suivi des langages lus et du detector utilisé (par exemple « TypeScript · workspaces » ; masqués sur une fenêtre étroite), et la branche courante (dans un espace de travail, la liste de ses dépôts, chacun avec sa branche et ses étiquettes). Puis la bascule **Relire la PR / Explorer le repo**. En relecture suivent la carte de la PR (avec la comparaison, ou, dans un espace, le bouton **Comparaisons par dépôt**), **À regarder d'abord** et l'ordre de lecture, et une barre collée en bas montre l'entrée en cours ; en exploration, les chiffres du dépôt, les points d'entrée et les hotspots. Les notes et les règles viennent ensuite, dans les deux modes. Enfin le bloc **Affichage** : le filtre par étiquette (dans un espace de travail), la disposition (repliée jusqu'à l'ouverture du bloc) et les éléments masqués. Les calques sont dans le menu **Calques** de la barre du haut.
 - **Redimensionner** : faites glisser la poignée au bord d'une colonne. relief retient la largeur pour la prochaine ouverture. Un double-clic sur la poignée remet la largeur par défaut.
 - **Élargir** : le bouton en haut du panneau de droite l'agrandit pour lire plus confortablement, un second clic le remet à sa largeur.
+- **Détacher un panneau (multi-écran)** : le bouton ⧉ dans l'en-tête de la barre de gauche (parcours) ou du panneau de droite (inspecteur) ouvre le panneau dans sa propre fenêtre, à poser sur un autre écran ; « Ouvrir l'inspecteur dans une fenêtre » est aussi dans le menu **Espace de travail**, et les touches `j` (parcours) et `d` (inspecteur) ouvrent ou rattachent la fenêtre. À sa place reste un rail étroit « dans une autre fenêtre » : un clic met la fenêtre au premier plan, son bouton la rattache, et la carte prend la largeur libérée. La fenêtre détachée (titre « relief · Inspecteur · <dépôt> ») suit la fenêtre principale, avec le témoin **synchronisé** : la sélection, la plage, les calques et l'ordre de lecture ; y choisir un nœud ou le marquer vu agit sur la principale. **Rattacher**, ou fermer la fenêtre, remet le panneau en place. Fermer la fenêtre principale ferme les fenêtres détachées. Les panneaux détachés, la position et la taille des fenêtres sont retenus par dépôt ; si l'écran a disparu, la fenêtre s'ouvre sur l'écran principal.
 - La langue et le thème changent tout de suite, sans recharger la page, et sont retenus.
 - Si l'API répond par une erreur, son message s'affiche à la place de la carte. Un dépôt sans commit l'indique aussi.
 
@@ -24,7 +25,7 @@ La carte est imbriquée : les systèmes (paquets, services, dépendances externe
 - **Zoom sémantique** : une boîte s'ouvre d'elle-même quand elle devient assez grande à l'écran, et montre alors ses enfants. Une boîte encore fermée laisse deviner ses enfants en silhouettes pâles. Quand on dézoome, le titre d'une boîte ouverte rétrécit avec elle ; quand il deviendrait trop petit pour être lu, il passe dans une étiquette posée sur la bordure haute de la boîte. Une boîte fermée trop petite pour son nom n'en affiche pas. Le nom reste visible au survol.
 - **Quatre niveaux** : `0 · Système`, `1 · Modules`, `2 · Fichiers`, `3 · Symboles`. Choisissez-les avec les boutons en bas à droite de la carte ou avec les touches `0` à `3`. Le niveau courant est affiché en haut à gauche de la carte.
 - Le niveau 4, le code, s'affiche dans le panneau de droite.
-- **Niveau Dépôts (espace de travail)** : quand vous ouvrez un espace de travail, la carte gagne un niveau `0 · Dépôts` au-dessus des autres, qui deviennent `1 · Système`, `2 · Modules`, `3 · Fichiers` et `4 · Symboles` (les boutons suffisent : les touches `0` à `3` restent celles des quatre niveaux d'un dépôt seul). Chaque dépôt est une boîte qui porte son nom, sa branche et ses étiquettes (`front`, `back`…) ; un double clic dessus zoome dans le dépôt et ouvre ses systèmes. Le diff de chaque dépôt, calculé sur sa propre plage (sa source contre sa destination, fixées dans le fichier d'espace), s'affiche sur la même carte, avec l'ordre de lecture et l'impact sur l'ensemble. Un dépôt seul n'a pas ce niveau. En espace de travail, les règles d'architecture (`relief.config.yaml`) ne sont pas encore évaluées. Quand un dépôt importe un paquet qu'un autre dépôt de l'espace publie (le `name` d'un `package.json`, ou le `[project].name` d'un `pyproject.toml`), l'import est une flèche entre les deux dépôts, vers le point d'entrée du paquet, et non plus vers une dépendance externe. De même, un appel HTTP d'un dépôt (par exemple `fetch("/orders")`) est relié à la route déclarée dans un autre dépôt (`GET /orders`) par la même règle qu'à l'intérieur d'un dépôt : même verbe et chemin correspondant ; l'impact d'un changement de la route atteint alors l'appelant à travers les dépôts.
+- **Niveau Dépôts (espace de travail)** : quand vous ouvrez un espace de travail, la carte gagne un niveau `0 · Dépôts` au-dessus des autres, qui deviennent `1 · Système`, `2 · Modules`, `3 · Fichiers` et `4 · Symboles` (les boutons suffisent : les touches `0` à `3` restent celles des quatre niveaux d'un dépôt seul). Chaque dépôt est une boîte qui porte son nom, sa branche et ses étiquettes (`front`, `back`…) ; un double clic dessus zoome dans le dépôt et ouvre ses systèmes. Le diff de chaque dépôt, calculé sur sa propre plage (sa source contre sa destination, fixées dans le fichier d'espace), s'affiche sur la même carte, avec l'ordre de lecture et l'impact sur l'ensemble. Un dépôt seul n'a pas ce niveau. En espace de travail, les règles d'architecture (`relief.config.yaml`) ne sont pas encore évaluées. Quand un dépôt importe un paquet qu'un autre dépôt de l'espace publie (le `name` d'un `package.json`, ou le `[project].name` d'un `pyproject.toml`), l'import est une flèche entre les deux dépôts, vers le point d'entrée du paquet, et non plus vers une dépendance externe. De même, un appel HTTP d'un dépôt (par exemple `fetch("/orders")`) est relié à la route déclarée dans un autre dépôt (`GET /orders`) par la même règle qu'à l'intérieur d'un dépôt : même verbe et chemin correspondant ; l'impact d'un changement de la route atteint alors l'appelant à travers les dépôts. Les routes sont reconnues sous la forme Express (`app.get("/orders", handler)`) et dans les contrôleurs NestJS (`@Controller("orders")` sur la classe, `@Get()`, `@Post(":id")`… sur la méthode, dans un fichier qui importe `@nestjs/common`) et dans les contrôleurs Spring (`@RestController` et `@RequestMapping("/orders")` sur la classe, `@GetMapping("/{id}")`, `@PostMapping`… ou `@RequestMapping(method = …)` sur la méthode) ; les méthodes de route Spring et le `main` d'une classe `@SpringBootApplication` sont aussi des points d'entrée de l'exploration. Côté Java, les appels `RestTemplate` (`getForObject`, `postForEntity`, `exchange`…), `RestClient` et `WebClient` (`.get().uri("/orders/{id}")`) et les méthodes d'une interface `@FeignClient` sont des appels HTTP ; un gabarit `{id}` vaut n'importe quel segment, et une URL complète (`http://api/orders`) est réduite à son chemin.
 
 ## Zoom et navigation
 
@@ -32,6 +33,7 @@ La carte est imbriquée : les systèmes (paquets, services, dépendances externe
 - **Zoomer** : la molette zoome autour du curseur ; les boutons `+` et `−` zooment autour du centre.
 - **Tout voir** : le bouton `⤢` (ou la touche `0`) recadre la carte entière.
 - **Plonger** : un double-clic sur une boîte la cadre et l'ouvre.
+- **Mini-carte** : dans un coin de la carte, elle montre les systèmes et les modules, le cadre de ce que vous voyez, les nœuds changés en points de leur couleur de diff, et les nœuds atteints quand le calque Rayon d'impact est actif. Un clic ou un glisser dans la mini-carte déplace la vue. Son bouton la masque ou l'affiche, et le choix est mémorisé.
 - Les changements de cadrage sont animés. Les boîtes hors de l'écran ne sont pas dessinées, ce qui garde la carte fluide sur un gros dépôt.
 
 ## Rechercher et se repérer
@@ -56,8 +58,12 @@ La touche `?` (ou Paramètres › Raccourcis) ouvre la liste des raccourcis ; É
 | `/`               | Rechercher                                                               |
 | `i`               | Calque Rayon d'impact                                                    |
 | `f`               | Calque Focus PR                                                          |
-| `n` / `p`         | Entrée suivante / précédente de l'ordre de lecture                       |
-| `v`               | Marquer l'entrée sélectionnée comme vue                                  |
+| `n`               | Vu, suivant : marque vue l'entrée en cours, ouvre la suivante non vue    |
+| `p`               | Entrée précédente de l'ordre de lecture                                  |
+| `v`               | Marquer l'entrée sélectionnée comme vue (vérifié, hors du diff)          |
+| `r`               | Revenir à l'entrée de lecture en cours                                   |
+| `j` / `d`         | Ouvrir ou rattacher la fenêtre du parcours / de l'inspecteur             |
+| `c`               | Ajouter une note de relecture (nœud sélectionné ou ligne survolée)       |
 | `h` / `b`         | Choisir la source / la destination de la comparaison                     |
 | `?`               | Afficher l'aide des raccourcis                                           |
 | `Alt` + `←` / `→` | Étape précédente / suivante de l'historique                              |
@@ -65,7 +71,7 @@ La touche `?` (ou Paramètres › Raccourcis) ouvre la liste des raccourcis ; É
 
 ## Inspecter un nœud
 
-Le panneau de droite est un inspecteur. Son en-tête dit ce qu'il montre : un badge **Nœud** (avec son type), **Arête** (avec son type de lien) ou **Vue d'ensemble** quand rien n'est sélectionné, et un bouton ✕ qui désélectionne. En exploration, sans sélection, il invite à cliquer un nœud ou une arête.
+Le panneau de droite est un inspecteur. Sans sélection, son en-tête s'intitule **Vue d'ensemble** en relecture (voir [Vue d'ensemble : changements structurels](../review/#vue-densemble--changements-structurels)) et **Vue d'ensemble du dépôt** en exploration, où il chiffre le dépôt (détecté, packages, externes, fichiers, symboles, liens) et propose **Par où commencer** : choisir un point d'entrée à gauche. Avec une sélection, l'en-tête porte une pastille (le type du nœud, **Arête** ou **Faisceau**) suivie du chemin, et le bouton **Vue d'ensemble** (`Échap`) désélectionne. Le bouton ⧉ détache l'inspecteur.
 
 Sélectionner un nœud (clic, recherche puis Entrée, fil d'Ariane) l'ouvre dans le panneau de droite :
 
@@ -95,6 +101,18 @@ Les flèches entre les boîtes sont les dépendances du code : imports, appels, 
 - **Arêtes au niveau Symboles** : même quand un fichier montre ses symboles, les flèches entre deux fichiers restent une flèche par paire de fichiers, et son nombre dit combien de liens elle porte. Sélectionnez un fichier ou un symbole pour voir ses flèches descendre jusqu'aux symboles ; `Échap` les replie. L'inspecteur d'une flèche liste toujours tous les liens de symbole à symbole.
 - **Arêtes inchangées** : l'interrupteur du menu **Calques**, dans la barre du haut, masque ou affiche les flèches. En relecture, il ne garde que les dépendances touchées par le diff.
 
+### Masquer des éléments
+
+Un module généré ou d'outillage encombre la carte ? Clic droit sur sa boîte, puis **Masquer** : le nœud, ce qu'il contient et leurs flèches disparaissent, et la disposition se refait sans eux. La section **Masqués** de la barre de gauche, sous Affichage, les liste : **Réafficher** remet un élément, **Tout réafficher** les remet tous.
+
+Le masquage est enregistré par dépôt dans `.relief/state/view.json`, pour toutes les plages. En relecture, un élément masqué qui contient des changements reste compté dans la carte de la PR (« n masqués sur la carte ») et dans l'ordre de lecture, avec la mention « masqué » ; le choisir dans l'ordre de lecture le réaffiche.
+
+### Pourquoi A dépend de B
+
+Sélectionnez un premier nœud, puis `Maj` + clic sur un second : relief cherche le plus court chemin de dépendances du premier vers le second, dans le sens des arêtes, au niveau des symboles. Un fichier ou un module vaut pour les symboles qu'il contient. Le chemin est surligné sur la carte, et la section **Chemin entre deux nœuds** de l'inspecteur le liste étape par étape ; un clic sur une étape la sélectionne. Si les deux nœuds ne sont pas reliés dans ce sens, la section dit « Aucun chemin de dépendances ». Les appels HTTP comptent selon la case **via HTTP** du rayon d'impact. **Effacer le chemin** retire le surlignage.
+
+Sur acme-shop, `CheckoutPage` mène à `SessionStore.refresh` par `useCheckoutTotals`, `postCheckout` (appel HTTP) et `chargeCustomer`.
+
 ## Carte de risque
 
 Le calque **Carte de risque**, dans le menu Calques, colore chaque nœud selon son risque (complexité × churn, doublé sans test, voir [Hotspots](../explore/#hotspots--où-regarder-en-premier)) : quatre teintes, de la plus claire à la plus soutenue. Une boîte prend la teinte de son élément le plus risqué. Il est coupé par défaut.
@@ -117,6 +135,14 @@ La section **Disposition**, dans la barre de gauche, choisit comment les boîtes
 - **Moins de croisements** (par défaut) : relief change l'ordre des enfants de chaque boîte pour que les flèches se croisent moins aux niveaux Modules, Fichiers et Symboles. La grille et la taille des boîtes ne changent pas, seul l'ordre change. Le calcul est limité à 300 ms : sur un gros dépôt, relief garde le meilleur ordre trouvé dans ce délai. La première boîte de premier niveau reste à sa place.
 - **Grille brute** : les boîtes sont rangées par ordre alphabétique.
 - Passer d'une disposition à l'autre déplace les boîtes avec une animation. Le choix est retenu pour la prochaine ouverture.
+
+### Ranger à la main
+
+Pour mettre le front à gauche et l'API à droite, glissez une boîte par son en-tête (une poignée apparaît au survol) parmi ses sœurs. Ailleurs, glisser déplace toujours la carte, et un clic sélectionne toujours. Pendant le glisser, les sœurs se décalent autour d'un emplacement en pointillés et le conteneur est encadré ; hors du conteneur, le cadre passe au rouge et la boîte revient à sa place au lâcher. On ne range pas les symboles.
+
+Au lâcher, tout l'ordre de ce conteneur devient manuel (« ✋ ordre manuel » sur son en-tête), les autres restent automatiques. Le bandeau **Déplacé · Annuler** (ou `Ctrl` + `Z`) défait le dernier déplacement. Le fil d'Ariane affiche **Disposition personnelle · Réinitialiser**, et **Réinitialiser la disposition** est aussi dans cette section.
+
+L'ordre est enregistré par dépôt avec les éléments masqués (`.relief/state/view.json`). Un nœud nouveau (ajouté par le diff ou le working tree) se place à la fin de ses sœurs, avec la puce « nouveau ».
 
 ## Étiqueter les dépôts d'un espace
 

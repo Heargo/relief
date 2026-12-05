@@ -1,16 +1,31 @@
 <section class="sec hotspots" data-testid="hotspots-section">
-  <h3>{{ 'explore.hotspots.title' | translate }}</h3>
-  @for (hotspot of hotspots(); track hotspot.id) {
-    <button
-      type="button"
-      data-testid="hotspot-row"
-      [attr.data-node-id]="hotspot.id"
-      (click)="nodeSelect.emit(hotspot.id)"
-    >
-      <span class="name">{{ label()(hotspot.id) }}</span>
-      <span class="risk">{{ hotspot.risk * 100 | number: '1.0-0' }}</span>
-    </button>
-  } @empty {
-    <p class="hint">{{ 'explore.hotspots.none' | translate }}</p>
-  }
+  <h3>
+    {{ 'explore.hotspots.title' | translate }}
+    <span class="r">{{ 'explore.hotspots.formula' | translate }}</span>
+  </h3>
+  <ul class="lst">
+    @for (hotspot of hotspots(); track hotspot.id) {
+      <li
+        role="button"
+        tabindex="0"
+        data-testid="hotspot-row"
+        [attr.data-node-id]="hotspot.id"
+        [title]="label()(hotspot.id)"
+        (click)="nodeSelect.emit(hotspot.id)"
+        (keydown.enter)="nodeSelect.emit(hotspot.id)"
+      >
+        <span class="nm">{{ label()(hotspot.id) }}</span>
+        <span
+          class="bar"
+          data-testid="hotspot-risk-bar"
+          role="img"
+          [attr.aria-label]="(hotspot.risk * 100 | number: '1.0-0') + ' %'"
+        >
+          <i [style.width.%]="hotspot.risk * 100"></i>
+        </span>
+      </li>
+    } @empty {
+      <li class="hint">{{ 'explore.hotspots.none' | translate }}</li>
+    }
+  </ul>
 </section>

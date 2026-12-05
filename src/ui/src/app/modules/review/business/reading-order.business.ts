@@ -47,6 +47,8 @@ export interface CommitView {
 /** What the map shows of an entry or a container: seen, and x/y of what it holds. */
 export interface ReadingNodeState {
   seen: boolean;
+  /** A node outside the diff the reviewer marked verified. */
+  verified?: boolean;
   count: Progress | null;
 }
 
@@ -90,6 +92,20 @@ export class ReadingOrderBusiness {
       progress: commitProgress(c, this._seen(), this.changed()),
     })),
   );
+  /** Everything marked seen or verified (the verified ones are outside the reading list). */
+  readonly seenList = this._seen.asReadonly();
+  /** The reading entry in progress: the last one opened from the list or by `n` / `p`. */
+  readonly entry = computed<string | null>(() => {
+    const opened = this._opened();
+    return opened !== null && this.ids().includes(opened) ? opened : null;
+  });
+  /** 1-based position of the reading entry, and the size of the list. */
+  readonly entryPosition = computed<{ index: number; total: number } | null>(() => {
+    const entry = this.entry();
+    return entry === null
+      ? null
+      : { index: this.ids().indexOf(entry) + 1, total: this.ids().length };
+  });
   readonly ids = computed(() => this.items().map((i) => i.id));
   readonly changed = computed<ChangedSymbols>(() => changedSymbols(this._files(), this._symbols()));
   readonly progress = computed(() => progress(this.ids(), this._seen(), this.changed()));
@@ -188,6 +204,20 @@ export class ReadingOrderBusiness {
     if (target && target !== this._selectedCommit()) this.selectCommit(target);
   }
 
+  /** Marks every file of the selected commit seen, then selects the next commit (the last one stays). */
+  markCommitSeenAndNext(): void {
+    const entry = this._commits().find((c) => c.commit === this._selectedCommit());
+    if (entry) {
+      const changed = this.changed();
+      let seen = this._seen();
+      for (const file of entry.files) {
+        if (!isSeen(seen, file.id, changed)) seen = toggleSeen(seen, file.id, changed);
+      }
+      this.save(seen);
+    }
+    this.stepCommit(1);
+  }
+
   /** Loads the lists and the saved state of `range`; a failure leaves what could not be read empty. */
   async load(range: string | null, base = '', keepCommit = false): Promise<void> {
     const done = this.pending.add();
@@ -220,6 +250,11 @@ export class ReadingOrderBusiness {
     this._persisted.set(state !== null);
   }
 
+  /** Resolves once what was marked seen has been written by the core. */
+  whenSaved(): Promise<void> {
+    return this.saving;
+  }
+
   isSeen(id: string): boolean {
     return isSeen(this._seen(), id, this.changed());
   }
@@ -232,9 +267,15 @@ export class ReadingOrderBusiness {
     this.save(toggleSeen(this._seen(), id, this.changed()));
   }
 
-  /** Marks `id` seen (when it is not yet) and returns the next unseen entry. */
-  markSeenAndNext(id: string): string | null {
-    if (!this.isSeen(id)) this.toggle(id);
+  /** Marks a node outside the diff verified, or unmarks it (same storage as seen). */
+  toggleVerified(id: string): void {
+    const seen = this._seen();
+    this.save(seen.includes(id) ? seen.filter((s) => s !== id) : [...seen, id]);
+  }
+
+  /** Marks `id` seen (when it is not yet) and returns the next unseen entry; without `id`, marks nothing. */
+  markSeenAndNext(id: string | null): string | null {
+    if (id !== null && !this.isSeen(id)) this.toggle(id);
     return nextUnseen(this.ids(), id, this._seen(), this.changed());
   }
 
@@ -250,6 +291,7 @@ export class ReadingOrderBusiness {
     const entries = new Set([...files, ...this._symbols().map((i) => i.id)]);
     return (id) => {
       if (entries.has(id)) return { seen: isSeen(seen, id, changed), count: null };
+      if (seen.includes(id)) return { seen: false, verified: true, count: null };
       const count = containerProgress(id, files, seen, changed);
       return count.total > 0 ? { seen: count.seen === count.total, count } : null;
     };

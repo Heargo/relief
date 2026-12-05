@@ -199,7 +199,7 @@ Brainstorm du 2026-11-20 : la carte rame sur un gros écran et les budgets de S0
 | ☐ | 54m | **K14** Règles d'architecture dans un espace | Relevé à la review de K08 ; à trier. | K08 |
 | ☐ | 54n | **K15** Commit des arêtes HTTP entre dépôts | Relevé à la review de K12 ; à trier. | K12 |
 | ☐ | 54o | **E10** Code de haut niveau classé « format seul » | Relevé à la review du bug E09 ; à trier. | aucun |
-| ☐ | 54p | **H01** Frameworks dans l'adapter TS, routes NestJS | Aucune arête HTTP sur un vrai espace NestJS + Angular ; ADR 0011. Spec `.scratch/frameworks/spec.md`. | K12 |
+| ✓ | 54p | **H01** Frameworks dans l'adapter TS, routes NestJS | Aucune arête HTTP sur un vrai espace NestJS + Angular ; ADR 0011. Spec `.scratch/frameworks/spec.md`. | K12 |
 | ☐ | 54q | **H02** Appels Angular HttpClient | `this.http.get(url)` n'est pas vu comme un appel. | H01 |
 | ☐ | 54r | **H03** URL de base dynamique | `environment.API_URL + '/x'`, `${this.baseUrl}/x`. | H02 |
 | ☐ | 54s | **H04** URL de base dans le fichier d'espace | Lever l'ambiguïté quand plusieurs API déclarent la même route. | H03 |
@@ -210,18 +210,18 @@ Brainstorm du 2026-11-20 (`quicknotes.md`) : en relecture on se perd dans les d�
 
 | ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
 | - | - | --- | --- | --- |
-| ☐ | 55 | **R09** Notes de relecture ancrées sur la carte | Garder ce qu'on pense en lisant ; note, question, à corriger. | R05 |
-| ☐ | 56 | **R11** Suivre les dépendances transitives sans se perdre | Où suis-je, revenir à l'entrée en cours, « vérifié » hors diff. | R05, R04 |
+| ✓ | 55 | **R09** Notes de relecture ancrées sur la carte | Garder ce qu'on pense en lisant ; note, question, à corriger. | R05 |
+| ✓ | 56 | **R11** Suivre les dépendances transitives sans se perdre | Où suis-je, revenir à l'entrée en cours, « vérifié » hors diff. | R05, R04 |
 | ✓ | 57 | **U25** Historique de navigation : précédent / suivant | Revenir au nœud d'avant après avoir suivi des arêtes. | U05 |
-| ☐ | 58 | **R12** Profondeur du rayon d'impact sur la carte | Un symbole très utilisé rend toute la carte orange. | R04 |
-| ☐ | 59 | **R15** Diff lisible : coloration et contexte | Le diff n'est pas coloré, son contexte est fixe. | R02 |
-| ☐ | 60 | **R14** Naviguer depuis le code | Un appel dans le diff n'est que du texte. | R02, U20 |
-| ☐ | 61 | **R13** Chemin entre deux nœuds | « Pourquoi A dépend de B » sans suivre les arêtes une à une. | E06 |
-| ☐ | 62 | **U27** Masquer des éléments de la carte | Modules générés ou d'outillage qui encombrent. | U13 |
-| ☐ | 63 | **R10** Exporter la relecture en Markdown | Coller notes et signaux dans la PR. | R09 |
-| ☐ | 64 | **U26** Mini-carte | Savoir où on est, zoomé dans un gros dépôt. | U02, S06 |
-| ☐ | 65 | **U28** Ranger la carte à la main | Disposition personnelle ; maquette d'abord. | U04, U27 |
-| ☐ | 66 | **N11** Détacher un panneau dans sa propre fenêtre | Multi-écran : la carte d'un côté, le code de l'autre ; maquette d'abord. | N05 |
+| ✓ | 58 | **R12** Profondeur du rayon d'impact sur la carte | Un symbole très utilisé rend toute la carte orange. | R04 |
+| ✓ | 59 | **R15** Diff lisible : coloration et contexte | Le diff n'est pas coloré, son contexte est fixe. | R02 |
+| ✓ | 60 | **R14** Naviguer depuis le code | Un appel dans le diff n'est que du texte. | R02, U20 |
+| ✓ | 61 | **R13** Chemin entre deux nœuds | « Pourquoi A dépend de B » sans suivre les arêtes une à une. | E06 |
+| ✓ | 62 | **U27** Masquer des éléments de la carte | Modules générés ou d'outillage qui encombrent. | U13 |
+| ✓ | 63 | **R10** Exporter la relecture en Markdown | Coller notes et signaux dans la PR. | R09 |
+| ✓ | 64 | **U26** Mini-carte | Savoir où on est, zoomé dans un gros dépôt. | U02, S06 |
+| ✓ | 65 | **U28** Ranger la carte à la main | Disposition personnelle ; maquette d'abord. | U04, U27 |
+| ✓ | 66 | **N11** Détacher un panneau dans sa propre fenêtre | Multi-écran : la carte d'un côté, le code de l'autre ; maquette d'abord. | N05 |
 
 ## Phase 14 : lisibilité des grosses PR
 
@@ -239,12 +239,46 @@ Retour du 2026-11-23 : sur une PR de migration, des centaines d'arêtes « new �
 | ✓ | 74 | **R19** Relecture pas à pas | Seules les arêtes de l'élément en cours. | aucun |
 | ✓ | 75 | **U32** Tracés d'arête dans les couloirs | Les arêtes ne traversent plus les boîtes. | U31 |
 
+## Phase 15 : aligner l'app sur la maquette interactive
+
+Le 2026-11-30, les maquettes v3 à v6 sont entrées dans `docs/product/maquette/index.html`, avec la barre de menus de l'app et un exemple multidépôt (`?ws=platform`). L'utilisateur a validé v4, le placement de la comparaison dans la carte de la PR, `n` = « Vu, suivant » et les choix multidépôt. v5 (U28) et v6 (N11) sont déjà dans l'app.
+
+| ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
+| - | - | --- | --- | --- |
+| ✓ | 76 | **R22** `n` marque vu puis avance | Le geste le plus fréquent de la relecture en une touche. | aucun |
+| ✓ | 77 | **R20** Panneau gauche « Mon parcours » | Signaux classés par gravité, barre « Vu, suivant » toujours visible. | aucun |
+| ✓ | 78 | **R21** Vue d'ensemble en tuiles, inspecteur en onglets | Le panneau de droite défile trop ; l'onglet suit d'un nœud à l'autre. | aucun |
+| ✓ | 79 | **U33** Ancêtre commun / diff direct, ligne de lecture sur la carte | Savoir d'un coup d'œil ce que la carte compare ; vocabulaire de K05 gardé. | aucun |
+| ✓ | 80 | **K17** Couloirs par étiquette au niveau Dépôts | Avec beaucoup de dépôts, la carte devient vite illisible. | aucun |
+| ✓ | 81 | **K18** En relecture, les dépôts touchés et liés | Les dépôts sans lien sortent de la carte. | K17 |
+| ✓ | 82 | **R23** Aligner visuellement les deux panneaux sur la maquette | Retour du 2026-11-30 : comportements livrés, mais anciens blocs restés et rendu loin de la maquette. | aucun |
+
+## Phase 16 : lancer une relecture depuis le terminal
+
+Demandé le 2026-11-30 : ouvrir relief sur un dossier avec les branches à comparer, monodépôt comme multidépôt, y compris quand les branches portent des noms différents selon les dépôts.
+
+| ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
+| - | - | --- | --- | --- |
+| ☑ | 83 | **C05** Options `--source` / `--into` / `--direct` / `--repo` | Relire une PR d'une commande, y compris en multidépôt aux branches nommées différemment. | aucun |
+| ☐ | 84 | **C06** Espace temporaire depuis plusieurs dossiers (needs-info) | Ouvrir plusieurs dépôts sans fichier d'espace ; à confirmer par l'utilisateur. | C05 |
+
+## Phase 17 : Java et Spring Boot
+
+Demandé le 2026-12-04 : lire les dépôts Java, Spring Boot en tête, routes et appels HTTP compris. Décisions dans `languages/spec.md` (« Java ») et `frameworks/spec.md` (« Spring Boot »).
+
+| ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
+| - | - | --- | --- | --- |
+| ✓ | 85 | **L02** Adapter Java | Symboles, imports, appels et signatures d'un dépôt Java. | L01 |
+| ✓ | 86 | **L03** Detector Maven et Gradle | Les systèmes d'un projet multimodule et leurs dépendances. | L02 |
+| ✓ | 87 | **H05** Routes Spring MVC | Les contrôleurs Spring comme routes et points d'entrée. | H01, L03 |
+| ✓ | 88 | **H06** Appels Spring : RestTemplate, WebClient, RestClient, Feign | Les appels entre services Java. | H05 |
+
 ## Plus tard (pas encore de tickets)
 
 Dans l'ordre probable, à transformer en specs quand la v1 est là :
 
 - Précision `resolved` par SCIP (`scip-typescript`, puis les autres indexers).
-- Adapter Java puis Rust.
+- Adapter Rust (Java : phase 17).
 - CI (GitHub Actions) dès que le dépôt a un remote : `just lint`, `just test`, `just e2e` (Linux, `tauri-driver`).
 - Partage d'index par `git notes` ou artefact de CI.
 - Paquets `.dmg` (macOS) et `.msi` (Windows) : `tauri-driver` ne tourne pas sous macOS, à reprendre sur demande.

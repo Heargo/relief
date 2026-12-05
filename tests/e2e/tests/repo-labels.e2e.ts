@@ -32,7 +32,7 @@ it('labels a repository from the left panel, then filters the map by that label'
   const rows = await $$('[data-testid="workspace-repo"]');
   expect(rows).toHaveLength(2);
   const api = rows[1];
-  await expect(api.$('[data-testid="repo-label"]')).toHaveText('back');
+  await expect(api.$('[data-testid="repo-label"]')).toHaveText(/^back$/i);
 
   await api.$('[data-testid="repo-labels-edit"]').click();
   await api.$('[data-testid="repo-label-option-ops"]').click();

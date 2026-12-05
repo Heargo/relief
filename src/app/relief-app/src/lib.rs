@@ -21,27 +21,33 @@ use relief_index::{IndexedSnapshot, Indexer};
 use relief_model::{
     CoChangePair, CoChangeResponse, CommitReadingEntry, CommitReadingResponse, DiffResponse,
     EdgeKind, FileChange, FileRename, GraphDiff, GraphSnapshot, ImpactDirection, ImpactResponse,
-    ImpactedNode, MetaResponse, Metrics, MetricsResponse, NodeId, NodeKind, NodeStatus,
-    ReadingItem, ReadingOrderResponse, ReadingReason, ReviewState, ReviewSummary, SearchHit,
-    SearchResponse, SnapshotResponse, WorkspaceMeta, WorkspaceRepoMeta,
+    ImpactedNode, MetaResponse, Metrics, MetricsResponse, NewReviewNote, NodeId, NodeKind,
+    NodeStatus, NoteStatus, PathResponse, ReadingItem, ReadingOrderResponse, ReadingReason,
+    ReviewNote, ReviewState, ReviewSummary, SearchHit, SearchResponse, SnapshotResponse, ViewState,
+    WorkspaceMeta, WorkspaceRepoMeta,
 };
 use relief_rules::{Config, ConfigError, Rule, parse_config};
 
 mod data_dir;
 mod error;
+mod launch;
 mod range;
+mod review_markdown;
 mod union;
 mod workspace;
 
 pub use data_dir::{DataDir, DataDirEnv};
 pub use error::AppError;
+pub use launch::{LaunchRequest, RepoLaunch};
 pub use range::{
-    CoChangeRequest, CodeRequest, CommitReadingRequest, DiffRequest, EdgeUsagesRequest,
-    ImpactRequest, MetricsRequest, RangeSpec, ReadingOrderRequest, ReviewSummaryRequest,
-    SearchRequest, Side, SnapshotRequest,
+    CoChangeRequest, CodeReferencesRequest, CodeRequest, CommitReadingRequest, DiffRequest,
+    EdgeUsagesRequest, ImpactRequest, MetricsRequest, PathRequest, RangeSpec, ReadingOrderRequest,
+    ReviewSummaryRequest, SearchRequest, Side, SnapshotRequest,
 };
 pub use relief_diff::Granularity;
-pub use relief_model::{EdgeUsagesResponse, FileUsages, LogEntry, LogResponse, Settings};
+pub use relief_model::{
+    CodeReference, EdgeUsagesResponse, FileUsages, LogEntry, LogResponse, Settings,
+};
 pub use workspace::{Workspace, WorkspaceRepo};
 
 /// What the import edges of one source file ask `edge_usages` to look for.
@@ -137,6 +143,8 @@ struct StoredReviewState {
     range: String,
     #[serde(flatten)]
     state: ReviewState,
+    #[serde(default)]
+    notes: Vec<ReviewNote>,
 }
 
 /// The sides of a range typed as `A...B`, `A..B` or `REV`.
@@ -178,10 +186,11 @@ pub struct Session {
     indexer: Indexer,
     data_dir: Option<DataDir>,
     workspace: Option<Workspace>,
-    /// The comparisons changed in session, by repository: (source, destination).
-    comparisons: Mutex<HashMap<String, (String, String)>>,
+    /// The comparisons changed in session, by repository: (source, destination, direct).
+    comparisons: Mutex<HashMap<String, (String, String, bool)>>,
     memory: Mutex<HashMap<String, IndexedSnapshot>>,
     indexed: AtomicUsize,
+    launch_warnings: Vec<String>,
 }
 
 impl std::fmt::Debug for Session {
@@ -265,6 +274,7 @@ impl Session {
             comparisons: Mutex::new(HashMap::new()),
             memory: Mutex::new(HashMap::new()),
             indexed: AtomicUsize::new(0),
+            launch_warnings: Vec::new(),
         };
         session.sides(&source, None)?;
         Ok(session)
@@ -304,7 +314,121 @@ impl Session {
             comparisons: Mutex::new(HashMap::new()),
             memory: Mutex::new(HashMap::new()),
             indexed: AtomicUsize::new(0),
+            launch_warnings: Vec::new(),
         })
+    }
+
+    /// Like `open`, with the launch request of `relief` applied: the opening range is its
+    /// positional range, else `destination...source` (`..` with `direct`).
+    pub fn open_with(
+        path: &Path,
+        mut options: SessionOptions,
+        request: &LaunchRequest,
+    ) -> Result<Self, AppError> {
+        if let Some(name) = request.repo_names().first() {
+            return Err(AppError::Workspace(format!(
+                "--repo '{name}' needs a workspace: {} is a single repository",
+                path.display()
+            )));
+        }
+        if let Some(range) = request.range() {
+            options.range = Some(RangeSpec::parse(range)?);
+        } else if !request.is_empty() {
+            let git = GitSource::open(path)?;
+            let exists = |name: &str| git.resolve(name).is_ok();
+            match request.resolve(&repo_name(path), &exists) {
+                RepoLaunch::Default => {}
+                RepoLaunch::Missing(names) => {
+                    return Err(AppError::UnknownRef(format!(
+                        "no such ref: {}",
+                        names.join(", ")
+                    )));
+                }
+                RepoLaunch::Compare {
+                    source,
+                    destination,
+                    direct,
+                } => {
+                    let destination = match destination {
+                        Some(d) => d,
+                        None => default_destination(&git)?,
+                    };
+                    let source = source.unwrap_or_else(|| "WORKTREE".to_owned());
+                    let dots = if direct { ".." } else { "..." };
+                    options.range =
+                        Some(RangeSpec::parse(&format!("{destination}{dots}{source}"))?);
+                }
+            }
+        }
+        Self::open(path, options)
+    }
+
+    /// Like `open_workspace`, with the launch request of `relief` applied: the comparison of
+    /// each repository is set for the session only. A repository where no name given exists keeps
+    /// its comparison and gets a line in `launch_warnings`.
+    pub fn open_workspace_with(
+        path: &Path,
+        mut options: SessionOptions,
+        request: &LaunchRequest,
+    ) -> Result<Self, AppError> {
+        if let Some(range) = request.range() {
+            options.range = Some(RangeSpec::parse(range)?);
+        }
+        let mut session = Self::open_workspace(path, options)?;
+        let rows = session.repo_comparisons();
+        for name in request.repo_names() {
+            if !rows.iter().any(|r| r.name == name) {
+                return Err(AppError::Workspace(format!(
+                    "--repo '{name}' is not in the workspace"
+                )));
+            }
+        }
+        let mut warnings = Vec::new();
+        let members: Vec<(String, GitSource)> = match &session.workspace {
+            Some(workspace) => workspace
+                .repos
+                .iter()
+                .map(|r| Ok((r.name.clone(), GitSource::open(&workspace.path_of(r))?)))
+                .collect::<Result<_, AppError>>()?,
+            None => Vec::new(),
+        };
+        for row in &rows {
+            let Some((_, git)) = members.iter().find(|(n, _)| *n == row.name) else {
+                continue;
+            };
+            let exists = |name: &str| git.resolve(name).is_ok();
+            match request.resolve(&row.name, &exists) {
+                RepoLaunch::Default => {}
+                RepoLaunch::Missing(names) => warnings.push(format!(
+                    "{}: none of {} exists, keeping its default comparison",
+                    row.name,
+                    names.join(", ")
+                )),
+                RepoLaunch::Compare {
+                    source,
+                    destination,
+                    direct,
+                } => {
+                    let source = source.unwrap_or_else(|| "WORKTREE".to_owned());
+                    let destination = destination.unwrap_or_else(|| row.destination.clone());
+                    session.set_repo_comparison_mode(
+                        &row.name,
+                        &source,
+                        &destination,
+                        direct,
+                        false,
+                    )?;
+                }
+            }
+        }
+        session.launch_warnings = warnings;
+        Ok(session)
+    }
+
+    /// One line per workspace repository that kept its default comparison because no name given
+    /// at launch exists in it.
+    pub fn launch_warnings(&self) -> Vec<String> {
+        self.launch_warnings.clone()
     }
 
     /// The workspace file, when the session is a workspace.
@@ -616,15 +740,23 @@ impl Session {
 
     /// What the reviewer marked as seen in a range; empty when never saved.
     pub fn review_state(&self, range: &RangeSpec) -> Result<ReviewState, AppError> {
-        let file = self.review_state_file(range)?;
+        Ok(self.read_stored_review(range)?.state)
+    }
+
+    /// Saves the review state of a range (temporary file, then `rename`); the notes are kept.
+    pub fn set_review_state(&self, range: &RangeSpec, state: &ReviewState) -> Result<(), AppError> {
+        let mut stored = self.read_stored_review(range)?;
+        stored.state = state.clone();
+        self.write_stored_review(range, &stored)
+    }
+
+    /// How the repository is shown (hidden nodes), whatever the range; the default when never saved.
+    pub fn view_state(&self) -> Result<ViewState, AppError> {
+        let file = self.view_state_file()?;
         match fs::read_to_string(&file) {
-            Ok(text) => {
-                let stored: StoredReviewState = serde_json::from_str(&text).map_err(|e| {
-                    AppError::DataDir(format!("cannot read {}: {e}", file.display()))
-                })?;
-                Ok(stored.state)
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(ReviewState::default()),
+            Ok(text) => serde_json::from_str(&text)
+                .map_err(|e| AppError::DataDir(format!("cannot read {}: {e}", file.display()))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(ViewState::default()),
             Err(e) => Err(AppError::DataDir(format!(
                 "cannot read {}: {e}",
                 file.display()
@@ -632,19 +764,153 @@ impl Session {
         }
     }
 
-    /// Saves the review state of a range (temporary file, then `rename`).
-    pub fn set_review_state(&self, range: &RangeSpec, state: &ReviewState) -> Result<(), AppError> {
+    /// Saves the view state (temporary file, then `rename`).
+    pub fn set_view_state(&self, state: &ViewState) -> Result<(), AppError> {
+        let file = self.view_state_file()?;
+        let io =
+            |e: std::io::Error| AppError::DataDir(format!("cannot write {}: {e}", file.display()));
+        if let Some(dir) = file.parent() {
+            fs::create_dir_all(dir).map_err(io)?;
+        }
+        let text = serde_json::to_string_pretty(state)
+            .map_err(|e| AppError::DataDir(format!("cannot write {}: {e}", file.display())))?;
+        let tmp = file.with_extension(format!("json.{}.tmp", std::process::id()));
+        fs::write(&tmp, text).map_err(io)?;
+        fs::rename(&tmp, &file).map_err(io)
+    }
+
+    fn view_state_file(&self) -> Result<PathBuf, AppError> {
+        let data = self.data_dir.as_ref().ok_or(AppError::NoDataDir)?;
+        Ok(data.state_dir().join("view.json"))
+    }
+
+    /// The review notes of a range, in creation order.
+    pub fn review_notes(&self, range: &RangeSpec) -> Result<Vec<ReviewNote>, AppError> {
+        Ok(self.read_stored_review(range)?.notes)
+    }
+
+    /// The Markdown of the review of a range: progress, signals and notes (the resolved ones
+    /// only when `include_resolved`).
+    pub fn review_markdown(
+        &self,
+        range: &RangeSpec,
+        include_resolved: bool,
+    ) -> Result<String, AppError> {
+        let stored = self.read_stored_review(range)?;
+        let summary = self.review_summary(&ReviewSummaryRequest {
+            range: Some(range.clone()),
+        })?;
+        let order = |granularity| {
+            self.reading_order(&ReadingOrderRequest {
+                range: Some(range.clone()),
+                granularity,
+            })
+        };
+        let files = order(relief_diff::Granularity::File)?.items;
+        let symbols = order(relief_diff::Granularity::Symbol)?.items;
+        let seen = |id: &NodeId| stored.state.seen.contains(id);
+        let seen_files = files
+            .iter()
+            .filter(|f| {
+                let own: Vec<&ReadingItem> =
+                    symbols.iter().filter(|s| s.id.file_id() == f.id).collect();
+                if own.is_empty() {
+                    seen(&f.id)
+                } else {
+                    own.iter().all(|s| seen(&s.id))
+                }
+            })
+            .count();
+        let notes: Vec<ReviewNote> = stored
+            .notes
+            .into_iter()
+            .filter(|n| include_resolved || n.status == NoteStatus::Open)
+            .collect();
+        Ok(review_markdown::format_review(
+            range.text(),
+            review_markdown::Progress {
+                seen: seen_files,
+                total: files.len(),
+            },
+            &summary,
+            &notes,
+        ))
+    }
+
+    /// Adds an open note to a range.
+    pub fn add_review_note(
+        &self,
+        range: &RangeSpec,
+        note: NewReviewNote,
+    ) -> Result<ReviewNote, AppError> {
+        let mut stored = self.read_stored_review(range)?;
+        let id = stored.notes.iter().map(|n| n.id).max().map_or(1, |m| m + 1);
+        let note = ReviewNote {
+            id,
+            node: note.node,
+            to: note.to,
+            line: note.line,
+            kind: note.kind,
+            status: NoteStatus::Open,
+            text: note.text,
+        };
+        stored.notes.push(note.clone());
+        self.write_stored_review(range, &stored)?;
+        Ok(note)
+    }
+
+    /// Replaces the note with the same id.
+    pub fn update_review_note(&self, range: &RangeSpec, note: &ReviewNote) -> Result<(), AppError> {
+        let mut stored = self.read_stored_review(range)?;
+        let slot = stored
+            .notes
+            .iter_mut()
+            .find(|n| n.id == note.id)
+            .ok_or(AppError::NoteNotFound(note.id))?;
+        *slot = note.clone();
+        self.write_stored_review(range, &stored)
+    }
+
+    /// Removes the note with this id.
+    pub fn delete_review_note(&self, range: &RangeSpec, id: u32) -> Result<(), AppError> {
+        let mut stored = self.read_stored_review(range)?;
+        let before = stored.notes.len();
+        stored.notes.retain(|n| n.id != id);
+        if stored.notes.len() == before {
+            return Err(AppError::NoteNotFound(id));
+        }
+        self.write_stored_review(range, &stored)
+    }
+
+    fn read_stored_review(&self, range: &RangeSpec) -> Result<StoredReviewState, AppError> {
+        let file = self.review_state_file(range)?;
+        match fs::read_to_string(&file) {
+            Ok(text) => serde_json::from_str(&text)
+                .map_err(|e| AppError::DataDir(format!("cannot read {}: {e}", file.display()))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(StoredReviewState {
+                range: range.text().to_owned(),
+                state: ReviewState::default(),
+                notes: Vec::new(),
+            }),
+            Err(e) => Err(AppError::DataDir(format!(
+                "cannot read {}: {e}",
+                file.display()
+            ))),
+        }
+    }
+
+    fn write_stored_review(
+        &self,
+        range: &RangeSpec,
+        stored: &StoredReviewState,
+    ) -> Result<(), AppError> {
         let file = self.review_state_file(range)?;
         let io =
             |e: std::io::Error| AppError::DataDir(format!("cannot write {}: {e}", file.display()));
         if let Some(dir) = file.parent() {
             fs::create_dir_all(dir).map_err(io)?;
         }
-        let stored = StoredReviewState {
-            range: range.text().to_owned(),
-            state: state.clone(),
-        };
-        let text = serde_json::to_string_pretty(&stored)
+        let text = serde_json::to_string_pretty(stored)
             .map_err(|e| AppError::DataDir(format!("cannot write {}: {e}", file.display())))?;
         let tmp = file.with_extension(format!("json.{}.tmp", std::process::id()));
         fs::write(&tmp, text).map_err(io)?;
@@ -730,6 +996,45 @@ impl Session {
                 })
                 .collect(),
         })
+    }
+
+    /// The shortest dependency path between two nodes in the head of a range. A file or a
+    /// module stands for the symbols below it.
+    pub fn path(&self, request: &PathRequest) -> Result<PathResponse, AppError> {
+        let analysed = self.analyse_range(request.range.as_ref())?;
+        let head = &analysed.head;
+        let symbols_of = |id: &NodeId| -> Result<Vec<NodeId>, AppError> {
+            if head.node(id).is_none() {
+                return Err(AppError::UnknownNode(format!("unknown node '{id}'")));
+            }
+            let mut out = Vec::new();
+            for node in head.nodes() {
+                if node.kind != NodeKind::Symbol {
+                    continue;
+                }
+                let mut current = Some(&node.id);
+                while let Some(c) = current {
+                    if c == id {
+                        out.push(node.id.clone());
+                        break;
+                    }
+                    current = head.node(c).and_then(|n| n.parent.as_ref());
+                }
+            }
+            Ok(out)
+        };
+        let from = symbols_of(&request.from)?;
+        let to = symbols_of(&request.to)?;
+        let options = relief_diff::ImpactOptions {
+            max_depth: usize::MAX,
+            follow_http: request.follow_http,
+        };
+        let path = relief_diff::shortest_path_between(head, &from, &to, &options).map(|r| {
+            let mut steps = r.via;
+            steps.push(r.node);
+            steps
+        });
+        Ok(PathResponse { path })
     }
 
     /// Churn, owner, complexity and tests of the files and symbols of a ref. Kept apart from the
@@ -1061,6 +1366,121 @@ impl Session {
         })
     }
 
+    /// Where the identifiers of a node (a file, or a symbol: only its span) refer to other
+    /// nodes of the graph, at one side of a range, sorted by line then column. They come from
+    /// the import edges of the file and the usages of what they import.
+    pub fn code_references(
+        &self,
+        request: &CodeReferencesRequest,
+    ) -> Result<Vec<CodeReference>, AppError> {
+        if self.workspace.is_some() {
+            return self.workspace_code_references(request);
+        }
+        let source = self.git()?;
+        let sides = self.sides(&source, request.range.as_ref())?;
+        self.code_references_in(&source, &sides, &request.node, request.side)
+    }
+
+    fn code_references_in(
+        &self,
+        source: &GitSource,
+        sides: &ResolvedRange,
+        node: &NodeId,
+        side: Side,
+    ) -> Result<Vec<CodeReference>, AppError> {
+        let commit = if side == Side::Head {
+            &sides.new
+        } else {
+            &sides.old
+        };
+        let graph = self.indexed_snapshot(source, commit)?.graph;
+        let found = graph
+            .nodes()
+            .iter()
+            .find(|n| &n.id == node)
+            .ok_or_else(|| AppError::UnknownNode(format!("unknown node '{node}'")))?;
+        let path = found
+            .id
+            .file_path()
+            .ok_or_else(|| AppError::UnknownNode("this node has no code".to_owned()))?
+            .to_owned();
+        let file = file_id(&found.id);
+        let lines = match (found.id.symbol_key(), found.span) {
+            (Some(_), Some(span)) => span.start_line..=span.end_line,
+            _ => 0..=u32::MAX,
+        };
+        // What the file imports: a symbol by its name, a module by the local names of the file.
+        let mut by_binding: HashMap<String, NodeId> = HashMap::new();
+        let mut modules: Vec<(String, NodeId)> = Vec::new();
+        for edge in graph
+            .edges()
+            .iter()
+            .filter(|e| e.kind == EdgeKind::Imports && e.from == file)
+        {
+            match (edge.to.symbol_key(), edge.to.file_path()) {
+                (Some(binding), _) => {
+                    by_binding.entry(binding).or_insert_with(|| edge.to.clone());
+                }
+                (None, Some(target)) => modules.push((target.to_owned(), edge.to.clone())),
+                (None, None) => {}
+            }
+        }
+        self.with_resolve_env(source, commit, |tree, env| {
+            let Some(entry) = tree.iter().find(|e| e.path == path) else {
+                return Err(AppError::UnknownNode(format!("no file '{path}'")));
+            };
+            let bytes = source.read_blob(&entry.blob)?;
+            let adapters = self.indexer.adapters();
+            let mut found_usages: Vec<(relief_model::Usage, NodeId)> = Vec::new();
+            if !by_binding.is_empty() {
+                let bindings: Vec<String> = by_binding.keys().cloned().collect();
+                if let Some(usages) = adapters
+                    .iter()
+                    .find_map(|a| a.usages(&path, &bytes, &bindings))
+                {
+                    for usage in usages {
+                        if let Some(target) = by_binding.get(&usage.binding) {
+                            found_usages.push((usage, target.clone()));
+                        }
+                    }
+                }
+            }
+            for (target_path, target) in &modules {
+                if let Some(usages) = adapters
+                    .iter()
+                    .find_map(|a| a.module_usages(&path, &bytes, target_path, env))
+                {
+                    found_usages.extend(usages.into_iter().map(|u| (u, target.clone())));
+                }
+            }
+            let mut references: Vec<CodeReference> = found_usages
+                .into_iter()
+                .filter(|(u, _)| lines.contains(&u.line))
+                .map(|(u, target)| {
+                    // `Usage` has the column only: the identifier runs from there to the first
+                    // character that cannot be part of a name (a local alias may differ from the
+                    // imported name, so the length is read in the line, not from `binding`).
+                    let length = u
+                        .snippet
+                        .chars()
+                        .skip(u.column as usize)
+                        .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '$')
+                        .count() as u32;
+                    CodeReference {
+                        line: u.line,
+                        column: u.column,
+                        length,
+                        target,
+                    }
+                })
+                .filter(|r| r.length > 0)
+                .collect();
+            references.sort_by_key(|a| (a.line, a.column));
+            references.dedup();
+            Ok(references)
+        })
+    }
+
     /// Where the source files of an edge use the symbols they import from its target, read in
     /// the blobs of one side of a range. At most [`EDGE_USAGES_CAP`] usages are listed.
     pub fn edge_usages(&self, request: &EdgeUsagesRequest) -> Result<EdgeUsagesResponse, AppError> {
@@ -1079,13 +1499,14 @@ impl Session {
         self.usages_in(&source, commit, wanted)
     }
 
-    /// The usages of what `wanted` asks for, read in the blobs of `commit`.
-    fn usages_in(
+    /// Runs `f` with the tree of `commit` and what resolves import specifiers in it, as the
+    /// index does: the setup `edge_usages` and `code_references` share.
+    fn with_resolve_env<T>(
         &self,
         source: &GitSource,
         commit: &CommitId,
-        wanted: std::collections::BTreeMap<String, Wanted>,
-    ) -> Result<EdgeUsagesResponse, AppError> {
+        f: impl FnOnce(&[TreeEntry], &relief_adapter_api::ResolveEnv<'_>) -> Result<T, AppError>,
+    ) -> Result<T, AppError> {
         let tree = source.list_tree(commit)?;
         let paths: Vec<&str> = tree.iter().map(|e| e.path.as_str()).collect();
         let blobs: HashMap<&str, _> = tree.iter().map(|e| (e.path.as_str(), &e.blob)).collect();
@@ -1096,59 +1517,72 @@ impl Session {
             read: &read,
             package_dirs: &package_dirs,
         };
-        let mut supported = wanted.is_empty();
-        let mut total = 0;
-        let mut files = Vec::new();
-        let mut left = EDGE_USAGES_CAP;
-        for (
-            path,
-            Wanted {
-                file,
-                bindings,
-                targets,
-            },
-        ) in wanted
-        {
-            let Some(blob) = blobs.get(path.as_str()) else {
-                continue;
-            };
-            let bytes = source.read_blob(blob)?;
-            let adapters = self.indexer.adapters();
-            let mut usages = Vec::new();
-            let mut handled = false;
-            if !bindings.is_empty()
-                && let Some(found) = adapters
-                    .iter()
-                    .find_map(|a| a.usages(&path, &bytes, &bindings))
+        f(&tree, &env)
+    }
+
+    /// The usages of what `wanted` asks for, read in the blobs of `commit`.
+    fn usages_in(
+        &self,
+        source: &GitSource,
+        commit: &CommitId,
+        wanted: std::collections::BTreeMap<String, Wanted>,
+    ) -> Result<EdgeUsagesResponse, AppError> {
+        self.with_resolve_env(source, commit, |tree, env| {
+            let blobs: HashMap<&str, _> = tree.iter().map(|e| (e.path.as_str(), &e.blob)).collect();
+            let mut supported = wanted.is_empty();
+            let mut total = 0;
+            let mut files = Vec::new();
+            let mut left = EDGE_USAGES_CAP;
+            for (
+                path,
+                Wanted {
+                    file,
+                    bindings,
+                    targets,
+                },
+            ) in wanted
             {
-                handled = true;
-                usages.extend(found);
-            }
-            for target in &targets {
-                if let Some(found) = adapters
-                    .iter()
-                    .find_map(|a| a.module_usages(&path, &bytes, target, &env))
+                let Some(blob) = blobs.get(path.as_str()) else {
+                    continue;
+                };
+                let bytes = source.read_blob(blob)?;
+                let adapters = self.indexer.adapters();
+                let mut usages = Vec::new();
+                let mut handled = false;
+                if !bindings.is_empty()
+                    && let Some(found) = adapters
+                        .iter()
+                        .find_map(|a| a.usages(&path, &bytes, &bindings))
                 {
                     handled = true;
                     usages.extend(found);
                 }
+                for target in &targets {
+                    if let Some(found) = adapters
+                        .iter()
+                        .find_map(|a| a.module_usages(&path, &bytes, target, env))
+                    {
+                        handled = true;
+                        usages.extend(found);
+                    }
+                }
+                if !handled {
+                    continue;
+                }
+                supported = true;
+                usages.sort_by_key(|u| (u.line, u.column));
+                total += usages.len();
+                usages.truncate(left);
+                left -= usages.len();
+                if !usages.is_empty() {
+                    files.push(FileUsages { file, usages });
+                }
             }
-            if !handled {
-                continue;
-            }
-            supported = true;
-            usages.sort_by_key(|u| (u.line, u.column));
-            total += usages.len();
-            usages.truncate(left);
-            left -= usages.len();
-            if !usages.is_empty() {
-                files.push(FileUsages { file, usages });
-            }
-        }
-        Ok(EdgeUsagesResponse {
-            supported,
-            total,
-            files,
+            Ok(EdgeUsagesResponse {
+                supported,
+                total,
+                files,
+            })
         })
     }
 

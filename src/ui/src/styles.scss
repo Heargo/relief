@@ -1,7 +1,7 @@
 :root {
   --relief-bg: #f3f4f7;
-  --relief-fg: #1b1f24;
-  --relief-muted: #5b6570;
+  --relief-fg: #1b1f27;
+  --relief-muted: #5b6475;
   --relief-panel: #ffffff;
   --relief-map: #f7f8fa;
   --relief-line: #e2e5eb;
@@ -16,6 +16,7 @@
   --relief-del: #d93a32;
   --relief-mov: #7c5cf0;
   --relief-rule: #e11d2e;
+  --relief-viol: #e0174f;
   --relief-rule-old: #dba7ac;
   --relief-risk-1: #e8c547;
   --relief-risk-2: #f0a030;
@@ -35,8 +36,8 @@
 
 :root.dark {
   --relief-bg: #0c0f15;
-  --relief-fg: #e6e9ed;
-  --relief-muted: #98a2ad;
+  --relief-fg: #e6e9ef;
+  --relief-muted: #98a1b3;
   --relief-panel: #131720;
   --relief-map: #0f131b;
   --relief-line: #242a36;
@@ -51,6 +52,7 @@
   --relief-del: #f85149;
   --relief-mov: #a78bfa;
   --relief-rule: #ff4d5a;
+  --relief-viol: #ff3b6b;
   --relief-rule-old: #80484f;
   --relief-risk-1: #b89b2f;
   --relief-risk-2: #d98b1f;
@@ -283,20 +285,186 @@ body.resizing {
   height: 8px;
   border-radius: 50%;
 
-  &.add {
+  &.add,
+  &.added {
     background: var(--relief-add);
   }
 
-  &.mod {
+  &.mod,
+  &.modified {
     background: var(--relief-mod);
   }
 
-  &.del {
+  &.del,
+  &.removed {
     background: var(--relief-del);
   }
 
-  &.mov {
+  &.mov,
+  &.moved {
     background: var(--relief-mov);
+  }
+}
+
+/* Pills, like .pill in the mockup: counts and short labels, tinted by gravity. */
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--relief-panel-2);
+  color: var(--relief-muted);
+  font:
+    600 10.5px/18px ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+
+  &.n {
+    min-width: 18px;
+    justify-content: center;
+  }
+
+  &.brk,
+  &.del {
+    background: color-mix(in srgb, var(--relief-del) 14%, transparent);
+    color: var(--relief-del);
+  }
+
+  &.viol {
+    background: color-mix(in srgb, var(--relief-viol) 14%, transparent);
+    color: var(--relief-viol);
+  }
+
+  &.add {
+    background: color-mix(in srgb, var(--relief-add) 14%, transparent);
+    color: var(--relief-add);
+  }
+
+  &.mod {
+    background: color-mix(in srgb, var(--relief-mod) 16%, transparent);
+    color: var(--relief-mod);
+  }
+
+  &.mov {
+    background: color-mix(in srgb, var(--relief-mov) 14%, transparent);
+    color: var(--relief-mov);
+  }
+
+  &.imp {
+    background: color-mix(in srgb, var(--relief-impact) 14%, transparent);
+    color: var(--relief-impact);
+  }
+}
+
+.mini-seg {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--relief-line-2);
+  border-radius: 6px;
+  font-size: 11px;
+
+  button {
+    padding: 2px 8px;
+    border: 0;
+    background: none;
+    color: var(--relief-muted);
+    font: inherit;
+    cursor: pointer;
+
+    &.on {
+      background: var(--relief-panel-2);
+      color: var(--relief-fg);
+      box-shadow: none;
+    }
+  }
+
+  // A mini segment is also a `.seg` (the panel controls audit counts those): only its size differs.
+  &.seg {
+    padding: 0;
+    border-radius: 6px;
+    background: none;
+
+    button {
+      flex: 0 0 auto;
+      padding: 2px 8px;
+      border-radius: 0;
+      font-weight: inherit;
+    }
+  }
+}
+
+/* Buttons of the panels, like .btn in the mockup. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid var(--relief-line-2);
+  border-radius: 6px;
+  background: var(--relief-panel-2);
+  color: var(--relief-fg);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--relief-faint);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &.sm {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  &.ghost {
+    border-color: transparent;
+    background: none;
+    color: var(--relief-muted);
+
+    &:hover:not(:disabled) {
+      border-color: transparent;
+      background: var(--relief-panel-2);
+      color: var(--relief-fg);
+    }
+  }
+
+  &.pri {
+    border-color: var(--relief-add);
+    background: var(--relief-add);
+    color: #fff;
+
+    &.acc {
+      border-color: var(--relief-accent);
+      background: var(--relief-accent);
+    }
+
+    &:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+  }
+
+  &.done {
+    border-color: color-mix(in srgb, var(--relief-add) 45%, transparent);
+    background: color-mix(in srgb, var(--relief-add) 18%, transparent);
+    color: var(--relief-add);
+  }
+
+  kbd {
+    margin: 0;
+    border-color: currentcolor;
+    background: transparent;
+    color: inherit;
+    opacity: 0.7;
   }
 }
 
@@ -324,4 +492,67 @@ body.resizing {
     color: var(--relief-muted);
     font-weight: 400;
   }
+}
+
+// highlight.js tokens (node panel and diff panel): spans injected through [innerHTML] carry no
+// emulated-encapsulation attribute, so the rules are global.
+.hljs-keyword,
+.hljs-literal,
+.hljs-built_in,
+.hljs-meta {
+  color: var(--relief-syn-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-template-variable,
+.hljs-subst {
+  color: var(--relief-syn-string);
+}
+
+.hljs-number,
+.hljs-symbol {
+  color: var(--relief-syn-number);
+}
+
+.hljs-comment,
+.hljs-doctag {
+  color: var(--relief-syn-comment);
+  font-style: italic;
+}
+
+.hljs-title,
+.hljs-function,
+.hljs-attr,
+.hljs-property {
+  color: var(--relief-syn-title);
+}
+
+.hljs-type,
+.hljs-class,
+.hljs-params {
+  color: var(--relief-syn-type);
+}
+
+// Identifiers of the code that refer to another node (R14): they keep the highlight color and
+// only show that they are links.
+.code-ref {
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+
+  &:hover {
+    text-decoration-style: solid;
+  }
+}
+
+/*
+ * The panes of the inspector tabs stay in the DOM, hidden, when their tab is not the chosen one:
+ * the text they hold is still read (specs, copy) and they keep their state. A component style
+ * that sets `display` would defeat the `hidden` attribute, hence `!important`.
+ */
+.tab-pane[hidden],
+[hidden] {
+  display: none !important;
 }

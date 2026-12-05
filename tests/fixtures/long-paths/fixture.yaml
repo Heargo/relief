@@ -1,0 +1,11 @@
+# Long package, folder and file names: a reading-order row or an overview row must stay on one line
+# (ellipsis with the full path in `title`). main...feat/long-names changes three files whose names are
+# far wider than the left panel.
+commits:
+  - id: base
+    message: "chore: long-paths before the change"
+    date: "2024-03-01T09:00:00Z"
+  - id: change
+    message: "feat(billing): reshape the renewal scheduling and the discount strategy"
+    date: "2024-03-05T10:00:00Z"
+    branch: feat/long-names

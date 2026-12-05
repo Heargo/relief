@@ -1,95 +1,220 @@
-.actions {
+// The reading order, like .ro in the mockup: lines grouped by system, two lines each (name, folder),
+// status dot and pills on the row. A name or a path never wraps: it is cut with an ellipsis and the
+// full path is the title of the line.
+.rohead {
   display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  .mini-seg {
+    display: flex;
+    flex: 1;
+
+    button {
+      flex: 1;
+      padding: 4px 6px;
+      font-size: 12px;
+    }
+  }
+}
+
+.step-nav {
+  display: inline-flex;
   gap: 4px;
-  margin-bottom: 6px;
+
+  .iconbtn {
+    padding: 1px 7px;
+    font-size: 11px;
+  }
 }
 
-.mode {
-  margin-bottom: 6px;
-}
-
-.progress,
-.hint {
-  margin: 6px 0;
-  font-size: 12px;
-}
-
-ol {
-  margin: 0;
-  padding: 0 0 0 20px;
-}
-
-li {
-  margin: 4px 0;
-  font-size: 12px;
-  overflow-wrap: anywhere;
+.stepchk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--relief-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   cursor: pointer;
 
-  &.selected {
-    font-weight: 600;
-  }
-
-  &[data-seen='true'] .body {
-    opacity: 0.5;
+  input {
+    margin: 0;
+    accent-color: var(--relief-accent);
   }
 }
 
-li::marker {
+.hint {
+  margin: 0 0 6px;
   font-size: 11px;
 }
 
-// The checkbox, then the text as a column beside it: a long path wraps inside that column instead
-// of going back under the number and the checkbox.
-$check: 20px;
-$check-gap: 6px;
+.more {
+  margin: -2px 0 6px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--relief-accent);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
 
-.body {
-  display: inline-block;
-  width: calc(100% - #{$check + $check-gap});
-  vertical-align: top;
-}
-
-p-checkbox {
-  display: inline-block;
-  width: $check;
-  vertical-align: top;
-  margin-right: $check-gap;
-}
-
-.tag {
-  display: inline-block;
-  white-space: nowrap;
-  overflow-wrap: normal;
-  margin-left: 4px;
-  padding: 0 5px;
-  border-radius: 8px;
-  background: var(--relief-line);
-  font-size: 10px;
-
-  &.warn {
-    color: var(--relief-danger);
+  &:hover {
+    border-color: transparent;
+    color: var(--relief-accent);
   }
 }
 
-.commits {
-  padding-left: 0;
+.ro {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ro.commit > .row {
+  padding-left: 20px;
+}
+
+.grp {
+  margin: 0;
+  padding: 8px 0 2px;
+  color: var(--relief-faint);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:first-child {
+    padding-top: 0;
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 20px 8px minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
+  margin: 0 -8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--relief-panel-2);
+  }
+
+  &.cur {
+    background: color-mix(in srgb, var(--relief-accent) 14%, transparent);
+    box-shadow: inset 2px 0 0 var(--relief-accent);
+  }
+
+  &.selected .nm b {
+    font-weight: 600;
+  }
+
+  &.seen .nm b {
+    color: var(--relief-faint);
+  }
+}
+
+p-checkbox {
+  display: flex;
+  align-items: center;
+}
+
+.nm {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  b {
+    overflow: clip;
+    font:
+      500 12.5px/1.3 ui-monospace,
+      'JetBrains Mono',
+      'SF Mono',
+      Menlo,
+      Consolas,
+      monospace;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    overflow: clip;
+    color: var(--relief-faint);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.rt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lines {
+  min-width: 52px;
+  color: var(--relief-faint);
+  font:
+    11px ui-monospace,
+    monospace;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.group-prompt {
+  grid-column: 3 / -1;
+  margin-top: 4px;
+  color: var(--relief-muted);
+  font-size: 11px;
+}
+
+// A commit of the commit mode: its sha, its message and its counters.
+.commit {
   list-style: none;
 }
 
 .commit-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--relief-panel-2);
   cursor: pointer;
+
+  .sha {
+    flex: none;
+    padding-top: 2px;
+    color: var(--relief-accent);
+    font:
+      11px ui-monospace,
+      monospace;
+  }
+
+  .t {
+    flex: 1;
+    min-width: 0;
+  }
+
+  b {
+    display: block;
+    font-weight: 500;
+  }
+
+  small {
+    display: block;
+    color: var(--relief-faint);
+    font-size: 11px;
+  }
 }
 
 .commit.selected > .commit-head {
-  font-weight: 600;
-}
-
-.group-prompt {
-  display: block;
-  margin-top: 4px;
-  font-size: 11px;
+  box-shadow: inset 0 0 0 1px var(--relief-accent);
 }

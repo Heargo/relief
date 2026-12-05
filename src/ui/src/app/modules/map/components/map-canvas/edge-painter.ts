@@ -71,6 +71,7 @@ export function createEdgePainter(ctx: CanvasRenderingContext2D, palette: Palett
             : null;
 
   const colorOf = (e: SceneEdge): string => {
+    if (e.onPath) return palette.accent;
     if (e.emphasis === 'in') return palette.impact;
     if (e.emphasis === 'out' || e.emphasis === 'picked' || e.selected) return palette.accent;
     if (e.violation === 'new') return palette.rule;
@@ -164,7 +165,7 @@ export function createEdgePainter(ctx: CanvasRenderingContext2D, palette: Palett
       return;
     }
     const color = colorOf(e);
-    const strong = e.selected || e.emphasis === 'out' || e.emphasis === 'in';
+    const strong = e.onPath || e.selected || e.emphasis === 'out' || e.emphasis === 'in';
     const picked = e.emphasis === 'picked';
     ctx.globalAlpha = dim
       ? DIM_ALPHA
@@ -177,7 +178,7 @@ export function createEdgePainter(ctx: CanvasRenderingContext2D, palette: Palett
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth =
-      (picked
+      (picked || e.onPath
         ? PICKED_WIDTH
         : e.emphasis === 'out' || e.emphasis === 'in'
           ? OUT_WIDTH

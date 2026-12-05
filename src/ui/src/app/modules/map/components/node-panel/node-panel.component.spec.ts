@@ -97,4 +97,35 @@ describe('NodePanelComponent', () => {
     await fixture.whenStable();
     expect(picked).toEqual([RENEW]);
   });
+
+  it('R23: the actions show their keys, the three figures are buttons that open the Impact tab, and the tabs carry their count', async () => {
+    TestBed.configureTestingModule({
+      imports: [NodePanelComponent],
+      providers: [...TEST_PROVIDERS, { provide: ReliefApiService, useValue: api }],
+    });
+    const fixture = TestBed.createComponent(NodePanelComponent);
+    const ref = fixture.componentRef;
+    ref.setInput('graph', GRAPH);
+    ref.setInput('nodeId', TOTAL);
+    ref.setInput('actions', true);
+    ref.setInput('tab', 'diff');
+    ref.setInput('stats', { direct: 2, transitive: 3, untested: 1 });
+    ref.setInput('impactCount', 3);
+    const tabs: string[] = [];
+    fixture.componentInstance.tabChange.subscribe((t: string) => tabs.push(t));
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(byId(el, 'mark-seen')?.querySelector('kbd')?.textContent?.trim()).toBe('v');
+    expect(byId(el, 'next-seen')?.querySelector('kbd')?.textContent?.trim()).toBe('n');
+    const stat = el.querySelector<HTMLElement>('[data-testid="inspector-stat"]')!;
+    expect(stat.tagName).toBe('BUTTON');
+    stat.click();
+    expect(tabs).toEqual(['impact']);
+    const header = byId(el, 'node-header')!;
+    const tab = el.querySelector('[data-testid="inspector-tab"]')!;
+    expect(header.compareDocumentPosition(stat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(stat.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tab.querySelector('.count')).not.toBeNull();
+  });
 });

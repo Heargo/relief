@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>relief, panneaux de relecture</title>
+<style>
+/* Same tokens as v3.html, plus the map colours of index.html. Subject: the side panels in review mode. */
+:root{
+  --bg:#f3f4f7; --map:#f7f8fa; --panel:#ffffff; --panel-2:#f2f4f8; --line:#e2e5eb; --line-2:#cdd2dc;
+  --text:#1b1f27; --muted:#5b6475; --faint:#9aa2b1;
+  --add:#1f9d3a; --mod:#c48a00; --del:#d93a32; --mov:#7c5cf0; --acc:#1f6feb; --acc-soft:rgba(31,111,235,.10);
+  --imp:#e67700; --viol:#e0174f;
+  --code-add:rgba(31,157,58,.12); --code-del:rgba(217,58,50,.12);
+  --shadow:0 8px 30px rgba(20,30,60,.15);
+  --mono:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c0f15; --map:#0f131b; --panel:#131720; --panel-2:#191e29; --line:#242a36; --line-2:#323a4a;
+  --text:#e6e9ef; --muted:#98a1b3; --faint:#5d6679;
+  --add:#3fb950; --mod:#e3b341; --del:#f85149; --mov:#a78bfa; --acc:#5eb1ff; --acc-soft:rgba(94,177,255,.12);
+  --imp:#ff9e3d; --viol:#ff3b6b;
+  --code-add:rgba(63,185,80,.15); --code-del:rgba(248,81,73,.15);
+  --shadow:0 8px 30px rgba(0,0,0,.45); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c0f15; --map:#0f131b; --panel:#131720; --panel-2:#191e29; --line:#242a36; --line-2:#323a4a;
+  --text:#e6e9ef; --muted:#98a1b3; --faint:#5d6679;
+  --add:#3fb950; --mod:#e3b341; --del:#f85149; --mov:#a78bfa; --acc:#5eb1ff; --acc-soft:rgba(94,177,255,.12);
+  --imp:#ff9e3d; --viol:#ff3b6b;
+  --code-add:rgba(63,185,80,.15); --code-del:rgba(248,81,73,.15);
+  --shadow:0 8px 30px rgba(0,0,0,.45); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:14px/1.55 var(--sans);margin:0;padding:24px 16px 64px}
+button{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:24px;margin:0 0 6px;text-wrap:balance}
+h2{font-size:18px;margin:0 0 8px;text-wrap:balance}
+h3{font-size:15px;margin:0 0 6px}
+p{margin:0}
+.lead{color:var(--muted);max-width:80ch}
+.eyebrow{font:600 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.opt{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.opt .tag{font:600 10px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.opt.rec{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.opt.rec .tag{color:var(--acc)}
+.opt ul{margin:0;padding-left:18px;color:var(--muted);font-size:13px}
+.opt li b{color:var(--text);font-weight:600}
+code,.mono{font-family:var(--mono);font-size:12px}
+kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel-2);color:var(--muted)}
+.note{font-size:13px;color:var(--muted);border-left:2px solid var(--line-2);padding-left:10px;max-width:85ch}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel-2);font-size:12px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:6px;overflow:hidden;background:var(--panel)}
+.seg button{background:transparent;border:0;padding:4px 10px;font-size:12px;cursor:pointer;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line-2)}
+.seg button[aria-pressed="true"]{background:var(--acc-soft);color:var(--text);font-weight:600}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:var(--shadow)}
+.hidden{display:none !important}
+.before img{display:block;width:100%;height:auto}
+.before figcaption{padding:10px 12px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line)}
+.issues{margin:0;padding-left:18px;color:var(--muted);font-size:13px;display:grid;gap:4px}
+.issues b{color:var(--text)}
+
+/* ---------- the app ---------- */
+.appscroll{overflow-x:auto}
+.app{display:grid;grid-template-columns:300px minmax(240px,1fr) 400px;height:760px;min-width:960px;font-size:13px;line-height:1.45}
+.lp,.rp{background:var(--panel);min-height:0;display:flex;flex-direction:column}
+.lp{border-right:1px solid var(--line)} .rp{border-left:1px solid var(--line)}
+.scroll{overflow:auto;min-height:0;flex:1}
+.mapz{background:var(--map);position:relative;overflow:hidden;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:22px 22px}
+.mapz .ph{position:absolute;inset:auto 16px 16px 16px;font-size:12px;color:var(--faint)}
+.mbox{position:absolute;border:1.5px solid var(--line-2);border-radius:8px;background:var(--panel);padding:4px 8px;font:12px var(--mono);cursor:pointer;white-space:nowrap}
+.mbox.mod{border-color:var(--mod)} .mbox.add{border-color:var(--add)} .mbox.del{border-color:var(--del);text-decoration:line-through} .mbox.mov{border-color:var(--mov)}
+.mbox.sel{box-shadow:0 0 0 3px var(--acc-soft),0 0 0 1.5px var(--acc)}
+.mbox.seen{opacity:.45}
+
+.blk{padding:12px 14px;border-bottom:1px solid var(--line)}
+.blk:last-child{border-bottom:0}
+.lbl{font:600 10.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px;margin:0 0 9px}
+.lbl .r{margin-left:auto;letter-spacing:0;text-transform:none;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:0 7px;font:600 10.5px/18px var(--sans);background:var(--panel-2);color:var(--muted);white-space:nowrap}
+.pill.n{min-width:18px;justify-content:center}
+.pill.brk{background:color-mix(in srgb,var(--del) 14%,transparent);color:var(--del)}
+.pill.viol{background:color-mix(in srgb,var(--viol) 14%,transparent);color:var(--viol)}
+.pill.add{background:color-mix(in srgb,var(--add) 14%,transparent);color:var(--add)}
+.pill.mod{background:color-mix(in srgb,var(--mod) 16%,transparent);color:var(--mod)}
+.pill.del{background:color-mix(in srgb,var(--del) 14%,transparent);color:var(--del)}
+.pill.mov{background:color-mix(in srgb,var(--mov) 14%,transparent);color:var(--mov)}
+.pill.imp{background:color-mix(in srgb,var(--imp) 14%,transparent);color:var(--imp)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.dot.add{background:var(--add)} .dot.mod{background:var(--mod)} .dot.del{background:var(--del)} .dot.mov{background:var(--mov)} .dot.fmt{background:var(--faint)}
+.mseg{display:flex;background:var(--panel-2);border:1px solid var(--line-2);border-radius:8px;padding:2px}
+.mseg button{flex:1;border:0;background:none;padding:4px 6px;border-radius:6px;cursor:pointer;color:var(--muted);font-size:12px;font-weight:500}
+.mseg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.btn{border:1px solid var(--line-2);background:var(--panel);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--faint)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.pri kbd{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--panel-2);color:var(--text)}
+
+/* left: PR card */
+.prline{display:flex;align-items:center;gap:6px;font:12.5px var(--mono);min-width:0}
+.prline .h{color:var(--acc);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prline .a{color:var(--faint)}
+.prline .sw{margin-left:auto;border:0;background:none;color:var(--faint);cursor:pointer;padding:0 2px}
+.prmeta{display:flex;align-items:baseline;gap:10px;margin-top:8px;font-size:12px;color:var(--muted)}
+.prmeta b{color:var(--text);font-size:15px;font-weight:600}
+.plus{color:var(--add);font-family:var(--mono)} .minus{color:var(--del);font-family:var(--mono)}
+.stack{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-top:8px;gap:1px}
+.stack i{display:block}
+.stackleg{display:flex;gap:10px;margin-top:5px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.stackleg span{display:inline-flex;align-items:center;gap:4px}
+.progrow{display:flex;align-items:center;gap:10px;margin-top:12px}
+.prog{flex:1;height:6px;border-radius:3px;background:var(--panel-2);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--add);transition:width .3s}
+.progrow .t{font-size:12px;color:var(--muted);white-space:nowrap}
+.progrow .t b{color:var(--text)}
+
+/* left: attention */
+.att{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.att li{display:grid;grid-template-columns:22px 1fr;gap:0 6px;padding:6px 8px;margin:0 -8px;border-radius:6px;cursor:pointer;align-items:start}
+.att li:hover{background:var(--panel-2)}
+.att li.on{background:var(--acc-soft)}
+.att .ic{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font:700 11px/1 var(--sans);margin-top:1px}
+.att .ic.brk{background:color-mix(in srgb,var(--del) 15%,transparent);color:var(--del)}
+.att .ic.viol{background:color-mix(in srgb,var(--viol) 15%,transparent);color:var(--viol)}
+.att .ic.add{background:color-mix(in srgb,var(--add) 15%,transparent);color:var(--add)}
+.att .ic.imp{background:color-mix(in srgb,var(--imp) 15%,transparent);color:var(--imp)}
+.att .tt{font:500 12.5px/1.35 var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att .why{grid-column:2;font-size:11.5px;color:var(--muted)}
+.more{border:0;background:none;color:var(--acc);cursor:pointer;font-size:12px;padding:6px 0 0}
+
+/* left: reading order */
+.rohead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.rohead .mseg{flex:1}
+.ro{list-style:none;margin:0;padding:0}
+.ro li{display:grid;grid-template-columns:16px 8px 1fr auto;gap:0 8px;align-items:center;padding:5px 8px;margin:0 -8px;border-radius:6px;cursor:pointer;position:relative}
+.ro li:hover{background:var(--panel-2)}
+.ro li.cur{background:var(--acc-soft);box-shadow:inset 2px 0 0 var(--acc)}
+.ro .ck{width:15px;height:15px;border-radius:4px;border:1px solid var(--line-2);display:grid;place-items:center;font-size:10px;color:transparent;background:var(--panel)}
+.ro li.seen .ck{background:var(--add);border-color:var(--add);color:#fff}
+.ro .nm{min-width:0;display:flex;flex-direction:column}
+.ro .nm b{font:500 12.5px/1.3 var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ro .nm small{font-size:11px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+.ro li.seen .nm b{color:var(--faint)}
+.ro .rt{display:flex;gap:4px;align-items:center}
+.ro .lines{font:11px var(--mono);color:var(--faint);min-width:52px;text-align:right}
+.ro .grp{font-size:11px;color:var(--faint);padding:8px 0 2px;display:flex;gap:6px;align-items:center}
+.ro .grp:first-child{padding-top:0}
+.sticky{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;align-items:center}
+.sticky .cur{font:12px var(--mono);color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fold{border:0;background:none;width:100%;display:flex;align-items:center;gap:8px;padding:0;cursor:pointer;color:var(--muted);font:600 10.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase}
+.fold .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;color:var(--faint)}
+.fold .chev{transition:transform .15s}
+.fold[aria-expanded="true"] .chev{transform:rotate(90deg)}
+
+/* right */
+.rhead{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line)}
+.rhead .crumb{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tile{border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;background:var(--panel);text-align:left}
+.tile:hover{border-color:var(--line-2);background:var(--panel-2)}
+.tile .v{font-size:22px;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile .k{font-size:11.5px;color:var(--muted)}
+.tile.brk .v{color:var(--del)} .tile.viol .v{color:var(--viol)} .tile.add .v{color:var(--add)} .tile.imp .v{color:var(--imp)}
+.tile.zero .v{color:var(--faint)}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;align-items:center;gap:8px;padding:5px 8px;margin:0 -8px;border-radius:6px;cursor:pointer;min-width:0}
+.rows li:hover{background:var(--panel-2)}
+.rows .nm{font:12.5px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.rows .mt{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.sub{font-size:11.5px;color:var(--muted);margin:10px 0 4px;display:flex;align-items:center;gap:6px}
+.sub:first-of-type{margin-top:0}
+.quiet{opacity:.65}
+
+.ihead{padding:12px 14px 10px;border-bottom:1px solid var(--line)}
+.ihead .kind{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.ihead h3{font:600 16px/1.3 var(--mono);margin:3px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ihead .path{font:11.5px var(--mono);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ihead .chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.ihead .acts{display:flex;gap:6px;margin-top:10px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.facts button{border:0;background:none;padding:8px 10px;text-align:left;cursor:pointer;border-right:1px solid var(--line)}
+.facts button:last-child{border-right:0}
+.facts button:hover{background:var(--panel-2)}
+.facts .v{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+.facts .k{font-size:11px;color:var(--muted);display:block;line-height:1.25}
+.facts .warn .v{color:var(--imp)} .facts .bad .v{color:var(--del)}
+.tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.tabs button{border:0;background:none;padding:8px 8px 7px;cursor:pointer;color:var(--muted);font-size:12.5px;border-bottom:2px solid transparent;display:inline-flex;gap:5px;align-items:center}
+.tabs button.on{color:var(--text);border-bottom-color:var(--acc);font-weight:600}
+.sig{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.sig code{display:block;padding:5px 10px;font-size:12px;white-space:pre-wrap;word-break:break-word}
+.sig .b{background:var(--code-del)} .sig .a{background:var(--code-add)}
+.sig p{padding:7px 10px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.code{border:1px solid var(--line);border-radius:8px;overflow-x:auto;font:12px/1.6 var(--mono)}
+.code div{display:grid;grid-template-columns:30px 14px 1fr;white-space:pre}
+.code .ln{color:var(--faint);text-align:right;padding-right:6px;user-select:none}
+.code .add{background:var(--code-add)} .code .del{background:var(--code-del)}
+.code .add .s{color:var(--add)} .code .del .s{color:var(--del)}
+.code .ctx{color:var(--faint);background:var(--panel-2);grid-template-columns:1fr;padding:2px 10px;font-size:11px;cursor:pointer}
+.dep2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dep2 .rows li{padding:4px 6px;margin:0 -6px}
+.empty{color:var(--faint);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Panneaux latéraux · maquette</div>
+  <h1>Des panneaux qui servent la relecture</h1>
+  <p class="lead">En relecture, les deux panneaux sont surtout du texte à plat. Tout a le même poids, donc on ne voit pas ce qui compte. Les informations se répètent : « 0/14 vus » apparaît deux fois, et les fichiers ajoutés figurent dans la vue d'ensemble et dans l'ordre de lecture. Quand on sélectionne un nœud, le diff arrive en dernier, sous les métriques, les dépendances, les règles et l'impact. Cette maquette propose une hiérarchie construite autour d'une question : <b>qu'est-ce que je dois relire, et dans quel ordre ?</b> Rien n'est implémenté.</p>
+</header>
+
+<section>
+  <h2>Ce qui ne va pas aujourd'hui</h2>
+  <ul class="issues">
+    <li><b>La carte de la PR</b> affiche les compteurs en une ligne de pastilles sans légende (<code>● 9 ● 11 ● 1 ● 1</code>). Juste en dessous, une ligne grise (« 3 signatures · 1 fichier déplacé · 1 format seul ») et « 0/14 vus » deux fois.</li>
+    <li><b>La comparaison</b> est éparpillée sur trois lignes (<code>feat/promo-codes</code> fusionnée dans <code>main</code> ⇄ 5 commits, Définir par défaut) et occupe autant de place que l'ordre de lecture.</li>
+    <li><b>Les signaux</b> mélangent violations, signatures cassantes, couplages et format seul dans une seule liste, sans icône ni gravité. Les chemins passent à la ligne.</li>
+    <li><b>L'ordre de lecture</b> : chemin complet en premier, badges renvoyés à la ligne suivante. Les boutons « Marquer vu », « Vu, suivant » et « Pas à pas » sont en haut, et disparaissent dès qu'on fait défiler.</li>
+    <li><b>La vue d'ensemble</b> (panneau droit) est une longue liste où seuls les badges distinguent les lignes. Les fichiers ajoutés ou supprimés y reprennent l'ordre de lecture.</li>
+    <li><b>L'inspecteur d'un nœud</b> empile l'en-tête, les métriques, les enfants, « dépend de », « utilisé par », les arêtes, les règles, l'impact, puis le diff. En relecture, le diff est ce qu'on vient lire, et il faut faire défiler pour l'atteindre.</li>
+  </ul>
+</section>
+
+<section class="cols">
+  <div class="opt rec">
+    <span class="tag">Panneau gauche · « Mon parcours »</span>
+    <h3>Ce qu'il reste à relire, dans l'ordre</h3>
+    <ul>
+      <li><b>Carte de la PR compacte</b> : <code>feat/promo-codes → main</code> sur une ligne, le nombre de fichiers et les +/− en gros, une barre empilée par statut, légendée en clair. Une seule progression, « 4 / 14 vus ».</li>
+      <li><b>À regarder d'abord</b> : au plus 4 signaux, classés par gravité (cassante, violation introduite, nouveau couplage, appelant non testé). Chacun a une icône de couleur, le nom du symbole et une raison en une ligne. Le reste se déplie avec « + N autres ».</li>
+      <li><b>Ordre de lecture</b> : nom du fichier en premier, dossier en gris à côté. Les badges sont alignés à droite sur la même ligne (icône de gravité, +/−). Les fichiers sont groupés par dossier en mode Fichier.</li>
+      <li><b>Barre d'action collée en bas</b>, toujours visible : « Vu, suivant <kbd>n</kbd> », « Passer » et le fichier en cours. Elle remplace les trois boutons du haut.</li>
+      <li><b>Affichage</b> (étiquettes, disposition) replié par défaut, en bas : on n'y touche presque jamais pendant une relecture.</li>
+    </ul>
+  </div>
+  <div class="opt rec">
+    <span class="tag">Panneau droit · « Inspecteur »</span>
+    <h3>Rien de sélectionné : un tableau de bord. Un nœud : son diff d'abord.</h3>
+    <ul>
+      <li><b>Vue d'ensemble</b> : quatre tuiles (Cassantes, Violations, Nouveaux couplages, Appelants à risque), cliquables, qui filtrent la liste dessous. Les violations déjà existantes sont repliées. Les fichiers ajoutés ou supprimés quittent ce panneau : ils sont dans l'ordre de lecture.</li>
+      <li><b>Nœud</b> : un en-tête avec le type, le nom, le chemin et les puces de statut, plus « Vu » et « Suivant ». Dessous, trois chiffres clés (appelants directs, transitifs, sans test), puis des onglets : <b>Diff</b> (ouvert par défaut), <b>Impact</b>, <b>Dépendances</b>, <b>Détails</b> (métriques, enfants, règles).</li>
+      <li>Les onglets affichent leur compteur, et l'onglet reste le même d'un nœud à l'autre : celui qui relit l'impact de chaque fichier ne revient pas sur Diff à chaque fois.</li>
+      <li>En mode exploration, l'onglet par défaut est <b>Détails</b>, et le tableau de bord montre les points d'entrée et les hotspots.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="frame" aria-label="Maquette interactive">
+  <div class="ctrl">
+    <span>Version</span>
+    <span class="seg" id="verSeg"><button aria-pressed="false" data-v="before">Avant (capture actuelle)</button><button aria-pressed="true" data-v="after">Après</button></span>
+    <span>Essayez : cliquez une ligne de l'ordre de lecture, un signal, une tuile, puis « Vu, suivant » (ou <kbd>n</kbd>), et <kbd>Échap</kbd> pour revenir à la vue d'ensemble.</span>
+  </div>
+
+  <figure class="before hidden" id="before" style="margin:0">
+    <img src="../../user/src/assets/screens/fr/review-map.png" alt="Capture actuelle de relief en relecture de la PR acme-shop : panneau gauche et vue d'ensemble à droite">
+    <figcaption>Capture actuelle de la doc utilisateur (<code>review-map.png</code>), sur la même PR acme-shop <code>main...feat/promo-codes</code>.</figcaption>
+  </figure>
+
+  <div class="appscroll" id="after">
+    <div class="app">
+      <!-- LEFT -->
+      <aside class="lp">
+        <div class="scroll" id="lscroll">
+          <div class="blk">
+            <div class="mseg"><button class="on">Relire la PR</button><button>Explorer</button></div>
+          </div>
+          <div class="blk">
+            <div class="prline"><span class="h">feat/promo-codes</span><span class="a">→</span><span>main</span><button class="sw" title="Changer la comparaison">▾</button></div>
+            <div class="prmeta"><span><b>15</b> fichiers</span><span class="plus">+122</span><span class="minus">−51</span><span style="margin-left:auto">5 commits</span></div>
+            <div class="stack" title="Statut des nœuds changés"><i style="flex:9;background:var(--add)"></i><i style="flex:11;background:var(--mod)"></i><i style="flex:1;background:var(--del)"></i><i style="flex:1;background:var(--mov)"></i></div>
+            <div class="stackleg"><span><i class="dot add"></i>9 ajoutés</span><span><i class="dot mod"></i>11 modifiés</span><span><i class="dot del"></i>1 supprimé</span><span><i class="dot mov"></i>1 déplacé</span></div>
+            <div class="progrow"><div class="prog"><i id="progbar"></i></div><span class="t" id="progtxt"></span></div>
+          </div>
+          <div class="blk">
+            <div class="lbl">À regarder d'abord <span class="pill n">4</span><span class="r"><button class="more" style="padding:0" id="moreSig">+ 4 autres</button></span></div>
+            <ul class="att" id="att"></ul>
+          </div>
+          <div class="blk">
+            <div class="lbl">Ordre de lecture<span class="r"><label style="display:inline-flex;gap:5px;align-items:center;color:var(--muted);cursor:pointer"><input type="checkbox" id="step"> Pas à pas</label></span></div>
+            <div class="rohead"><div class="mseg" id="roMode"><button class="on" data-v="file">Fichier</button><button data-v="sym">Symbole</button><button data-v="commit">Commit</button></div></div>
+            <ul class="ro" id="ro"></ul>
+          </div>
+          <div class="blk">
+            <button class="fold" id="dispFold" aria-expanded="false"><span class="chev">›</span>Affichage<span class="r">étiquettes, disposition</span></button>
+            <div id="disp" class="hidden" style="margin-top:10px;font-size:12px;color:var(--muted)">Filtre par étiquette de dépôt et choix de la disposition (« moins de croisements » ou grille brute), comme aujourd'hui.</div>
+          </div>
+        </div>
+        <div class="sticky">
+          <span class="cur" id="curName"></span>
+          <button class="btn ghost" id="skip">Passer</button>
+          <button class="btn pri" id="next">✓ Vu, suivant <kbd>n</kbd></button>
+        </div>
+      </aside>
+
+      <!-- MAP -->
+      <section class="mapz" id="map"><div class="ph">La carte (inchangée dans cette maquette). Les boîtes reflètent la sélection et l'état « vu ».</div></section>
+
+      <!-- RIGHT -->
+      <aside class="rp">
+        <div class="rhead"><span class="crumb" id="rcrumb"></span><span style="flex:1"></span><button class="btn ghost" id="toOverview">Vue d'ensemble <kbd>Échap</kbd></button></div>
+        <div class="scroll" id="rbody"></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="cols">
+  <div class="opt">
+    <span class="tag">Règles communes aux deux panneaux</span>
+    <ul>
+      <li><b>Une ligne, une chose</b> : le nom en premier (monospace, tronqué avec une infobulle), le contexte en gris, les badges à droite. Pas de retour à la ligne dans une liste.</li>
+      <li><b>La couleur porte la gravité</b> : rouge pour cassant ou supprimé, rose pour une violation, orange pour l'impact, vert pour un ajout, violet pour un déplacement. Le gris sert au reste. Le texte des badges reste lisible sans la couleur.</li>
+      <li><b>Les chiffres en gros, le texte en petit</b> : un compteur se lit avant sa légende.</li>
+      <li><b>Rien en double</b> : la progression n'apparaît qu'une fois, et un fichier n'est listé qu'à un seul endroit.</li>
+      <li><b>Les actions fréquentes restent visibles</b>, avec leur raccourci à côté.</li>
+    </ul>
+  </div>
+  <div class="opt">
+    <span class="tag">Ce qu'il faut côté cœur</span>
+    <ul>
+      <li>Rien de nouveau pour l'affichage : <code>review_summary</code>, <code>impact</code> et l'ordre de lecture donnent déjà tout.</li>
+      <li>Le tri par gravité de « À regarder d'abord » (cassante, puis violation introduite, puis couplage, puis appelant non testé) peut vivre dans une fonction pure de l'UI (<code>signals.logic</code>).</li>
+      <li>« Passer » ne marque rien comme vu : il avance seulement le curseur de l'ordre de lecture.</li>
+    </ul>
+  </div>
+</section>
+
+<p class="note">À découper en tickets après validation, sans doute trois : la carte de PR et « À regarder d'abord », l'ordre de lecture avec sa barre d'action, l'inspecteur en onglets avec la vue d'ensemble en tuiles. Les e2e lisent déjà les <code>data-testid</code> actuels, qu'il faudra garder ou migrer.</p>
+
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const FILES=[
+  {id:'session',name:'session.ts',dir:'apps/api/auth',st:'mod',add:2,del:2,tags:[['brk','cassante']],sym:'SessionStore.refresh',kind:'méthode',callers:[3,6,2],
+   sig:['refresh(token: string): Promise<Session>','refresh(token: string, opts: RefreshOpts): Promise<Session | null>'],reason:'paramètre requis ajouté, type de retour élargi',
+   code:[['ctx','… 14 lignes inchangées'],[' ',15,'  async refresh(token: string'],['-',16,'  ): Promise<Session> {'],['+',16,'    , opts: RefreshOpts): Promise<Session | null> {'],[' ',17,'    const claims = verify(token);'],['-',18,'    if (!claims) throw new AuthError();'],['+',18,'    if (!claims) return null;'],[' ',19,'    return this.load(claims.sub);'],['ctx','… 22 lignes inchangées']]},
+  {id:'discount',name:'discount.ts',dir:'apps/api/billing',st:'add',add:34,del:0,tags:[],sym:'applyDiscount',kind:'fonction',callers:[2,4,0]},
+  {id:'invoice',name:'invoice.ts',dir:'apps/api/billing',st:'mod',add:4,del:2,tags:[['mod','signature']],sym:'computeTotal',kind:'fonction',callers:[3,4,0],
+   sig:['computeTotal(items: Item[]): Money','computeTotal(items: Item[], discount?: Discount): Money'],reason:'paramètre optionnel ajouté'},
+  {id:'legacy',name:'legacyCoupon.ts',dir:'apps/api/billing',st:'del',add:0,del:28,tags:[],sym:'legacyCoupon',kind:'fichier',callers:[0,0,0]},
+  {id:'payment',name:'payment.ts',dir:'apps/api/billing',st:'mod',add:2,del:0,tags:[],sym:'charge',kind:'fonction',callers:[1,3,0]},
+  {id:'checkout',name:'checkout.ts',dir:'apps/api/billing',st:'mod',add:3,del:1,tags:[],sym:'checkout',kind:'fonction',callers:[1,2,0]},
+  {id:'routes',name:'invoices.ts',dir:'apps/api/routes',st:'mod',add:1,del:1,tags:[],sym:'listInvoices',kind:'fonction',callers:[1,1,1]},
+  {id:'schema',name:'discounts.ts',dir:'packages/db/schema',st:'add',add:18,del:0,tags:[],sym:'discounts',kind:'table',callers:[1,3,0]},
+  {id:'repo',name:'discountRepo.ts',dir:'packages/db/repos',st:'add',add:22,del:0,tags:[],sym:'DiscountRepo',kind:'classe',callers:[1,2,0]},
+  {id:'promo',name:'PromoCodeInput.tsx',dir:'apps/web/components',st:'add',add:41,del:0,tags:[['viol','violation']],sym:'validateCodeLocally',kind:'fonction',callers:[1,1,0]},
+  {id:'hook',name:'useCheckoutTotals.ts',dir:'apps/web/hooks',st:'mod',add:5,del:3,tags:[['mod','signature']],sym:'useCheckoutTotals',kind:'hook',callers:[1,1,0]},
+  {id:'page',name:'checkout.tsx',dir:'apps/web/pages',st:'mod',add:3,del:1,tags:[],sym:'CheckoutPage',kind:'composant',callers:[0,0,0]},
+  {id:'format',name:'format.ts',dir:'packages/shared/money',st:'mov',add:0,del:0,tags:[['mov','déplacé']],sym:'formatMoney',kind:'fonction',callers:[4,9,0],from:'apps/web/utils/format.ts'},
+  {id:'client',name:'client.ts',dir:'packages/shared/http',st:'fmt',add:0,del:0,tags:[['','format seul']],sym:'httpClient',kind:'fichier',callers:[0,0,0]},
+];
+const SIGNALS=[
+  {ic:'brk',g:'!',t:'SessionStore.refresh',why:'signature cassante · 6 appelants, 2 sans test',f:'session'},
+  {ic:'viol',g:'⊘',t:'validateCodeLocally',why:'règle web-sans-db introduite',f:'promo'},
+  {ic:'add',g:'+',t:'apps/web → packages/db',why:'nouveau couplage entre deux systèmes',f:'repo'},
+  {ic:'imp',g:'↯',t:'renewSubscriptions',why:'hors du diff, appelle une cassante, sans test',f:'session'},
+];
+const MORE=[
+  {ic:'add',g:'+',t:'apps/api/billing → packages/shared/http',why:'nouveau couplage',f:'payment'},
+  {ic:'add',g:'+',t:'apps/web/components → apps/api/routes',why:'nouveau couplage',f:'promo'},
+  {ic:'imp',g:'↯',t:'requireAuth',why:'hors du diff, appelle une cassante, testé',f:'session'},
+  {ic:'viol',g:'⊘',t:'listInvoices',why:'routes-via-repos, déjà existante',f:'routes',quiet:1},
+];
+const st={sel:null,seen:new Set(['session','discount','invoice','legacy']),cur:4,tab:'diff',filter:null,more:false};
+const byId=id=>FILES.find(f=>f.id===id);
+const POS={session:[30,60],discount:[30,130],invoice:[150,130],legacy:[30,170],payment:[150,170],checkout:[150,210],routes:[30,250],schema:[30,330],repo:[160,330],promo:[30,420],hook:[30,460],page:[200,500],format:[30,540],client:[160,540]};
+function tagHtml(t){return t.map(([c,l])=>`<span class="pill ${c}">${l}</span>`).join('')}
+function renderMap(){
+  $('map').querySelectorAll('.mbox').forEach(e=>e.remove());
+  FILES.forEach(f=>{const b=document.createElement('div');b.className=`mbox ${f.st} ${st.sel===f.id?'sel':''} ${st.seen.has(f.id)?'seen':''}`;
+    b.style.left=POS[f.id][0]+'px';b.style.top=POS[f.id][1]+'px';b.textContent=f.name;b.onclick=()=>select(f.id);$('map').appendChild(b);});
+}
+function renderLeft(){
+  const n=st.seen.size,t=FILES.length;
+  $('progbar').style.width=(n/t*100)+'%';$('progtxt').innerHTML=`<b>${n}</b> / ${t} vus`;
+  const list=st.more?SIGNALS.concat(MORE):SIGNALS;
+  $('att').innerHTML=list.map((s,i)=>`<li data-f="${s.f}" class="${s.quiet?'quiet':''} ${st.sel===s.f?'on':''}" title="${s.t}"><span class="ic ${s.ic}">${s.g}</span><span class="tt">${s.t}</span><span class="why">${s.why}</span></li>`).join('');
+  $('att').querySelectorAll('li').forEach(li=>li.onclick=()=>select(li.dataset.f));
+  $('moreSig').textContent=st.more?'Réduire':'+ 4 autres';
+  let html='',lastDir=null,i=0;
+  FILES.forEach((f,idx)=>{
+    const sys=f.dir.split('/').slice(0,2).join('/');
+    if(sys!==lastDir){html+=`<li class="grp" style="cursor:default;background:none">${sys}</li>`;lastDir=sys;}
+    const lines=f.st==='mov'?'→':(f.st==='fmt'?'':`<span class="plus">+${f.add}</span> <span class="minus">−${f.del}</span>`);
+    html+=`<li data-i="${idx}" class="${st.seen.has(f.id)?'seen':''} ${idx===st.cur?'cur':''}" title="${f.dir}/${f.name}">
+      <span class="ck">✓</span><span class="dot ${f.st}"></span>
+      <span class="nm"><b>${f.name}</b><small>${f.dir.split('/').slice(2).join('/')||f.dir}</small></span>
+      <span class="rt">${tagHtml(f.tags)}<span class="lines">${lines}</span></span></li>`;
+  });
+  $('ro').innerHTML=html;
+  $('ro').querySelectorAll('li[data-i]').forEach(li=>{li.onclick=e=>{const i=+li.dataset.i;
+    if(e.target.classList.contains('ck')){const id=FILES[i].id;st.seen.has(id)?st.seen.delete(id):st.seen.add(id);render();return;}
+    st.cur=i;select(FILES[i].id);};});
+  const c=FILES[st.cur];$('curName').innerHTML=c?`${st.cur+1}. ${c.name}`:'Terminé';
+}
+function overview(){
+  const tiles=[['brk',1,'signature cassante','session'],['viol',1,'violation introduite','promo'],['add',3,'nouveaux couplages','repo'],['imp',2,'appelants à risque','session']];
+  const groups={
+    brk:{h:'Signatures modifiées',rows:[['SessionStore.refresh','<span class="pill brk">cassante</span>','6 appelants','session'],['computeTotal','<span class="pill">compatible</span>','4 appelants','invoice'],['useCheckoutTotals','<span class="pill">compatible</span>','1 appelant','hook']]},
+    viol:{h:'Règles d\'architecture',rows:[['validateCodeLocally','<span class="pill viol">web-sans-db</span>','introduite','promo']],quiet:[['listInvoices','<span class="pill">routes-via-repos</span>','déjà existante','routes']]},
+    add:{h:'Couplages entre systèmes',rows:[['apps/web → packages/db','<span class="pill add">nouveau</span>','','repo'],['apps/api/billing → packages/shared/http','<span class="pill add">nouveau</span>','','payment'],['apps/web/utils → packages/shared/money','<span class="pill del">retiré</span>','','format']]},
+    imp:{h:'Hors du diff, appelle une signature cassante',rows:[['renewSubscriptions','<span class="pill imp">sans test</span>','','session'],['requireAuth','<span class="pill add">testé</span>','','session']]},
+  };
+  let h=`<div class="blk"><div class="tiles">${tiles.map(([c,v,k])=>`<button class="tile ${c} ${st.filter&&st.filter!==c?'quiet':''}" data-c="${c}"><div class="v">${v}</div><div class="k">${k}</div></button>`).join('')}</div></div>`;
+  Object.entries(groups).forEach(([c,g])=>{
+    if(st.filter&&st.filter!==c)return;
+    h+=`<div class="blk"><div class="lbl">${g.h}<span class="r pill n">${g.rows.length}</span></div><ul class="rows">${g.rows.map(r=>`<li data-f="${r[3]}" title="${r[0]}"><span class="nm">${r[0]}</span>${r[1]}<span class="mt">${r[2]}</span></li>`).join('')}</ul>`;
+    if(g.quiet)h+=`<details style="margin-top:6px"><summary class="sub" style="cursor:pointer">1 violation déjà existante</summary><ul class="rows quiet">${g.quiet.map(r=>`<li data-f="${r[3]}"><span class="nm">${r[0]}</span>${r[1]}<span class="mt">${r[2]}</span></li>`).join('')}</ul></details>`;
+    h+=`</div>`;
+  });
+  h+=`<div class="blk"><p class="empty">Format seul : <code>packages/shared/http/client.ts</code>, masqué dans le diff.</p></div>`;
+  return h;
+}
+function inspector(f){
+  const [d,tr,nt]=f.callers;
+  const chips=`<span class="pill ${f.st==='fmt'?'':f.st}">${{add:'ajouté',mod:'modifié',del:'supprimé',mov:'déplacé',fmt:'format seul'}[f.st]}</span>${tagHtml(f.tags.filter(t=>t[0]!=='mov'&&t[1]!=='format seul'))}${f.from?`<span class="pill">depuis ${f.from}</span>`:''}`;
+  let h=`<div class="ihead"><div class="kind">${f.kind}</div><h3 title="${f.sym}">${f.sym}</h3><div class="path">${f.dir}/${f.name}</div>
+    <div class="chips">${chips}</div>
+    <div class="acts"><button class="btn" id="iSeen">${st.seen.has(f.id)?'✓ Vu':'☐ Marquer vu'} <kbd>v</kbd></button><button class="btn pri" id="iNext">Vu, suivant <kbd>n</kbd></button></div></div>
+    <div class="facts"><button data-t="impact"><span class="v">${d}</span><span class="k">appelants directs</span></button><button data-t="impact" class="${tr>5?'warn':''}"><span class="v">${tr}</span><span class="k">transitifs</span></button><button data-t="impact" class="${nt?'bad':''}"><span class="v">${nt}</span><span class="k">sans test</span></button></div>
+    <div class="tabs">${[['diff','Diff',f.add+f.del||''],['impact','Impact',tr],['deps','Dépendances',4],['details','Détails','']].map(([k,l,c])=>`<button data-t="${k}" class="${st.tab===k?'on':''}">${l}${c!==''&&c!==0?` <span class="pill n">${c}</span>`:''}</button>`).join('')}</div>
+    <div class="blk">`;
+  if(st.tab==='diff'){
+    const esc=s=>s.replace(/</g,'&lt;');
+    if(f.sig)h+=`<div class="sig"><code class="b">− ${esc(f.sig[0])}</code><code class="a">+ ${esc(f.sig[1])}</code><p><span class="pill ${f.tags.some(t=>t[0]==='brk')?'brk':''}">${f.tags.some(t=>t[0]==='brk')?'cassante':'compatible'}</span>${f.reason} · API publique</p></div>`;
+    const code=f.code||[['ctx','… lignes inchangées'],[' ',10,'export function '+f.sym+'() {'],[f.st==='del'?'-':'+',11,'  // '+(f.st==='del'?'supprimé':'ajouté')+' dans head'],[' ',12,'}']];
+    if(f.st==='fmt')h+=`<p class="empty">Changement de format seul : ${f.name} est masqué. <button class="more" style="padding:0">Afficher quand même</button></p>`;
+    else if(f.st==='mov')h+=`<p class="empty">Déplacé de <code>${f.from}</code>, contenu identique.</p>`;
+    else h+=`<div class="code">${code.map(l=>l[0]==='ctx'?`<div class="ctx">${l[1]}</div>`:`<div class="${l[0]==='+'?'add':l[0]==='-'?'del':''}"><span class="ln">${l[1]}</span><span class="s">${l[0]}</span><span>${l[2].replace(/</g,'&lt;')}</span></div>`).join('')}</div>`;
+  }else if(st.tab==='impact'){
+    h+=tr?`<div class="sub">Appelants directs</div><ul class="rows"><li><span class="nm">CheckoutController.pay</span><span class="pill add">testé</span></li><li><span class="nm">requireAuth</span><span class="pill add">testé</span></li><li><span class="nm">renewSubscriptions</span><span class="pill imp">sans test</span><span class="mt">hors diff</span></li></ul><div class="sub">Transitifs (${tr-d})</div><ul class="rows quiet"><li><span class="nm">jobs/renew.ts</span><span class="pill imp">sans test</span></li><li><span class="nm">routes/invoices.ts</span></li><li><span class="nm">PromoCodeInput.tsx</span><span class="mt">via HTTP</span></li></ul>`:`<p class="empty">Aucun appelant.</p>`;
+  }else if(st.tab==='deps'){
+    h+=`<div class="dep2"><div><div class="sub">Dépend de <span class="pill n">2</span></div><ul class="rows"><li><span class="nm">tokens.ts</span><span class="mt">appelle</span></li><li><span class="nm">Session</span><span class="mt">référence</span></li></ul></div><div><div class="sub">Utilisé par <span class="pill n">2</span></div><ul class="rows"><li><span class="nm">payment.ts</span><span class="mt">appelle</span></li><li><span class="nm">jobs/</span><span class="mt">appelle</span></li></ul></div></div>`;
+  }else{
+    h+=`<div class="tiles" style="grid-template-columns:repeat(3,1fr)"><div class="tile" style="cursor:default"><div class="v">12</div><div class="k">churn</div></div><div class="tile" style="cursor:default"><div class="v">7</div><div class="k">complexité</div></div><div class="tile" style="cursor:default"><div class="v">48</div><div class="k">lignes</div></div></div><div class="sub" style="margin-top:12px">Règles</div><p class="empty">Aucune violation sur ce nœud.</p>`;
+  }
+  return h+`</div>`;
+}
+function renderRight(){
+  const f=st.sel&&byId(st.sel);
+  $('rcrumb').innerHTML=f?`<span class="pill">Nœud</span>${f.dir.split('/')[0]}/…/${f.name}`:'<b style="color:var(--text);font-weight:600">Vue d\'ensemble</b>';
+  $('toOverview').classList.toggle('hidden',!f);
+  $('rbody').innerHTML=f?inspector(f):overview();
+  $('rbody').querySelectorAll('.tile[data-c]').forEach(b=>b.onclick=()=>{st.filter=st.filter===b.dataset.c?null:b.dataset.c;render();});
+  $('rbody').querySelectorAll('.rows li[data-f]').forEach(li=>li.onclick=()=>select(li.dataset.f));
+  $('rbody').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.t;render();});
+  const s=$('iSeen');if(s)s.onclick=()=>{st.seen.has(f.id)?st.seen.delete(f.id):st.seen.add(f.id);render();};
+  const n=$('iNext');if(n)n.onclick=next;
+}
+function select(id){st.sel=id;const i=FILES.findIndex(f=>f.id===id);if(i>=0)st.cur=i;render();}
+function next(){const c=FILES[st.cur];if(c)st.seen.add(c.id);advance();}
+function advance(){let i=st.cur+1;while(i<FILES.length&&st.seen.has(FILES[i].id))i++;if(i<FILES.length){st.cur=i;st.sel=FILES[i].id;}render();}
+$('next').onclick=next;$('skip').onclick=advance;
+$('toOverview').onclick=()=>{st.sel=null;render();};
+$('moreSig').onclick=()=>{st.more=!st.more;render();};
+$('dispFold').onclick=()=>{const o=$('dispFold').getAttribute('aria-expanded')==='true';$('dispFold').setAttribute('aria-expanded',!o);$('disp').classList.toggle('hidden',o);};
+$('roMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('roMode').children].forEach(x=>x.classList.toggle('on',x===b));});
+document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='n')next();if(e.key==='Escape'){st.sel=null;render();}if(e.key==='v'&&st.sel){st.seen.has(st.sel)?st.seen.delete(st.sel):st.seen.add(st.sel);render();}});
+$('verSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$('verSeg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('before').classList.toggle('hidden',b.dataset.v!=='before');$('after').classList.toggle('hidden',b.dataset.v!=='after');});
+function render(){renderLeft();renderRight();renderMap();}
+render();
+</script>
+</body>
+</html>

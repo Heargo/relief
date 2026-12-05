@@ -1,6 +1,6 @@
 import { $, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
-import { press, tid, typeText } from '../helpers/ui';
+import { openInspectorTab, press, tid, typeText } from '../helpers/ui';
 
 // Contract with the UI (data attributes, no i18n dependency):
 //  - the impact section of the panel is `data-testid="impact-section"`, its count `impact-count`;
@@ -16,6 +16,7 @@ it('the impact of SessionStore.refresh is 8 callers, 6 without HTTP', async () =
     expect.stringMatching(/sym:SessionStore\.refresh$/),
   );
 
+  await openInspectorTab('impact');
   await expect(tid('impact-count')).toHaveText(expect.stringContaining('8 transitive callers'));
   await $('[data-testid="impact-http-toggle"]').click();
   await expect(tid('impact-count')).toHaveText(expect.stringContaining('6 transitive callers'));

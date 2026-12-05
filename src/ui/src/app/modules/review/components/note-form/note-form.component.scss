@@ -1,0 +1,12 @@
+.note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-top: 1px solid var(--relief-line);
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}

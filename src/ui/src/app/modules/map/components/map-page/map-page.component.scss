@@ -31,104 +31,6 @@
   }
 }
 
-.repo {
-  display: flex;
-  gap: 0.35em;
-  color: var(--relief-muted);
-  flex: none;
-  white-space: nowrap;
-
-  // On a narrow window the repo name stays whole: the languages and detector go.
-  @media (max-width: 1180px) {
-    .sep,
-    [data-testid='repo-meta'] {
-      display: none;
-    }
-  }
-
-  b {
-    color: var(--relief-fg);
-    font-weight: 600;
-  }
-}
-
-.ref {
-  color: var(--relief-muted);
-  flex: 0 1 auto;
-  min-width: 6ch;
-  overflow: clip;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ws-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--relief-line);
-
-  .repo {
-    flex-wrap: wrap;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .ref {
-    min-width: 0;
-  }
-
-  .repos {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    li {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.4em 0.6em;
-      min-width: 0;
-    }
-
-    .chip,
-    .tag {
-      padding: 0 6px;
-      border: 1px solid var(--relief-line);
-      border-radius: 8px;
-      background: transparent;
-      color: var(--relief-muted);
-      font: inherit;
-      font-size: 0.85em;
-      cursor: pointer;
-
-      &.on {
-        border-color: var(--relief-fg);
-        color: var(--relief-fg);
-      }
-    }
-
-    .tag {
-      cursor: default;
-    }
-
-    .options {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      flex-basis: 100%;
-    }
-
-    b {
-      color: var(--relief-fg);
-      font-weight: 600;
-    }
-  }
-}
-
 .topbar button {
   white-space: nowrap;
 }
@@ -281,11 +183,55 @@ kbd {
   }
 }
 
+.panel.away,
+.handle.away {
+  display: none;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.rail-name {
+  writing-mode: vertical-rl;
+  color: var(--relief-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.rail button {
+  padding: 1px 5px;
+  font-size: 11px;
+}
+
 .center {
   background: var(--relief-map);
   min-width: 0;
   min-height: 0;
   position: relative;
+}
+
+.map-reading-line {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 8px;
+  max-width: min(60%, 640px);
+  padding: 4px 10px;
+  border: 1px solid var(--relief-line);
+  border-radius: 6px;
+  background: var(--relief-panel);
+  color: var(--relief-muted);
+  font:
+    12px system-ui,
+    sans-serif;
 }
 
 app-map-canvas {
@@ -326,8 +272,16 @@ app-map-canvas {
   }
 }
 
+.selected-node {
+  padding: 0;
+}
+
 .edge-panel,
 .selected-node {
+  border-bottom: 1px solid var(--relief-line);
+}
+
+.edge-panel {
   padding: 12px 14px;
   border-bottom: 1px solid var(--relief-line);
 
@@ -377,30 +331,58 @@ app-map-canvas {
   font-size: 11px;
 }
 
-.pr-card {
-  .range {
-    font:
-      12px ui-monospace,
-      monospace;
-    overflow-wrap: anywhere;
+.add-note {
+  padding: 8px 12px;
+}
+
+.where-am-i {
+  margin: 8px 12px;
+  font-size: 12px;
+}
+
+.hidden-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.panel.left:not(.rail, .away) {
+  scroll-padding: 44px 0 96px;
+  display: flex;
+  flex-direction: column;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+// Figures of the overview of the right panel in exploration (mockup .kv).
+.kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 12.5px;
+
+  dt {
+    color: var(--relief-faint);
   }
 
-  .plus {
-    color: var(--relief-add);
-  }
-
-  .minus {
-    color: var(--relief-del);
-  }
-
-  .stats > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .stats .hint {
-    flex-basis: 100%;
+  dd {
     margin: 0;
   }
+}
+
+.muted {
+  margin: 0;
+  color: var(--relief-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.inspector-hint {
+  margin-top: 8px;
 }

@@ -22,6 +22,7 @@ relief-detect = { path = "../../analysis/relief-detect" }
 relief-fixtures = { path = "../../../tests/relief-fixtures" }
 relief-lang-ts = { path = "../../analysis/lang/relief-lang-ts" }
 relief-lang-python = { path = "../../analysis/lang/relief-lang-python" }
+relief-lang-java = { path = "../../analysis/lang/relief-lang-java" }
 insta = { version = "1", features = ["json"] }
 tempfile = "3"
 

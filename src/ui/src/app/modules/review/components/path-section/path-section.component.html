@@ -1,0 +1,20 @@
+<section class="path" data-testid="path-section">
+  <h3>{{ 'review.path.title' | translate }}</h3>
+  @if (steps(); as list) {
+    <ol>
+      @for (step of list; track step; let i = $index) {
+        <li data-testid="path-step" [attr.data-node-id]="step" (click)="nodeSelect.emit(step)">
+          <span class="n">{{ i + 1 }}</span>
+          <code>{{ label(step) }}</code>
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="none" data-testid="path-none">
+      {{ 'review.path.none' | translate: { target: label(target()) } }}
+    </p>
+  }
+  <button type="button" class="iconbtn" data-testid="path-close" (click)="close.emit()">
+    {{ 'review.path.close' | translate }}
+  </button>
+</section>

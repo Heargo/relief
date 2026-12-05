@@ -53,3 +53,18 @@ li {
 .direction {
   margin-bottom: 6px;
 }
+
+.tick {
+  color: var(--relief-ok, currentColor);
+  font-weight: bold;
+}
+
+.depth {
+  margin: 6px 0;
+}
+
+.folded {
+  margin: 6px 0;
+  font-size: 12px;
+  opacity: 0.7;
+}

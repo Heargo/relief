@@ -420,6 +420,36 @@ fn review_state_without_a_data_dir_is_no_data_dir() {
 }
 
 #[test]
+fn view_state_round_trips_through_the_ipc() {
+    let h = harness_with(true);
+    let empty = call(&h, "view_state", json!({})).unwrap();
+    assert_eq!(empty["hidden"], json!([]));
+    call(
+        &h,
+        "set_view_state",
+        json!({ "state": { "version": 1, "hidden": ["pkg:@acme/db", INVOICE_FILE] } }),
+    )
+    .unwrap();
+    let got = call(&h, "view_state", json!({})).unwrap();
+    assert_eq!(got["version"], 1);
+    assert_eq!(got["hidden"], json!(["pkg:@acme/db", INVOICE_FILE]));
+}
+
+#[test]
+fn view_state_without_a_data_dir_is_no_data_dir() {
+    let h = harness();
+    assert_error(call(&h, "view_state", json!({})), "no_data_dir");
+    assert_error(
+        call(
+            &h,
+            "set_view_state",
+            json!({ "state": { "version": 1, "hidden": ["pkg:@acme/db"] } }),
+        ),
+        "no_data_dir",
+    );
+}
+
+#[test]
 fn review_summary_of_an_unknown_ref_is_unknown_ref() {
     let h = harness();
     assert_error(
@@ -567,5 +597,51 @@ fn co_change_takes_an_optional_threshold_and_an_unknown_ref_is_an_error() {
     assert_error(
         call(&h, "co_change", json!({ "rev": "nope" })),
         "unknown_ref",
+    );
+}
+
+#[test]
+fn path_returns_the_steps_between_two_nodes_through_the_ipc() {
+    // Seam 2 of ticket R13: the `path` command, arguments `from`, `to`, `followHttp`, `range`.
+    let h = harness();
+    let page = "pkg:@acme/web/pages::file:apps/web/pages/Checkout.tsx::sym:CheckoutPage";
+    let found = call(
+        &h,
+        "path",
+        json!({ "from": page, "to": REFRESH, "followHttp": true, "range": RANGE }),
+    )
+    .unwrap();
+    let steps = found["path"].as_array().unwrap();
+    assert_eq!(steps.len(), 5);
+    assert_eq!(steps[0], page);
+    assert_eq!(steps[4], REFRESH);
+
+    let without_http = call(
+        &h,
+        "path",
+        json!({ "from": page, "to": REFRESH, "followHttp": false, "range": RANGE }),
+    )
+    .unwrap();
+    assert!(without_http["path"].is_null(), "{without_http}");
+
+    let back = call(
+        &h,
+        "path",
+        json!({ "from": REFRESH, "to": page, "followHttp": true, "range": RANGE }),
+    )
+    .unwrap();
+    assert!(back["path"].is_null(), "{back}");
+}
+
+#[test]
+fn path_of_an_unknown_node_is_unknown_node() {
+    let h = harness();
+    assert_error(
+        call(
+            &h,
+            "path",
+            json!({ "from": "nope", "to": REFRESH, "followHttp": true, "range": RANGE }),
+        ),
+        "unknown_node",
     );
 }

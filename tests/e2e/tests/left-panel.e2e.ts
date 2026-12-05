@@ -1,6 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
-import { openLayersMenu, tid, toggleLayer } from '../helpers/ui';
+import { clearReviewState } from '../helpers/review-state';
+import { openLayersMenu, poll, tid, tids, toggleLayer, openDisplay } from '../helpers/ui';
 
 // Contract with the UI (left panel like the mockup, `.sec` / `.seg` / `.tog`):
 //  - the mode switch (`review-toggle`, `explore-toggle`) is a segmented control at the top of
@@ -24,6 +25,7 @@ const style = (testId: string, selector: string) =>
 
 it('a section title is 11 px and uppercase', async () => {
   await openRelief({ size: { width: 1280, height: 800 } });
+  await openDisplay();
   await expect(tid('layout-section')).toBeDisplayed();
   expect(await style('layout-section', 'h3')).toEqual({ size: '11px', transform: 'uppercase' });
 });
@@ -38,10 +40,21 @@ it('the mode switch sits at the top of the left panel and switches the mode', as
     return {
       inPanel: panel.contains(review) && panel.contains(explore),
       inTopbar: !!document.querySelector('header.topbar [data-testid="review-toggle"]'),
-      first: panel.children[1].contains(review),
     };
   });
-  expect(placed).toEqual({ inPanel: true, inTopbar: false, first: true });
+  expect(placed).toEqual({ inPanel: true, inTopbar: false });
+  // Under the panel and repository head, and as wide as the panel (mockup `seg`, full width).
+  expect(await orderOf(['left-panel-title', 'repo-name', 'review-toggle'])).toEqual([
+    'left-panel-title',
+    'repo-name',
+    'review-toggle',
+  ]);
+  const widths = await browser.execute(() => {
+    const panel = document.querySelector('[data-testid="left-panel"]')!.getBoundingClientRect();
+    const seg = document.querySelector('[data-testid="review-toggle"]')!.parentElement!;
+    return { panel: panel.width, seg: seg.getBoundingClientRect().width };
+  });
+  expect(widths.seg).toBeGreaterThan(widths.panel * 0.85);
   await expect(tid('review-toggle')).toHaveAttribute('aria-pressed', 'true');
   await tid('explore-toggle').click();
   await expect(tid('explore-toggle')).toHaveAttribute('aria-pressed', 'true');
@@ -85,12 +98,15 @@ it('the PR card shows the range and a progress bar', async () => {
   await expect(tid('pr-card')).toBeDisplayed();
   await expect(tid('pr-progress')).toHaveAttribute('role', 'progressbar');
   await expect(tid('pr-progress')).toHaveAttribute('aria-valuenow', /^\d+$/);
-  await expect(tid('pr-range')).toHaveText(expect.stringContaining('...'));
+  // The old range line of the "Tools" block is gone: the range is the comparison control.
+  await expect(tid('pr-range')).not.toBeExisting();
+  await expect(tid('compare-control')).toBeDisplayed();
 });
 
-// U16: the left panel stacks the mode switch, the tools of the mode (`tools-section`), then the
-// display block (`display-section`: the layout), common to both modes. The layers are in the top
-// bar's Layers menu.
+// R23 (mockup `renderSide()`): the left panel reads, in review, head (panel title, repository),
+// mode switch, PR card, "Look at first", reading order, then the folded Display block, and the
+// sticky bar at the bottom. There is no "Tools · PR" wrapper any more (`tools-section`). The layers
+// are in the top bar's Layers menu.
 const orderOf = (ids: string[]) =>
   browser.execute((list: string[]) => {
     const found = list
@@ -102,51 +118,182 @@ const orderOf = (ids: string[]) =>
     return found.map((x) => x.id);
   }, ids);
 
-it('in PR mode the panel reads switch, PR tools, then display', async () => {
+it('in PR mode the panel reads head, switch, PR card, look at first, reading order, display, sticky bar', async () => {
   await openRelief({ size: { width: 1280, height: 800 } });
-  await expect(tid('tools-section')).toBeDisplayed();
+  await expect(tid('pr-card')).toBeDisplayed();
   await expect(tid('display-section')).toBeDisplayed();
-  expect(await orderOf(['review-toggle', 'tools-section', 'display-section'])).toEqual([
+  await openDisplay();
+  const expected = [
+    'left-panel-title',
+    'repo-name',
     'review-toggle',
-    'tools-section',
-    'display-section',
-  ]);
-  expect(await orderOf(['pr-card', 'reading-order', 'layout-section'])).toEqual([
     'pr-card',
+    'signals-section',
     'reading-order',
+    'display-section',
+    'reading-bar',
+  ];
+  expect(await orderOf(expected)).toEqual(expected);
+  expect(await orderOf(['display-section', 'layout-section'])).toEqual([
+    'display-section',
     'layout-section',
   ]);
-  const inTools = await browser.execute(() => {
-    const tools = document.querySelector('[data-testid="tools-section"]')!;
-    const display = document.querySelector('[data-testid="display-section"]')!;
-    return {
-      card: tools.contains(document.querySelector('[data-testid="pr-card"]')),
-      layout: display.contains(document.querySelector('[data-testid="layout-section"]')),
-    };
-  });
-  expect(inTools).toEqual({ card: true, layout: true });
+  // The replaced block is gone, with its title.
+  await expect(tid('tools-section')).not.toBeExisting();
+  const text = await browser.execute(
+    () => (document.querySelector('[data-testid="left-panel"]') as HTMLElement).innerText,
+  );
+  expect(text.toLowerCase()).not.toContain('tools');
   await openLayersMenu();
   await expect(tid('toggle-diff-layer')).toBeDisplayed();
   await expect(tid('toggle-co-change-layer')).not.toBeExisting();
 });
 
-it('in Explorer the panel reads switch, explore tools, then the same display block', async () => {
+it('in Explorer the panel reads head, switch, entry points, hotspots, then the same display block', async () => {
   await openRelief({ size: { width: 1280, height: 800 } });
   await tid('explore-toggle').click();
   await expect(tid('hotspots-section')).toBeDisplayed();
-  expect(await orderOf(['explore-toggle', 'tools-section', 'display-section'])).toEqual([
+  await openDisplay();
+  const expected = [
+    'left-panel-title',
     'explore-toggle',
-    'tools-section',
-    'display-section',
-  ]);
-  expect(await orderOf(['entry-points-section', 'hotspots-section', 'layout-section'])).toEqual([
+    'explore-overview',
     'entry-points-section',
     'hotspots-section',
-    'layout-section',
-  ]);
+    'display-section',
+  ];
+  expect(await orderOf(expected)).toEqual(expected);
+  await expect(tid('tools-section')).not.toBeExisting();
   await expect(tid('pr-card')).not.toBeExisting();
+  await expect(tid('reading-bar')).not.toBeExisting();
   await openLayersMenu();
   await expect(tid('toggle-diff-layer')).not.toBeExisting();
   await expect(tid('toggle-co-change-layer')).toBeDisplayed();
   await expect(tid('toggle-hide-external')).toBeDisplayed();
+});
+
+// R20: "My journey" left panel (mockup v4). Contract with the UI, all inside `left-panel`:
+//  - `left-panel-title` reads "My journey" in review, "Exploration" in explore;
+//  - the PR card holds `pr-files`, `pr-added`, `pr-removed`, `pr-commits`, the stacked bar
+//    `pr-status-bar` (one `pr-status-segment` per non-empty status, `data-status` and
+//    `data-count`), its legend `pr-status-legend`, and `pr-progress-label` ("N / M seen");
+//  - "Look at first" is `signals-section`: `signal-row` buttons (`data-kind`: breaking, violation,
+//    out-of-diff, new-coupling), at most four before `signals-more` ("+ N more") is clicked;
+//    existing violations and removed couplings are `quiet-row`s, never counted as `signal-row`;
+//  - the sticky bar `reading-bar` has `reading-bar-current`, `reading-bar-skip`, `reading-bar-next`;
+//  - the display block is collapsed: `display-toggle` (`aria-expanded`) shows `layout-section`;
+//  - R23: "Look at first" (`signals-section`) comes right after the PR card, before the reading order.
+describe('my journey panel', () => {
+  beforeEach(async () => {
+    clearReviewState();
+    await openRelief({ size: { width: 1280, height: 800 } });
+    await poll(
+      async () => (await tids('reading-row')).length,
+      (n) => n >= 3,
+    );
+  });
+
+  it('titles the panel "My journey" in review and "Exploration" in explore', async () => {
+    await expect(tid('left-panel-title')).toHaveText(/^my journey$/i);
+    await tid('explore-toggle').click();
+    await expect(tid('left-panel-title')).toHaveText(/^exploration$/i);
+  });
+
+  it('shows the PR card with files, lines, commits, the stacked status bar and the progress', async () => {
+    await expect(tid('pr-files')).toBeDisplayed();
+    await expect(tid('pr-added')).toHaveText(expect.stringMatching(/^\+\d+$/));
+    await expect(tid('pr-removed')).toHaveText(expect.stringMatching(/^[−-]\d+$/));
+    await expect(tid('pr-commits')).toBeDisplayed();
+    await expect(tid('pr-status-bar')).toBeDisplayed();
+    const segments = await tids('pr-status-segment');
+    expect(segments.length).toBeGreaterThan(0);
+    for (const segment of segments) {
+      expect(['added', 'modified', 'removed', 'moved']).toContain(
+        await segment.getAttribute('data-status'),
+      );
+      expect(Number(await segment.getAttribute('data-count'))).toBeGreaterThan(0);
+    }
+    await expect(tid('pr-status-legend')).toBeDisplayed();
+    await expect(tid('pr-progress-label')).toHaveText(expect.stringMatching(/^0 \/ \d+/));
+  });
+
+  it('"Look at first" starts with the breaking signature, shows four and unfolds the rest', async () => {
+    const rows = () => tids('signal-row');
+    const first = (await rows())[0];
+    expect(await first.getAttribute('data-kind')).toBe('breaking');
+    await expect(first).toHaveText(expect.stringContaining('SessionStore.refresh'));
+
+    expect(await rows()).toHaveLength(4);
+    const more = tid('signals-more');
+    await expect(more).toHaveText(expect.stringMatching(/^\+ ?\d+/));
+    const hidden = Number(/\d+/.exec(await more.getText())![0]);
+    expect(hidden).toBeGreaterThan(0);
+
+    await more.click();
+    // "+ N" counts every signal after the first four, the quiet lines included.
+    await poll(
+      async () => (await rows()).length + (await tids('quiet-row')).length,
+      (n) => n === 4 + hidden,
+    );
+    // Gravity order holds once unfolded: breaking before any coupling.
+    const kinds = await (await rows()).map((r) => r.getAttribute('data-kind'));
+    expect(kinds.indexOf('breaking')).toBeLessThan(kinds.indexOf('new-coupling'));
+    // The removed coupling stays a quiet line, outside the ranked rows.
+    expect(kinds).not.toContain('removed-coupling');
+    await expect(tid('quiet-row')).toBeDisplayed();
+  });
+
+  it('clicking a signal selects its element', async () => {
+    const first = (await tids('signal-row'))[0];
+    await first.click();
+    await expect(tid('selected-node')).toHaveAttribute(
+      'data-node-id',
+      expect.stringContaining('SessionStore.refresh'),
+    );
+  });
+
+  it('the reading order rows carry pills', async () => {
+    await expect(tid('reading-pill-breaking')).toBeDisplayed();
+    await expect(tid('reading-pill-new')).toBeDisplayed();
+    await expect(tid('reading-pill-lines')).toHaveText(expect.stringMatching(/^\+\d+ [−-]\d+$/));
+  });
+
+  it('the sticky bar shows the current entry and "Seen, next" advances', async () => {
+    await expect(tid('reading-bar')).toBeDisplayed();
+    const stuck = await browser.execute(() => {
+      const bar = document.querySelector('[data-testid="reading-bar"]')!;
+      const panel = document.querySelector('[data-testid="left-panel"]')!;
+      const b = bar.getBoundingClientRect();
+      const p = panel.getBoundingClientRect();
+      return Math.abs(b.bottom - p.bottom) <= 2;
+    });
+    expect(stuck).toBe(true);
+
+    const before = await tid('reading-bar-current').getText();
+    await expect(tid('reading-bar-skip')).toBeDisplayed();
+    await tid('reading-bar-next').click();
+    await poll(
+      async () => tid('reading-bar-current').getText(),
+      (text) => text !== before,
+    );
+    await expect(tid('pr-progress-label')).toHaveText(expect.stringMatching(/^1 \/ \d+/));
+  });
+
+  it('"Skip" moves to another entry without marking it seen', async () => {
+    const before = await tid('reading-bar-current').getText();
+    await tid('reading-bar-skip').click();
+    await poll(
+      async () => tid('reading-bar-current').getText(),
+      (text) => text !== before,
+    );
+    await expect(tid('pr-progress-label')).toHaveText(expect.stringMatching(/^0 \/ \d+/));
+  });
+
+  it('keeps the display block folded until opened', async () => {
+    await expect(tid('display-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(tid('layout-section')).not.toBeDisplayed();
+    await tid('display-toggle').click();
+    await expect(tid('display-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(tid('layout-section')).toBeDisplayed();
+  });
 });

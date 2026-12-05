@@ -20,7 +20,9 @@ Entrée : le chemin d'un ticket, `.scratch/<feature>/issues/NN-slug.md`. Le suiv
 
 Lis le ticket, et la section du `spec.md` (à côté de son dossier `issues/`) qu'il cite. Annonce son titre. Mets `Status: claimed`.
 
-Terminé quand : tu sais dire chaque comportement du ticket en une ligne, s'il a de l'UI, et s'il touche la doc utilisateur.
+Pour un ticket d'UI, ouvre aussi la vue de la maquette (`docs/product/maquette/index.html`) qu'il cite et note les blocs qu'il ajoute et ceux qu'il retire. Ne retire que les blocs que la maquette remplace ; un élément qui n'existe que dans l'app (minimap, notes…) reste. Si l'écran n'est pas dans la maquette, arrête-toi : il se propose d'abord dans la maquette interactive et l'utilisateur la valide (voir `docs/dev/rules.md`, section « Maquette »).
+
+Terminé quand : tu sais dire chaque comportement du ticket en une ligne, s'il a de l'UI, quelle vue de la maquette il suit, et s'il touche la doc utilisateur.
 
 ## 2. Baseline
 
@@ -93,9 +95,11 @@ Terminé quand : le verdict est `ship`, ou l'utilisateur a accepté les remarque
 
 ## 7. Vérification dans le navigateur (tickets d'UI seulement)
 
-Lance `just e2e-summary` : toute la suite WebdriverIO doit passer. Puis lis les captures du parcours principal du ticket, en anglais puis en français, à 1280 px puis à 1024 px de large.
+Lance `just e2e-summary` : toute la suite WebdriverIO doit passer. Puis prends toi-même les captures de l'app sur le parcours principal du ticket (`browser.saveScreenshot` dans un spec temporaire, sous `xvfb-run`) : en anglais puis en français, à 1280 px puis à 1024 px, en clair et en sombre, sur acme-shop et sur un gros dépôt (relief lui-même). Prends la même vue de la maquette (navigateur intégré) et compare-les côte à côte. Que la suite ne produise pas de captures n'est jamais une raison de sauter cette étape.
 
-Terminé quand : le flux est correct sur les captures, ou le problème est corrigé via `tdd-green` et revérifié.
+Chaque écart de structure, de densité, de typographie ou de libellé repart vers `tdd-green` avec la capture et la vue de la maquette, puis tu revérifies. Un écart que tu gardes est écrit dans le ticket avec sa raison, et l'utilisateur le valide.
+
+Terminé quand : les captures de l'app suivent la maquette, et le ticket liste les écarts restants validés.
 
 ## 8. Documentation
 

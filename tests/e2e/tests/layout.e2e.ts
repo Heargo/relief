@@ -1,7 +1,7 @@
 import { expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
 import { sceneNodes, waitForScene } from '../helpers/map-scene';
-import { poll, tid } from '../helpers/ui';
+import { poll, tid, openDisplay } from '../helpers/ui';
 
 // Contract with the UI (data attributes, no i18n dependency):
 //  - the "Disposition" / "Layout" section is `data-testid="layout-section"`, in the left panel;
@@ -20,6 +20,7 @@ const same = (a: Record<string, string>, b: Record<string, string>) =>
 
 it('the layout section offers "Fewer crossings" (default) and "Raw grid", with no crossing count', async () => {
   await openRelief();
+  await openDisplay();
   const section = tid('layout-section');
   await expect(section).toBeDisplayed();
   await expect(section.$('[data-testid="layout-fewer-crossings"]')).toHaveText(
@@ -47,6 +48,7 @@ it('switching to "Raw grid" changes the layout, and the choice survives a reload
   await waitForScene((s) => s.nodes.some((n) => n.mode !== 'ghost'));
   const optimized = await positions();
 
+  await openDisplay();
   await tid('layout-raw-grid').click();
   await expect(tid('layout-raw-grid')).toHaveAttribute('aria-pressed', 'true');
   // the switch is animated: wait for the nodes to settle somewhere else
@@ -57,10 +59,12 @@ it('switching to "Raw grid" changes the layout, and the choice survives a reload
 
   await browser.refresh();
   await expect(tid('repo-name')).toBeDisplayed();
+  await openDisplay();
   await expect(tid('layout-raw-grid')).toHaveAttribute('aria-pressed', 'true');
   await expect(tid('layout-fewer-crossings')).toHaveAttribute('aria-pressed', 'false');
   await poll(positions, (p) => same(p, raw));
 
+  await openDisplay();
   await tid('layout-fewer-crossings').click();
   await poll(positions, (p) => same(p, optimized));
 });

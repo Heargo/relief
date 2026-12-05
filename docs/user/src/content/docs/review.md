@@ -16,7 +16,8 @@ En tête de la barre de gauche, le nom du dépôt et la branche courante rappell
 En mode **Relire la PR**, dans la barre de gauche, sous la bascule, la comparaison se lit comme une pull request : **source** _fusionnée dans_ **destination**, suivie du nombre de commits de la plage. La carte montre ce que la source change par rapport à la destination, depuis leur ancêtre commun (plage `destination...source`). Chaque côté (touches `h` pour la source et `b` pour la destination) ouvre une liste avec un champ de filtre, des raccourcis (destination : `main`, `HEAD~1`, le dernier tag ; source : **Arbre de travail**, `HEAD`) et trois onglets **Branches**, **Tags** et **Commits**. L'onglet Commits montre l'historique de la source, les commits de la plage surlignés et l'autre extrémité marquée BASE ou HEAD. Les flèches, `Entrée`, `Tab` (onglet suivant) et `Échap` s'utilisent au clavier.
 
 - **Comparaison par défaut** : sans configuration, la source est l'**arbre de travail** et la destination `main` (sinon `master`, sinon la branche courante). **Définir par défaut** garde la source et la destination actuelles dans `.relief/settings.json` ; relief les relit à la prochaine ouverture du dépôt. Une plage donnée au lancement (`relief . A...B`) prime et n'écrase pas le choix enregistré.
-- **Ligne de lecture** : sous la comparaison, dans le panneau gauche, une phrase dit ce que montre la carte et quel commit sert vraiment de base, par exemple « ce que feat/promo-codes change par rapport à main, depuis leur ancêtre commun 4e1a9c2 ». Elle s'efface après quelques secondes ou au premier clic sur la carte, et revient au survol du contrôle.
+- **Ligne de lecture** : en haut à gauche de la carte, une phrase dit ce que montre la carte et quel commit sert vraiment de base, par exemple « ce que feat/promo-codes change par rapport à main, depuis leur ancêtre commun 4e1a9c2 ». Elle apparaît à l'ouverture de la relecture, au retour en relecture et à chaque changement de plage, puis s'efface après 5 secondes ou au premier geste sur la carte. Elle revient au survol du contrôle de comparaison.
+- **`···→` / `→`** : la flèche entre la source et la destination dit comment elles sont comparées. `···→` part de leur ancêtre commun (plage `destination...source`) ; `→` est un diff direct des deux arbres (`destination..source`). Un clic sur la flèche bascule de l'un à l'autre. Elle est désactivée quand la source est l'arbre de travail.
 - **⇄** inverse la source et la destination. Il est désactivé quand la source est l'arbre de travail, qui est toujours du côté des changements.
 
 Choisir une source ou une destination recharge le diff.
@@ -80,36 +81,49 @@ Une légende en bas à gauche de la carte rappelle les couleurs : Ajouté, Modif
 
 ![La carte de la PR en haut de la barre de gauche](../../assets/screens/fr/review-card.png)
 
-En tête du bloc **Outils**, **La PR** résume la plage :
+Sous la bascule Relecture / Exploration, la **carte de la PR** résume la plage :
 
-- la plage relue (`main...feat/promo-codes`) ;
+- le contrôle de comparaison, un cadre en trois cases : **Source · fusionnée**, la flèche (`···→`), **Destination**, et le bouton d'échange ⇄ ; **Définir par défaut** est dans le menu d'un côté ;
+- le nombre de fichiers touchés et les lignes ajoutées (+) et supprimées (−) à gauche, le nombre de commits de la plage à droite ;
+- une barre empilée des symboles changés par statut, avec sa légende (« 8 ajoutés · 9 modifiés… ») ;
+- la progression de la relecture (barre et « 0 / 14 vus »).
 
-- le nombre de fichiers touchés et les lignes ajoutées (+) et supprimées (−) ;
-- le nombre de symboles ajoutés, modifiés, supprimés et déplacés, chacun devant une pastille de sa couleur ;
-- le nombre de signatures modifiées, de fichiers déplacés et de fichiers en « format seul » ;
-- une barre de progression de la relecture (« 0/14 vus »).
+La barre de gauche s'intitule **Mon parcours** en relecture de PR, et **Exploration** en mode exploration. Une barre collée en bas du panneau montre l'entrée en cours de l'ordre de lecture, avec **Passer** et **✓ Vu, suivant** (`n`). Le bloc **Affichage** (disposition) est replié jusqu'à son ouverture ; les calques restent dans le menu Calques.
 
 ## Vue d'ensemble : changements structurels
 
 ![Les changements structurels, dans le panneau de droite](../../assets/screens/fr/review-overview.png)
 
-Sans sélection, le panneau de droite liste ce que la PR change, calculé depuis le graphe par le cœur de relief (pas de résumé par IA) :
+Sans sélection, le panneau de droite s'ouvre sur **quatre tuiles** : signatures cassantes, violations introduites, nouveaux couplages, appelants à risque, chacune avec son compte. Un clic sur une tuile ne garde dans la liste dessous que ce groupe ; un second clic retire le filtre.
+
+Dessous, la liste donne ce que la PR change, calculé depuis le graphe par le cœur de relief (pas de résumé par IA) :
 
 - **Signatures modifiées** : chaque symbole dont la signature change, avec le badge **cassante** ou **compatible**, et le nombre d'appelants directs et transitifs (par exemple « 3 appelants directs · 6 transitifs »).
 - **Violations de règles introduites** : les dépendances que la plage ajoute et qu'une règle de `relief.config.yaml` interdit (voir [Règles d'architecture](../rules/)). Les violations qui existaient déjà sur la base sont listées à part, sous **Violations de règles déjà existantes**. Sans règles, ces groupes n'apparaissent pas.
-- **Fichiers ajoutés, supprimés, déplacés** : un fichier par ligne, avec son statut (ajouté, supprimé, déplacé, format seul). Un fichier déplacé montre son ancien et son nouveau chemin.
 - **Hors du diff, appelle une signature cassante** : les symboles que la PR ne touche pas mais qui appellent directement une signature cassante, avec le badge **testé** ou **sans test**. Sur acme-shop, `requireAuth` (testé) et `renewSubscriptions` (sans test) appellent `SessionStore.refresh`.
 - **Changements répétitifs** : trois fichiers ou plus qui font le même changement (mêmes imports ajoutés ou retirés, mêmes symboles ajoutés ou retirés) forment une seule ligne, par exemple « 4 fichiers : ajoute imports → src/util/helpers.ts ». Le bouton ▸ déplie la liste des fichiers du groupe ; un clic sur un fichier le sélectionne.
+
+Sous les groupes, une ligne discrète **Format seul** nomme les fichiers dont le changement n'est que du formatage ; les fichiers ajoutés, supprimés ou déplacés sont dans l'ordre de lecture. **Copier la relecture** reste en bas de la vue d'ensemble.
 
 Un clic sur une ligne sélectionne son nœud et le cadre sur la carte.
 
 Sur la carte, le premier fichier d'un groupe de changements répétitifs (le représentant) reste normal et porte « ×4 identiques » ; les autres membres sont atténués et leurs arêtes modifiées sont repliées dans celles du représentant, avec un compteur. Sélectionner un membre le déplie : ses arêtes et son badge reviennent.
 
+## L'inspecteur d'un nœud
+
+Sélectionner un nœud remplace la vue d'ensemble par l'inspecteur :
+
+- **En-tête** : le type, le nom, le chemin, le statut (ajouté, modifié, supprimé, déplacé, inchangé), les lignes `+` / `−`, et les actions **Marquer vu**, **Vu, suivant** et **Centrer** (cadre le nœud sur la carte).
+- **Trois chiffres** : appelants directs, appelants transitifs, appelants sans test.
+- **Quatre onglets**, chacun avec son compte : **Diff**, **Impact**, **Dépendances** et **Détails** (métriques, contenu, code). Seul l'onglet choisi est affiché.
+
+L'onglet choisi **reste le même d'un nœud à l'autre**, avec un onglet retenu par mode : **Diff** par défaut en relecture, **Détails** en exploration. La ligne « où suis-je », le retour à l'entrée de lecture, **Ajouter une note** et les règles restent au-dessus des onglets. La fenêtre détachée de l'inspecteur n'a que Dépendances et Détails.
+
 ## Signaux
 
 ![La section Signaux de la barre de gauche](../../assets/screens/fr/review-signals.png)
 
-Dans la barre de gauche, la section **Signaux** donne leur nombre et les liste :
+Dans la barre de gauche, la section **À regarder d'abord** donne leur nombre et les liste par gravité décroissante (signature cassante, violation introduite, appelant à risque hors du diff, nouveau couplage entre modules). Les quatre premiers sont visibles ; **+ N autres** déplie le reste. Un clic sur un signal sélectionne et cadre son élément. Les violations déjà existantes et les couplages retirés restent en lignes discrètes en dessous. Elle liste :
 
 - les signatures cassantes, avec « N appelants transitifs · M sans tests » ;
 - les nouveaux couplages entre modules (+) et les couplages retirés (−), par exemple `apps/web/components → packages/db/repos`. Les arêtes HTTP comptent aussi : sur acme-shop, `apps/web/components → apps/api/routes` s'ajoute, soit 4 nouveaux couplages ;
@@ -141,6 +155,10 @@ En mode « Relire la PR », sélectionner un symbole ou un fichier changé (clic
 - **Format seul** : pour un fichier en « format seul », le diff texte est masqué (« 58 lignes de diff texte masquées : seul le formatage change »). Le bouton **Afficher quand même le diff texte** l'affiche. Un fichier modifié sans symbole changé (langage non analysé) montre directement le diff texte du fichier entier.
 - **Signature** : quand la signature change, le panneau montre l'avant et l'après, le badge **cassante** ou **compatible**, la raison (par exemple « Type de retour élargi (null possible) ») et si le symbole fait partie de l'**API publique** ou est **interne**.
 - **élargir** / **réduire** : le bouton de l'en-tête élargit le panneau de droite pour lire les longues lignes.
+- **Coloration** : le diff est coloré comme le code du panneau du nœud, en gardant le fond vert ou rouge des lignes ajoutées et retirées.
+- **Contexte** : **Afficher N lignes de plus au-dessus** et **au-dessous** de chaque bloc déplient le code autour du changement ; **Tout le fichier** montre le fichier entier.
+- **Côte à côte** / **Unifié** : dans l'en-tête du panneau élargi, ce choix est mémorisé. En côte à côte, la base est à gauche et la tête à droite.
+- **Identifiants cliquables** : dans le diff et dans le code du panneau du nœud, un appel, un rendu JSX ou un import dont relief connaît la cible est un lien. Un clic sélectionne et cadre la cible sur la carte ; `Ctrl` + clic (`Cmd` sur macOS) l'ajoute à l'historique (flèches à gauche du fil d'Ariane, `Alt` + `←` / `→`) sans quitter ce que vous lisez.
 
 ## Rayon d'impact
 
@@ -152,12 +170,21 @@ Dans le panneau du nœud, la section d'impact donne :
 
 - le sens : **Appelants** (qui dépend de ce nœud) ou **Dépendances** (ce dont il dépend) ;
 - la case **via HTTP**, cochée par défaut et mémorisée : un appel front vers une route de l'API compte comme un appel. Décochée, l'impact s'arrête à la frontière entre services ;
+- la **Profondeur surlignée** (`1`, `2`, `3` ou `tout`, mémorisée) : la carte ne surligne que les nœuds atteints jusqu'à cette profondeur, et leur contour s'atténue avec la distance (les appelants directs sont les plus marqués). La liste repliée au-delà dit combien il en reste (« 12 de plus à 3 sauts et au-delà ») ; le compte total ne change pas ;
 - le compte, le nombre de nœuds sans tests et le nombre de services touchés ;
 - la liste par profondeur (« Direct », « À 2 sauts »…), chaque ligne marquée **via HTTP**, **hors diff** (le nœud n'est pas modifié par la plage) et **testé** ou **sans test**.
 
 Sur acme-shop, `SessionStore.refresh` a 8 appelants transitifs via HTTP, 6 sans.
 
 ![La section Rayon d'impact du panneau, pour SessionStore.refresh](../../assets/screens/fr/review-impact.png)
+
+### Ne pas se perdre hors du diff
+
+En suivant un appelant, puis l'appelant de l'appelant, on sort vite du diff. En relecture, l'inspecteur dit où vous êtes : **Dans le diff**, ou par exemple « Hors diff · appelant à 2 sauts de `invoice.ts` (3/14) », la distance étant comptée depuis l'entrée de lecture en cours (la dernière choisie dans l'ordre de lecture, ou par `n` / `p`).
+
+**Revenir à l'entrée 3/14** (touche `r`) sélectionne et cadre de nouveau cette entrée. Sélectionner un nœud hors diff depuis la liste d'impact garde le rayon de l'entrée affiché.
+
+Un nœud hors du diff se marque **vérifié** avec `v`, comme « vu » pour un nœud du diff. La liste d'impact le coche et compte « 4/8 appelants vérifiés » ; sur la carte, il est atténué avec le badge « vérifié ». « Vérifié » est enregistré avec « vu » mais ne compte pas dans la progression « x/y vus » du diff.
 
 ## Ordre de lecture
 
@@ -169,7 +196,7 @@ Trois modes :
 - **Symbole** : une fonction, une classe ou un type changé par ligne ;
 - **Commit** : les commits de la plage, du plus ancien au plus récent (voir plus bas).
 
-Chaque ligne est numérotée et dit pourquoi la lire : signature cassante ou modifiée, nouveau, supprimé, déplacé, et le nombre de lignes ajoutées et supprimées. Sur acme-shop, la PR compte 14 fichiers, ou 22 symboles.
+En mode Fichier, les lignes sont groupées par système (`apps/api`, `packages/db`). Chaque ligne a une pastille de statut, le nom du fichier seul avec son dossier dessous (le chemin complet est l'infobulle) et des pastilles qui disent pourquoi la lire : signature cassante ou modifiée, violation, nouveau, supprimé, déplacé, et le nombre de lignes ajoutées et supprimées. Sur acme-shop, la PR compte 14 fichiers, ou 22 symboles.
 
 Un groupe de changements répétitifs n'est qu'une seule entrée dans l'ordre de lecture, en mode Fichier : la ligne du représentant porte « ×4 ». Quand vous marquez le représentant comme vu, la section propose de marquer tout le groupe.
 
@@ -177,15 +204,15 @@ Un groupe de changements répétitifs n'est qu'une seule entrée dans l'ordre de
 
 ## Lire pas à pas
 
-Le bouton **Pas à pas** de la section Ordre de lecture ne garde vifs que l'élément courant et ses voisins directs (ce qu'il appelle et ce qui l'appelle, avec les boîtes qui les contiennent). Tout le reste de la carte, flèches comprises, est estompé à 10 %. L'élément courant est l'entrée que vous venez d'ouvrir, sinon la première entrée non vue ; sa ligne est marquée dans la liste.
+La case **Pas à pas**, dans l'en-tête de la section Ordre de lecture, ne garde vifs que l'élément courant et ses voisins directs (ce qu'il appelle et ce qui l'appelle, avec les boîtes qui les contiennent). Tout le reste de la carte, flèches comprises, est estompé à 10 %. L'élément courant est l'entrée que vous venez d'ouvrir, sinon la première entrée non vue ; sa ligne est marquée dans la liste.
 
-Les boutons **←** et **→** (ou les touches `p` et `n`) passent à l'entrée précédente ou suivante, et la caméra se cadre sur elle et ses voisins. Le réglage n'est pas gardé d'une session à l'autre. Désactivé, la carte redevient normale et la sélection reste.
+Les boutons **←** et **→** (ou les touches `p` et `n`, qui marque aussi l'entrée vue) passent à l'entrée précédente ou suivante, et la caméra se cadre sur elle et ses voisins. Le réglage n'est pas gardé d'une session à l'autre. Désactivé, la carte redevient normale et la sélection reste.
 
 ## Rejouer commit par commit
 
 En mode **Commit**, chaque ligne est un commit de la plage : SHA court, message, « x/y vus » et, s'il y en a, le nombre de fichiers sans changement structurel (mise en forme seule). Les fichiers du commit sélectionné s'affichent en dessous, dans l'ordre de lecture.
 
-Cliquez sur un commit pour le rejouer : la carte ne colore que ses changements (nœuds et arêtes) et se cadre sur ses fichiers. Le panneau de diff montre alors ce que ce commit a changé, même si un fichier est touché par plusieurs commits. Cliquez à nouveau sur le commit, ou sur **Voir tous les commits**, pour revenir à toute la plage. `n` et `p` passent d'un commit à l'autre.
+Cliquez sur un commit pour le rejouer : la carte ne colore que ses changements (nœuds et arêtes) et se cadre sur ses fichiers. Le panneau de diff montre alors ce que ce commit a changé, même si un fichier est touché par plusieurs commits. Cliquez à nouveau sur le commit, ou sur **Voir tous les commits**, pour revenir à toute la plage. `n` marque vus les fichiers du commit en cours puis passe au suivant ; `p` revient au précédent sans rien marquer.
 
 « Vu » est le même qu'en modes Fichier et Symbole : ce qui est marqué dans un commit est vu partout.
 
@@ -193,13 +220,32 @@ Cliquez sur un commit pour le rejouer : la carte ne colore que ses changements (
 
 ## Marquer comme vu
 
-Cochez la case d'une ligne, ou utilisez **Marquer vu** et **Vu, suivant →** dans le panneau. Au clavier :
+Cochez la case d'une ligne, ou utilisez **Marquer vu** et **Vu, suivant** dans l'inspecteur, ou la barre en bas de la barre de gauche. Au clavier :
 
-- `n` sélectionne l'entrée suivante non vue, `p` la précédente ;
+- `n` (« Vu, suivant ») marque vue l'entrée en cours puis ouvre la suivante non vue ; sans entrée en cours, il ouvre la première non vue ;
+- `p` revient à l'entrée précédente, sans rien marquer ;
 - `v` marque l'entrée sélectionnée comme vue (ou la décoche).
 
 « Vu » se suit par symbole. Marquer un fichier marque tous ses symboles changés, et un fichier est vu quand tous ses symboles changés le sont. Si le fichier change aussi hors de ses symboles (un import, par exemple), cette partie est une entrée de plus à marquer. Ainsi, en mode Symbole, marquer `computeTotal` ne marque pas tout `invoice.ts`.
 
-La progression (« 1/14 vus ») s'affiche en haut de la section. Sur la carte, les nœuds vus sont atténués et les boîtes affichent « x/y vus ».
+La progression (« 1 / 14 vus ») s'affiche dans la carte de la PR. Sur la carte, les nœuds vus sont atténués et les boîtes affichent « x/y vus ».
 
 La progression est enregistrée par dépôt et par plage dans `.relief/state/review/` à la racine du dépôt (un fichier par plage) : elle survit à la fermeture de relief. Pour un dépôt bare ou en lecture seule, elle va dans `~/.cache/relief/`. Si aucun dossier n'est disponible, relief le dit et garde la progression en mémoire jusqu'à la fermeture.
+
+## Notes de relecture
+
+Gardez ce que vous pensez en lisant. Dans l'inspecteur, **Ajouter une note** (ou la touche `c`) ouvre un petit formulaire sur le nœud sélectionné (symbole, fichier, module) ou sur l'arête sélectionnée. Dans le panneau de diff, le bouton ✎ au survol d'une ligne (ou `c` sur la ligne survolée) pose la note sur le nœud du bloc, avec le numéro de ligne comme repère.
+
+Une note a un type : **note**, **question** ou **à corriger**, et un état : ouverte ou réglée.
+
+Sur la carte, un badge sur le nœud compte ses notes ouvertes, de la couleur du type le plus grave (à corriger, puis question, puis note). Il remonte dans les boîtes fermées, comme « x/y vus ».
+
+La section **Notes** de la barre de gauche liste les notes, filtrables par type et par état ; un clic sélectionne et cadre le nœud. Une note dont le nœud a disparu (après un rechargement du working tree, par exemple) reste listée, marquée « nœud disparu ».
+
+Les notes sont enregistrées avec la progression « vu », par dépôt et par plage, dans `.relief/state/review/`.
+
+## Exporter la relecture
+
+Sans sélection, **Copier la relecture**, en bas de la vue d'ensemble du panneau de droite, copie dans le presse-papiers un résumé Markdown à coller dans la PR : la plage, la progression (« 1/14 vus »), les signaux (signatures cassantes, nouveaux couplages, violations introduites) et les notes ouvertes, groupées par fichier, chacune avec `chemin:ligne`, son type et son symbole. Les notes réglées ne sont pas copiées. Le bouton affiche « Copié » un instant.
+
+Le texte est en anglais, pour être lu par tous les relecteurs de la PR.

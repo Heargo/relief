@@ -1,5 +1,7 @@
 import {
   afterNextRender,
+  HostListener,
+  Injector,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -8,6 +10,7 @@ import {
   ElementRef,
   inject,
   input,
+  output,
   signal,
   untracked,
   viewChild,
@@ -26,14 +29,20 @@ import type {
 } from '../../../../core/models/contract';
 import { MapBusiness } from '../../business/map.business';
 import type { Crumb } from '../../helpers/breadcrumb.logic';
+import type { NoteBadge } from '../../../review/helpers/review-notes.logic';
 import { repeatedNodes } from '../../../review/helpers/repeated-changes.logic';
 import type { ImpactMarks } from '../../../review/helpers/impact.logic';
+import type { PathMarks } from '../../../review/helpers/path.logic';
 import type { ReadingNodeState } from '../../../review/business/reading-order.business';
 import { isClick } from '../../helpers/pointer.logic';
+import { dragStarted } from '../../helpers/layout-drag.logic';
 import { buildMapScene, type SceneRect } from '../../helpers/map-scene.logic';
 import { symbolIcon } from '../../helpers/node-content.logic';
 import { hitTest, type MapHit } from '../../helpers/map-hit.logic';
 import { createMapPainter, readPalette, type Palette } from './map-painter';
+
+/** Height, in screen pixels, of the band at the top of a box that grabs it. */
+const DRAG_BAND_PX = 24;
 
 /** Distance, in screen pixels, a pointer must move within one frame to be tested again. */
 const HOVER_STEP_PX = 3;
@@ -46,7 +55,7 @@ const HOVER_STEP_PX = 3;
   selector: 'app-map-canvas',
   imports: [TranslatePipe],
   templateUrl: './map-canvas.component.html',
-  styleUrl: './map-canvas.component.scss',
+  styleUrls: ['./map-canvas.component.scss', './map-canvas-drag.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
@@ -57,6 +66,10 @@ export class MapCanvasComponent {
   readonly diff = input<DiffResponse | null>(null);
   /** Impact radius painted on the map; null for none. */
   readonly impact = input<ImpactMarks | null>(null);
+  /** Path between two nodes painted on the map; null for none. */
+  readonly path = input<PathMarks | null>(null);
+  /** `Shift` + click on a node: the path from the selection to it is asked for. */
+  readonly pathTo = output<string>();
   /** Ids kept sharp by the PR focus layer; everything else is faded. Null when the layer is off. */
   readonly focus = input<ReadonlySet<string> | null>(null);
   /** Step-by-step reading: the sharp edges, the others are faded to 10 %. Null when it is off. */
@@ -80,10 +93,14 @@ export class MapCanvasComponent {
   /** Groups of files that make the same change: the representative counts, the others are faded. */
   readonly repeated = input<RepeatedChange[] | undefined>(undefined);
 
+  /** Open review notes by node (rolled up into the boxes), painted as a badge. */
+  readonly notes = input<ReadonlyMap<string, NoteBadge> | undefined>(undefined);
+
   protected readonly map = inject(MapBusiness);
   private readonly language = inject(LanguageBusiness);
   private readonly theme = inject(ThemeBusiness);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
 
   protected readonly levelIndexes = computed(() => this.map.levels().map((_, i) => i));
@@ -137,6 +154,10 @@ export class MapCanvasComponent {
       untracked(() => this.map.setImpact(impact));
     });
     effect(() => {
+      const path = this.path();
+      untracked(() => this.map.setPath(path));
+    });
+    effect(() => {
       const draw = this.painter();
       if (!draw) return;
       // What a frame depends on: any change schedules one redraw, at most once per frame.
@@ -154,8 +175,10 @@ export class MapCanvasComponent {
       // The palette is read again when the theme changes.
       this.theme.dark();
       this.impact();
+      this.path();
       this.reading();
       this.repeated();
+      this.notes();
       this.map.selectedNodeId();
       this.focus();
       this.stepEdges();
@@ -164,6 +187,8 @@ export class MapCanvasComponent {
       this.risk();
       this.loading();
       this.map.testBadges();
+      this.map.manualContainers();
+      this.map.newNodes();
       untracked(() => this.schedule(draw));
     });
     afterNextRender(() => this.listen());
@@ -253,7 +278,25 @@ export class MapCanvasComponent {
     });
   }
 
+  /** The grip of a header that can be dragged, at its right end. */
+  private showGrip(id: string | null): void {
+    const node = id === null ? undefined : this.nodeById().get(id);
+    if (!node) {
+      if (this.grip()) this.grip.set(null);
+      return;
+    }
+    const { scale, tx, ty } = this.map.camera();
+    const header = Math.max(node.headerHeight, DRAG_BAND_PX);
+    const next = {
+      x: (node.rect.x + node.rect.w) * scale + tx - 14,
+      y: node.rect.y * scale + ty + Math.min(header, node.rect.h * scale) / 2,
+    };
+    const now = this.grip();
+    if (!now || now.x !== next.x || now.y !== next.y) this.grip.set(next);
+  }
+
   protected onHoverLeave(): void {
+    this.grip.set(null);
     cancelAnimationFrame(this.hoverFrame);
     this.hoverFrame = 0;
     this.hoverEvent = null;
@@ -264,7 +307,9 @@ export class MapCanvasComponent {
 
   private hover(event: PointerEvent): void {
     const hit = this.hitAt(event.clientX, event.clientY);
-    this.surface().nativeElement.style.cursor = hit ? 'pointer' : '';
+    const handle = this.dragHandleAt(event.clientX, event.clientY);
+    this.surface().nativeElement.style.cursor = handle ? 'grab' : hit ? 'pointer' : '';
+    this.showGrip(handle);
     this.map.setHoveredEdge(
       hit && (hit.kind === 'edge' || hit.kind === 'label') ? { from: hit.from, to: hit.to } : null,
     );
@@ -376,10 +421,20 @@ export class MapCanvasComponent {
     });
   }
 
+  /** The lanes of the Repos level, counted over every repository, the hidden ones too. */
+  private lanes() {
+    if (this.map.levels()[this.map.level()] !== 'repos') return undefined;
+    const totals = this.map.laneTotals();
+    return this.map
+      .layout()
+      .lanes?.map((lane) => ({ ...lane, total: Math.max(lane.total, totals.get(lane.id) ?? 0) }));
+  }
+
   /** What is drawn, in world units, whatever draws it. */
   private scene() {
     return buildMapScene({
       nodes: this.map.visibleNodes(),
+      lanes: this.lanes(),
       edgeLines: this.map.edgeLines(),
       mergedEdgeLines: this.map.mergedEdgeLines(),
       coChangeLines: this.map.coChangeLines(),
@@ -394,6 +449,7 @@ export class MapCanvasComponent {
       info: (id) => this.map.info(id),
       t: (key, params) => this.language.t(key, params),
       impact: this.impact(),
+      path: this.path(),
       reading: this.reading(),
       focus: this.focus(),
       stepEdges: this.stepEdges(),
@@ -408,6 +464,10 @@ export class MapCanvasComponent {
         ((id) => (id === null ? null : (this.map.visibleOf(id) ?? id)))(this.map.selectedNodeId()),
       ),
       tests: { isTest: (id) => this.map.isTest(id), badges: this.map.testBadges() },
+      notes: this.notes(),
+      linkedRepos: this.map.linkedRepos(),
+      manual: this.map.manualContainers(),
+      fresh: this.map.newNodes(),
       measureLabel,
     });
   }
@@ -433,6 +493,7 @@ export class MapCanvasComponent {
           ...client(r),
           tabRect: tabRect ? client(tabRect) : null,
         })),
+        lanes: (scene.lanes ?? []).map(({ rect, ...lane }) => ({ ...lane, ...client(rect) })),
         edges: scene.edges.map(({ mid, labelRect, route, ...edge }) => ({
           ...edge,
           route: route ? route.map((p) => ({ x: px(p.x), y: py(p.y) })) : null,
@@ -465,28 +526,143 @@ export class MapCanvasComponent {
   }
 
   /** A click without drag: a node box selects it, an edge too, empty map deselects. */
-  private onClick(target: Element | null, at: { x: number; y: number }): void {
+  private onClick(target: Element | null, at: { x: number; y: number }, shift = false): void {
     if (!target || target.closest('.map-levels, .map-crumbs, .map-legend, .map-tested')) return;
     // The strokes of the common path are thin, and nodes may lie under them: pick by proximity.
     const hit = this.hitAt(at.x, at.y);
-    if (hit?.kind === 'node') this.map.selectNode(hit.id);
+    if (shift && hit?.kind === 'node' && this.map.selectedNodeId()) this.pathTo.emit(hit.id);
+    else if (hit?.kind === 'node') this.map.selectNode(hit.id);
     else if (hit?.kind === 'bundle') this.map.selectBundle(hit.id);
     else if (hit) this.map.selectEdge(hit.from, hit.to);
     else this.map.deselectNode();
   }
 
+  /** The context menu of a node: where it opens, and for which node. */
+  protected readonly menu = signal<{ id: string; x: number; y: number } | null>(null);
+
+  protected onContextMenu(event: MouseEvent): void {
+    event.preventDefault();
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('.map-levels, .map-crumbs, .map-legend, .map-tested, .map-menu')) return;
+    const hit = this.hitAt(event.clientX, event.clientY);
+    if (hit?.kind !== 'node' || this.nodeById().get(hit.id)?.kind === 'repo') {
+      this.menu.set(null);
+      return;
+    }
+    const rect = this.canvas().nativeElement.getBoundingClientRect();
+    this.tip.set(null);
+    this.menu.set({ id: hit.id, x: event.clientX - rect.left, y: event.clientY - rect.top });
+    afterNextRender(
+      () =>
+        this.canvas()
+          .nativeElement.querySelector<HTMLElement>('[data-testid="node-menu-hide"]')
+          ?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  @HostListener('document:keydown.escape')
+  protected closeMenuOnEscape(): void {
+    if (this.menu()) this.menu.set(null);
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  protected closeMenuOnOutside(event: Event): void {
+    const target = event.target instanceof Element ? event.target : null;
+    if (this.menu() && !target?.closest('.map-menu')) this.menu.set(null);
+  }
+
+  protected hideFromMenu(id: string): void {
+    this.menu.set(null);
+    void this.map.hide(id);
+  }
+
+  /** The box whose header is under a client point, when it can be dragged among its siblings. */
+  private dragHandleAt(clientX: number, clientY: number): string | null {
+    const hit = this.hitAt(clientX, clientY);
+    if (hit?.kind !== 'node') return null;
+    const node = this.nodeById().get(hit.id);
+    if (!node || !this.map.canDrag(node.id)) return null;
+    const rect = this.canvas().nativeElement.getBoundingClientRect();
+    const { scale, tx, ty } = this.map.camera();
+    const x = (clientX - rect.left - tx) / scale;
+    const y = (clientY - rect.top - ty) / scale;
+    const inTab =
+      node.tabRect !== null &&
+      x >= node.tabRect.x &&
+      x <= node.tabRect.x + node.tabRect.w &&
+      y >= node.tabRect.y &&
+      y <= node.tabRect.y + node.tabRect.h;
+    const band = Math.max(node.headerHeight, DRAG_BAND_PX) / scale;
+    return inTab || y - node.rect.y <= band ? node.id : null;
+  }
+
+  /** The grip shown on the header of a box that can be dragged, under the pointer. */
+  protected readonly grip = signal<{ x: number; y: number } | null>(null);
+
+  /** The box being dragged, in screen pixels, for the overlay. */
+  protected readonly dragView = computed(() => {
+    const drag = this.map.drag();
+    if (!drag) return null;
+    const { scale, tx, ty } = this.map.camera();
+    const box = (r: { x: number; y: number; w: number; h: number }) => ({
+      left: r.x * scale + tx,
+      top: r.y * scale + ty,
+      width: r.w * scale,
+      height: r.h * scale,
+    });
+    return {
+      inside: drag.inside,
+      label: this.map.info(drag.id)?.label ?? '',
+      slot: box(drag.slot),
+      container: box(drag.container),
+      floating: box(drag.floating),
+    };
+  });
+
+  @HostListener('document:keydown', ['$event'])
+  protected undoOnShortcut(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z')
+      return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('input, textarea, [contenteditable="true"]') || !this.map.moved()) return;
+    event.preventDefault();
+    void this.map.undoMove();
+  }
+
   protected startPan(event: PointerEvent): void {
     const target = event.target instanceof Element ? event.target : null;
+    if (this.menu() && !target?.closest('.map-menu')) this.menu.set(null);
     if (event.button !== 0 || target?.closest('.map-levels, .map-crumbs, .map-legend, .map-tested'))
       return;
     let x = event.clientX;
     let y = event.clientY;
     const root = this.canvas().nativeElement;
+    // A press on the header of a box that can be moved among its siblings: a drag once the
+    // pointer has moved enough, a click before; elsewhere the map is panned.
+    const handle = target?.closest('.map-surface') ? this.dragHandleAt(x, y) : null;
+    let dragging = false;
+    let handleLost = false;
     root.classList.add('panning');
     this.panning = true;
     this.map.setHoveredEdge(null);
     this.tip.set(null);
+    this.grip.set(null);
+    const world = (ev: PointerEvent) => {
+      const rect = root.getBoundingClientRect();
+      const { scale, tx, ty } = this.map.camera();
+      return { x: (ev.clientX - rect.left - tx) / scale, y: (ev.clientY - rect.top - ty) / scale };
+    };
     const move = (ev: PointerEvent) => {
+      if (handle !== null) {
+        if (!dragging && dragStarted(down, { x: ev.clientX, y: ev.clientY })) {
+          dragging = this.map.beginDrag(handle, world(ev));
+          if (!dragging) handleLost = true;
+        } else if (dragging) {
+          this.map.moveDrag(world(ev));
+        }
+        if (!handleLost) return;
+      }
       this.map.pan(ev.clientX - x, ev.clientY - y);
       x = ev.clientX;
       y = ev.clientY;
@@ -495,14 +671,21 @@ export class MapCanvasComponent {
     const stop = () => {
       root.classList.remove('panning');
       this.panning = false;
+      if (dragging) {
+        dragging = false;
+        void this.map.endDrag();
+      }
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       this.endPan = null;
     };
     const up = (ev: PointerEvent) => {
+      const dropped = dragging;
       stop();
-      if (isClick(down, { x: ev.clientX, y: ev.clientY }))
-        this.onClick(target, { x: ev.clientX, y: ev.clientY });
+      const here = { x: ev.clientX, y: ev.clientY };
+      // On a header a click lasts until the drag threshold: no dead zone between the two.
+      const click = handle !== null ? !dragStarted(down, here) : isClick(down, here);
+      if (!dropped && click) this.onClick(target, { x: ev.clientX, y: ev.clientY }, ev.shiftKey);
     };
     this.endPan = stop;
     window.addEventListener('pointermove', move);

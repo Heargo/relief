@@ -9,7 +9,7 @@ import { MapPageComponent } from './map-page.component';
 
 // Contract with the UI (ticket K05): the comparison of the left panel reads like a PR,
 //  - `compare-source` (button, text = source ref, "Working tree" for WORKTREE), then
-//    `compare-merged-into` (text "merged into"), then `compare-destination` (button, text =
+//    (R23: no more `compare-merged-into`; the control is one frame `compare-control`), then `compare-destination` (button, text contains
 //    destination ref), in this order, inside `compare-section`;
 //  - each button opens the `range-popover` (rows `range-option`, as before) and picking a row
 //    sets the range `destination...source` (a working-tree source gives the range `destination`);
@@ -68,25 +68,32 @@ describe('MapPageComponent, PR-style comparison (source merged into destination)
     api.setSettings.mockReset().mockResolvedValue(undefined);
   });
 
-  it('shows the source, then "merged into", then the destination', async () => {
+  it('shows the source, the arrow, the destination and the swap in one frame, with no "merged into" chip', async () => {
     const { el } = await render();
     const section = byId(el, 'compare-section')!;
-    expect(text(el, 'compare-source')).toBe('feat/promo-codes');
-    expect(text(el, 'compare-destination')).toBe('main');
-    expect(text(el, 'compare-merged-into')?.toLowerCase()).toContain('merged into');
+    const frame = byId(el, 'compare-control')!;
+    expect(text(el, 'compare-source')).toContain('feat/promo-codes');
+    expect(text(el, 'compare-destination')).toContain('main');
+    expect(byId(el, 'compare-merged-into')).toBeNull();
     const follows = (a: string, b: string) =>
       !!(byId(el, a)!.compareDocumentPosition(byId(el, b)!) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(section.contains(byId(el, 'compare-source'))).toBe(true);
-    expect(follows('compare-source', 'compare-merged-into')).toBe(true);
-    expect(follows('compare-merged-into', 'compare-destination')).toBe(true);
+    expect(section.contains(frame)).toBe(true);
+    for (const id of ['compare-source', 'compare-arrow', 'compare-destination', 'range-swap']) {
+      expect(frame.contains(byId(el, id)), id).toBe(true);
+    }
+    expect(follows('compare-source', 'compare-arrow')).toBe(true);
+    expect(follows('compare-arrow', 'compare-destination')).toBe(true);
+    expect(follows('compare-destination', 'range-swap')).toBe(true);
+    // "Set as default" is not a free button under the control: it lives in the picker menu
+    expect(byId(el, 'compare-default')).toBeNull();
   });
 
   it('without a range, takes the sides from the settings: working tree merged into main', async () => {
     api.meta.mockResolvedValue({ ...META, range: null });
     const { el } = await render();
     expect(api.settings).toHaveBeenCalled();
-    expect(text(el, 'compare-source')).toBe('Working tree');
-    expect(text(el, 'compare-destination')).toBe('main');
+    expect(text(el, 'compare-source')).toContain('Working tree');
+    expect(text(el, 'compare-destination')).toContain('main');
   });
 
   it('reads the range destination...source when the source is picked', async () => {
@@ -99,8 +106,8 @@ describe('MapPageComponent, PR-style comparison (source merged into destination)
     )!;
     row.click();
     await fixture.whenStable();
-    expect(text(el, 'compare-source')).toBe('feat/other');
-    expect(text(el, 'compare-destination')).toBe('main');
+    expect(text(el, 'compare-source')).toContain('feat/other');
+    expect(text(el, 'compare-destination')).toContain('main');
     expect(api.diff.mock.calls.at(-1)?.[0]).toBe('main...feat/other');
   });
 
@@ -113,12 +120,14 @@ describe('MapPageComponent, PR-style comparison (source merged into destination)
     )!;
     row.click();
     await fixture.whenStable();
-    expect(text(el, 'compare-destination')).toBe('feat/other');
+    expect(text(el, 'compare-destination')).toContain('feat/other');
     expect(api.diff.mock.calls.at(-1)?.[0]).toBe('feat/other...feat/promo-codes');
   });
 
   it('"Set as default" saves the source and the destination through the API', async () => {
     const { el, fixture } = await render();
+    byId(el, 'compare-source')!.click();
+    await fixture.whenStable();
     byId(el, 'compare-default')!.click();
     await fixture.whenStable();
     expect(api.setSettings).toHaveBeenCalledTimes(1);

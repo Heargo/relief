@@ -14,14 +14,16 @@ use relief_model::{
 };
 
 use crate::{
-    AppError, CodeRequest, DiffAnalysis, EdgeUsagesRequest, LogEntry, Session, Side, Wanted,
-    Workspace, WorkspaceRepo, import_wanted, is_virtual,
+    AppError, CodeReference, CodeReferencesRequest, CodeRequest, DiffAnalysis, EdgeUsagesRequest,
+    LogEntry, Session, Side, Wanted, Workspace, WorkspaceRepo, import_wanted, is_virtual,
 };
 
 /// One repository of the workspace, open.
 struct Member {
     repo: WorkspaceRepo,
     source: GitSource,
+    /// Diff `destination..source` instead of from the common ancestor.
+    direct: bool,
 }
 
 /// A node of a repository of the workspace: the repository, its range, the id without prefix.
@@ -270,17 +272,23 @@ impl Session {
                 let mut repo = repo.clone();
                 let source = GitSource::open(&workspace.path_of(&repo))?;
                 repo.destination = file_destination(&repo, &source)?;
-                if let Some((from, destination)) = self.comparison_of(&repo.name)? {
+                let mut direct = false;
+                if let Some((from, destination, d)) = self.comparison_of(&repo.name)? {
                     repo.source = from;
                     repo.destination = destination;
+                    direct = d;
                 }
-                Ok(Member { source, repo })
+                Ok(Member {
+                    source,
+                    repo,
+                    direct,
+                })
             })
             .collect()
     }
 
     /// The comparison changed in session for a repository, when there is one.
-    fn comparison_of(&self, name: &str) -> Result<Option<(String, String)>, AppError> {
+    fn comparison_of(&self, name: &str) -> Result<Option<(String, String, bool)>, AppError> {
         Ok(self
             .comparisons
             .lock()
@@ -310,7 +318,7 @@ impl Session {
                 let read = (|| -> Result<(), AppError> {
                     let git = GitSource::open(&workspace.path_of(repo))?;
                     row.destination = file_destination(repo, &git)?;
-                    if let Some((source, destination)) = self.comparison_of(&repo.name)? {
+                    if let Some((source, destination, _)) = self.comparison_of(&repo.name)? {
                         row.source = source;
                         row.destination = destination;
                     }
@@ -332,6 +340,19 @@ impl Session {
         destination: &str,
         save: bool,
     ) -> Result<(), AppError> {
+        self.set_repo_comparison_mode(repo, source, destination, false, save)
+    }
+
+    /// Like `set_repo_comparison`; `direct` compares the two trees as they are (`..`) instead of
+    /// from the common ancestor (`...`).
+    pub(crate) fn set_repo_comparison_mode(
+        &self,
+        repo: &str,
+        source: &str,
+        destination: &str,
+        direct: bool,
+        save: bool,
+    ) -> Result<(), AppError> {
         let workspace = self
             .workspace
             .as_ref()
@@ -347,10 +368,10 @@ impl Session {
         if save {
             Workspace::open(workspace.file())?.set_comparison(repo, source, destination)?;
         }
-        self.comparisons
-            .lock()
-            .map_err(poisoned)?
-            .insert(repo.to_owned(), (source.to_owned(), destination.to_owned()));
+        self.comparisons.lock().map_err(poisoned)?.insert(
+            repo.to_owned(),
+            (source.to_owned(), destination.to_owned(), direct),
+        );
         Ok(())
     }
 
@@ -384,7 +405,11 @@ impl Session {
                 }
                 other => other,
             })?;
-        let old = member.source.merge_base(&destination, &tip)?;
+        let old = if member.direct {
+            destination
+        } else {
+            member.source.merge_base(&destination, &tip)?
+        };
         Ok(ResolvedRange { old, new })
     }
 
@@ -487,6 +512,23 @@ impl Session {
             }
         }
         Ok(wanted)
+    }
+
+    pub(crate) fn workspace_code_references(
+        &self,
+        request: &CodeReferencesRequest,
+    ) -> Result<Vec<CodeReference>, AppError> {
+        let at = self.locate(&request.node)?;
+        let repo = at.member.repo.name.clone();
+        self.code_references_in(&at.member.source, &at.sides, &at.local, request.side)?
+            .into_iter()
+            .map(|r| {
+                Ok(CodeReference {
+                    target: prefixed(&r.target, &repo)?,
+                    ..r
+                })
+            })
+            .collect()
     }
 
     pub(crate) fn workspace_edge_usages(

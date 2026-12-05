@@ -3,7 +3,14 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { $$, browser, expect } from '@wdio/globals';
-import { clickEdge, sceneEdge, settledNode, waitForNode, waitForScene } from '../helpers/map-scene';
+import {
+  clickEdge,
+  doubleClickNode,
+  sceneEdge,
+  settledNode,
+  waitForNode,
+  waitForScene,
+} from '../helpers/map-scene';
 import { setViewport } from '../helpers/open-relief';
 import { tid, toggleLayer } from '../helpers/ui';
 
@@ -96,8 +103,14 @@ describe('a multi-repo review, from the welcome screen to an edge between reposi
     await tid('level-0').click();
     expect((await waitForNode('repo:shop-web')).tags).toEqual(['front']);
     expect((await waitForNode('repo:shop-api')).tags).toEqual(['back']);
+    // The lanes put the repositories side by side: read each one at the symbol level.
+    await doubleClickNode('repo:shop-web');
     await tid('level-3').click();
     expect((await waitForNode(WEB_ORDER_LIST)).status).toBe('modified');
+    await tid('level-0').click();
+    await settledNode('repo:shop-api');
+    await doubleClickNode('repo:shop-api');
+    await tid('level-3').click();
     expect((await waitForNode(API_ORDERS)).status).toBe('modified');
   });
 

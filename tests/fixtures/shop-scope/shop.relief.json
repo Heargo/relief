@@ -1,0 +1,25 @@
+{
+  "repos": [
+    {
+      "name": "web",
+      "path": "../shop-web",
+      "labels": ["front"],
+      "source": "feat/order-badge",
+      "destination": "main"
+    },
+    {
+      "name": "api",
+      "path": "../shop-api",
+      "labels": ["back"],
+      "source": "main",
+      "destination": "main"
+    },
+    {
+      "name": "docs",
+      "path": "../shop-docs",
+      "labels": ["ops"],
+      "source": "main",
+      "destination": "main"
+    }
+  ]
+}

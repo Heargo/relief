@@ -41,3 +41,26 @@ Cas réel de départ : l'espace `sql-monitoring` (front Angular, back NestJS), o
 - Préfixe global (`setGlobalPrefix`), versionnement d'API Nest, routes de modules (`RouterModule`).
 - Frameworks Python, Next, Fastify, tRPC.
 - Afficher le framework reconnu dans l'UI.
+
+## Spring Boot (2026-12-04)
+
+Le premier framework Java, sur le schéma de l'ADR 0011 : `relief-lang-java/src/frameworks/spring.rs`, derrière un trait interne (`JavaFramework`), activé par un import `org.springframework.*` du fichier (le `main` d'une classe `@SpringBootApplication` n'importe que `org.springframework.boot` ; les routes exigent en plus `@RestController` ou `@Controller` et une annotation de mapping avec verbe). Même sortie que TS : routes (méthode marquée `route`) et `HttpCallSite`.
+
+### Routes Spring MVC
+
+- `@RestController` ou `@Controller` sur une classe ; `@RequestMapping("/orders")` sur la classe donne le préfixe (`value =`, `path =` et le tableau à un élément `{"/orders"}` acceptés).
+- Sur une méthode : `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping`, `@DeleteMapping` (chemin optionnel, mêmes formes), ou `@RequestMapping(value = "/x", method = RequestMethod.GET)`. Sans `method`, `@RequestMapping` sur une méthode ne donne pas de route (verbe inconnu, pas de faux positifs).
+- La route garde la syntaxe Spring (`GET /orders/{id}`) ; `path_matches` (`relief-adapter-api`) accepte `{x}` comme paramètre de route, comme `:x`. Slashs normalisés comme pour Nest.
+- Points d'entrée (X01) : les méthodes de route sont des points d'entrée `route` ; `main` d'une classe `@SpringBootApplication` est un point d'entrée `main`.
+
+### Appels Spring
+
+- `RestTemplate` : `getForObject`, `getForEntity` (GET), `postForObject`, `postForEntity`, `postForLocation` (POST), `put` (PUT), `patch*` (PATCH), `delete` (DELETE), `exchange(url, HttpMethod.X, …)` ; premier argument chaîne littérale.
+- `WebClient` et `RestClient` : `.get()|.post()|.put()|.patch()|.delete()` puis `.uri("/x", …)` dans la même chaîne.
+- Les variables de gabarit `{id}` d'un chemin d'appel sont des substitutions (`PATH_WILDCARD`). Un chemin absolu (`http://host/x`) garde son chemin (`/x`).
+- `@FeignClient` sur une interface : chaque méthode annotée `@GetMapping`… est un appel (préfixe `path =` de `@FeignClient` compris), fait depuis la méthode de l'interface ; les arêtes `calls` vers cette méthode montrent qui l'appelle.
+- Un champ ou paramètre typé `RestTemplate`, `WebClient`, `RestClient` désigne le client ; pas d'inférence au-delà.
+
+### Hors périmètre
+
+- Spring WebFlux fonctionnel (`RouterFunction`), `server.servlet.context-path`, `@RequestMapping` au niveau de l'interface implémentée par le contrôleur, URL de base dynamique (H03 s'étendra à Java plus tard).

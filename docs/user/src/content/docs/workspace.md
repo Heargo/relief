@@ -33,7 +33,17 @@ Chaque dépôt se compare sur sa propre plage : par défaut, son arbre de travai
 
 Un changement qui touche le front et l'API apparaît ainsi sur la même carte : au niveau **Dépôts**, les deux boîtes sont marquées ; en descendant aux fichiers, les fichiers modifiés de chaque dépôt le sont aussi, avec l'ordre de lecture et l'impact sur l'ensemble.
 
+Au niveau **Dépôts**, les dépôts sont rangés en couloirs verticaux par étiquette : **front**, **partagés** (un dépôt à plusieurs étiquettes), **back**, **ops · outils**, puis **autres** pour les dépôts sans étiquette. Chaque couloir porte son titre et son nombre de dépôts (« 3 sur 4 dépôts » quand certains sont masqués) ; les dépendances externes restent à droite de tout. L'en-tête d'une boîte montre ses étiquettes et sa branche ; quand elle devient petite à l'écran (moins de 200 px), elle ne garde que son nom, en plus petit. Le rangement à la main s'applique à l'intérieur d'un couloir.
+
 ![Un espace de deux dépôts, web et api, au niveau Dépôts](../../assets/screens/fr/workspace-map.png)
+
+## Voir ce qui change
+
+En relecture, chaque dépôt de l'espace est **touché** (au moins un changement dans sa plage), **lié** (aucun changement, mais une flèche vers un dépôt touché) ou **sans lien**. La carte montre par défaut les touchés et les liés ; les dépôts sans lien ne prennent pas de place, la carte se resserre. Un dépôt lié a un bord en pointillés et le badge « lié au changement ».
+
+Le sélecteur **Sur la carte** de la barre de gauche change la portée : **Touchés**, **+ liés** ou **Tous**. Le choix est retenu pour chaque espace, et se combine avec **Filtrer par étiquette**. En exploration, tous les dépôts sont montrés.
+
+Sous le sélecteur, les dépôts sont groupés : **Touchés · N** (branche, `+` / `−`, fichiers), **Liés · N** (la raison : type de flèche, dépôt touché, symboles) et **Sans lien · N** (replié). Un clic sur un dépôt le cadre ; s'il est masqué, la portée passe à **Tous** puis il est cadré.
 
 ## Suivre une flèche entre dépôts
 

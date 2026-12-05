@@ -1,5 +1,6 @@
 import type { GraphSnapshot, Node, NodeKind } from '../../../core/models/contract';
-import { isWorkspaceRepo, mapParent } from './repo-level.logic';
+import { isWorkspaceRepo, mapParent, splitRepoId, type RepoBox } from './repo-level.logic';
+import { placeRepoLanes, repoLanes, type LaneId } from './repo-lanes.logic';
 
 export interface Rect {
   x: number;
@@ -16,8 +17,18 @@ export interface LaidOutNode extends Rect {
   children: string[];
 }
 
+/** A lane of the Repos level, in world units: its title is drawn in the first `LANE_HEAD`. */
+export interface LaidOutLane extends Rect {
+  id: LaneId;
+  repoIds: string[];
+  shown: number;
+  total: number;
+}
+
 export interface MapLayout {
   nodes: Map<string, LaidOutNode>;
+  /** The lanes by label of the Repos level of a workspace; absent elsewhere. */
+  lanes?: LaidOutLane[];
   /** Top-level nodes: the children of the repo node. */
   roots: string[];
   bounds: Rect;
@@ -26,6 +37,10 @@ export interface MapLayout {
 const SYMBOL_SIZE = { w: 210, h: 26 };
 const EXTERNAL_SIZE = { w: 240, h: 110 };
 const ROOT_GAP = 160;
+/** Room above a lane for its title and count, in world units. */
+export const LANE_HEAD = 44;
+const LANE_GAP = 80;
+const LANE_REPO_GAP = 70;
 
 interface Spacing {
   pad: number;
@@ -68,6 +83,19 @@ type Sized = Placed;
 
 /** Order of the children of each container (key `null`: the children of the repo). */
 export type ChildOrder = Map<string | null, string[]>;
+
+/**
+ * An order with some containers fixed by the user (`manual` holds their keys). The top level of
+ * such an order packs at least two boxes per row, so a box can sit to the left of another.
+ */
+export class ManualChildOrder extends Map<string | null, string[]> {
+  constructor(
+    entries: Iterable<readonly [string | null, string[]]>,
+    readonly manual: ReadonlySet<string | null>,
+  ) {
+    super(entries);
+  }
+}
 
 /** The nodes of the graph grouped by container: what the layout needs, whatever the order. */
 export interface LayoutInput {
@@ -126,7 +154,11 @@ export function layoutInput(input: LayoutInput, order?: ChildOrder): MapLayout {
   rootNodes = [...rootNodes].sort((a, b) => rankOf(a.kind) - rankOf(b.kind));
 
   const sized = rootNodes.map((n) => size(n, childrenOf));
-  const placed = shelfPack(sized);
+  const byLane = sized.some((r) => isWorkspaceRepo(r.node))
+    ? packLanes(sized, order?.get(null))
+    : null;
+  const placed =
+    byLane?.placed ?? shelfPack(sized, order instanceof ManualChildOrder && order.manual.has(null));
 
   const nodes = new Map<string, LaidOutNode>();
   const roots: string[] = [];
@@ -134,7 +166,7 @@ export function layoutInput(input: LayoutInput, order?: ChildOrder): MapLayout {
     roots.push(root.node.id);
     place(root, root.rx, root.ry, null, nodes);
   }
-  return { nodes, roots, bounds: boundsOf(placed) };
+  return { nodes, roots, bounds: boundsOf(placed), ...(byLane ? { lanes: byLane.lanes } : {}) };
 }
 
 function size(node: Node, childrenOf: Map<string, Node[]>): Sized {
@@ -170,10 +202,13 @@ function size(node: Node, childrenOf: Map<string, Node[]>): Sized {
 }
 
 /** Rows of roots, wrapped so the whole map stays roughly 4:3 instead of one long line. */
-function shelfPack(roots: Sized[]): Placed[] {
+function shelfPack(roots: Sized[], pairs = false): Placed[] {
   const area = roots.reduce((sum, r) => sum + r.w * r.h, 0);
-  const widest = roots.reduce((max, r) => Math.max(max, r.w), 0);
-  const maxRowW = Math.max(widest, Math.sqrt(area) * 1.35);
+  const widths = roots.map((r) => r.w).sort((a, b) => b - a);
+  const widest = widths[0] ?? 0;
+  // `pairs`: the order is the user's, a row holds at least the two widest boxes
+  const two = pairs && widths.length > 1 ? widths[0] + ROOT_GAP + widths[1] : 0;
+  const maxRowW = Math.max(widest, two, Math.sqrt(area) * 1.35);
   const placed: Placed[] = [];
   let x = 0;
   let y = 0;
@@ -191,6 +226,61 @@ function shelfPack(roots: Sized[]): Placed[] {
     rowH = Math.max(rowH, root.h);
   }
   return placed;
+}
+
+function repoBoxOf(node: Node): RepoBox {
+  return {
+    id: node.id,
+    name: splitRepoId(node.id).repo ?? node.id,
+    branch: node.branch ?? null,
+    labels: node.labels ?? [],
+    systems: [],
+  };
+}
+
+/**
+ * The Repos level of a workspace: the repositories in vertical lanes by label, front to the left
+ * of back, the external dependencies in a column to the right of everything.
+ */
+function packLanes(
+  roots: Sized[],
+  manualOrder: string[] | undefined,
+): { placed: Placed[]; lanes: LaidOutLane[] } {
+  const repos = roots.filter((r) => isWorkspaceRepo(r.node));
+  const byId = new Map(repos.map((r) => [r.node.id, r]));
+  const lanes = repoLanes(
+    repos.map((r) => repoBoxOf(r.node)),
+    { manualOrder },
+  );
+  const sizeOf = (id: string) => ({ width: byId.get(id)?.w ?? 0, height: byId.get(id)?.h ?? 0 });
+  const grid = placeRepoLanes(lanes, sizeOf, { gap: LANE_REPO_GAP, laneGap: LANE_GAP });
+  const laid: LaidOutLane[] = [];
+  grid.lanes.forEach((lane, i) => {
+    for (const at of lane.repos) {
+      const item = byId.get(at.id) as Placed;
+      item.rx = lane.x + at.x;
+      item.ry = LANE_HEAD + at.y;
+    }
+    const { repoIds, shown, total } = lanes[i];
+    laid.push({
+      id: lane.id,
+      repoIds,
+      shown,
+      total,
+      x: lane.x,
+      y: 0,
+      w: lane.width,
+      h: LANE_HEAD + lane.height,
+    });
+  });
+  let y = LANE_HEAD;
+  for (const root of roots) {
+    if (isWorkspaceRepo(root.node)) continue;
+    root.rx = grid.externalX;
+    root.ry = y;
+    y += root.h + LANE_REPO_GAP;
+  }
+  return { placed: roots, lanes: laid };
 }
 
 function place(
@@ -238,6 +328,7 @@ export function interpolateLayout(from: MapLayout, to: MapLayout, u: number): Ma
   }
   return {
     nodes,
+    lanes: to.lanes,
     roots: to.roots,
     bounds: {
       x: mix(from.bounds.x, to.bounds.x),

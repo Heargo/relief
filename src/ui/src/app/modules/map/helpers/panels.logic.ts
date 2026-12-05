@@ -10,6 +10,14 @@ export interface WidthStorage {
 
 export const DEFAULT_PANEL_WIDTHS: PanelWidths = { left: 300, right: 430 };
 
+/** The widths before any choice: the mockup's 300 / 430 px, narrower on a small window so the map keeps room. */
+export function defaultPanelWidths(windowWidth: number): PanelWidths {
+  return {
+    left: Math.max(220, Math.min(DEFAULT_PANEL_WIDTHS.left, Math.round(windowWidth * 0.26))),
+    right: Math.max(300, Math.min(DEFAULT_PANEL_WIDTHS.right, Math.round(windowWidth * 0.34))),
+  };
+}
+
 const MIN_LEFT = 180;
 const MIN_RIGHT = 260;
 const MIN_MAP = 280;
@@ -65,10 +73,13 @@ function readWidth(storage: WidthStorage, key: string, fallback: number): number
   }
 }
 
-export function readPanelWidths(storage: WidthStorage): PanelWidths {
+export function readPanelWidths(
+  storage: WidthStorage,
+  defaults: PanelWidths = DEFAULT_PANEL_WIDTHS,
+): PanelWidths {
   return {
-    left: readWidth(storage, LEFT_KEY, DEFAULT_PANEL_WIDTHS.left),
-    right: readWidth(storage, RIGHT_KEY, DEFAULT_PANEL_WIDTHS.right),
+    left: readWidth(storage, LEFT_KEY, defaults.left),
+    right: readWidth(storage, RIGHT_KEY, defaults.right),
   };
 }
 

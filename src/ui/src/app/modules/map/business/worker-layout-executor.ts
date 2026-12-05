@@ -1,5 +1,6 @@
 import type { GraphSnapshot } from '../../../core/models/contract';
 import type { Layouts } from '../helpers/layout-compute.logic';
+import type { ManualOrder } from '../helpers/layout-manual.logic';
 import type { LayoutExecutor } from './layout-executor';
 
 interface Waiting {
@@ -20,7 +21,7 @@ export function workerLayoutExecutor(): LayoutExecutor {
     waiting.clear();
   };
 
-  return (graph: GraphSnapshot) => {
+  return (graph: GraphSnapshot, order?: ManualOrder) => {
     if (!worker) {
       const created = new Worker(new URL('./layout.worker', import.meta.url), { type: 'module' });
       created.addEventListener(
@@ -37,7 +38,7 @@ export function workerLayoutExecutor(): LayoutExecutor {
     const id = next++;
     return new Promise<Layouts>((resolve, reject) => {
       waiting.set(id, { resolve, reject });
-      worker?.postMessage({ id, graph });
+      worker?.postMessage({ id, graph, order });
     });
   };
 }

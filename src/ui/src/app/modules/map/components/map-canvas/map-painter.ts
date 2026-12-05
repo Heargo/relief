@@ -8,6 +8,7 @@ import {
   labelFont,
   TAB_FONT_CSS,
   type MapScene,
+  type SceneLane,
   type SceneNode,
   type SceneRect,
 } from '../../helpers/map-scene.logic';
@@ -113,6 +114,11 @@ function padding(kind: string): number {
   return kind === 'module' ? 10 : 8;
 }
 
+/** A repository box too small for more than its name draws it a little smaller. */
+const COMPACT_FONT = 0.85;
+/** Height of the title line of a lane from its top, in world units. */
+const LANE_TITLE_Y = 22;
+
 export function createMapPainter(
   ctx: CanvasRenderingContext2D,
   palette: Palette,
@@ -140,7 +146,7 @@ export function createMapPainter(
     if (n.test) a *= TEST_DIM;
     if (n.impact === 'dim') a *= IMPACT_DIM;
     if (n.emphasis === 'dim') a *= EMPHASIS_DIM;
-    if (n.reading?.seen) a *= SEEN;
+    if (n.reading?.seen || n.verified) a *= SEEN;
     if (n.oldLocation) a *= OLD_LOCATION;
     return a;
   };
@@ -223,13 +229,18 @@ export function createMapPainter(
     ctx.strokeStyle = risk ?? palette.line2;
     ctx.lineWidth = px;
     ctx.setLineDash(NO_DASH);
+    if (n.dashed) ctx.setLineDash(dashed(4 * px, 3 * px));
     if (n.oldLocation) {
       ctx.strokeStyle = palette.mov;
       ctx.setLineDash(dashed(4 * px, 3 * px));
+    } else if (n.onPath) {
+      ctx.strokeStyle = palette.accent;
+      ctx.lineWidth = 3 * px;
     } else if (n.impact === 'hit') {
       ctx.strokeStyle = palette.impact;
       ctx.lineWidth = 2 * px;
       ctx.setLineDash(dashed(4 * px, 3 * px));
+      ctx.globalAlpha = base * (0.35 + 0.65 * (n.impactStrength ?? 1));
     } else if (marked) {
       ctx.strokeStyle = color;
       if (n.status === 'removed') ctx.setLineDash(dashed(4 * px, 3 * px));
@@ -263,7 +274,9 @@ export function createMapPainter(
           ? palette.del
           : kind === 'archi'
             ? palette.rule
-            : null;
+            : kind === 'new'
+              ? palette.add
+              : null;
     const solid = kind === 'archi' || kind === 'breaking-api';
     const top = cy - 7;
     if (accent) {
@@ -321,7 +334,11 @@ export function createMapPainter(
       if (x + measure(BADGE_FONT, tag) + 8 > right) break;
       x += pill(tag, x, cy, 'tag') + 6;
     }
-    const badges: [string, string, string?][] = n.badges.map((b) => [b, t(`review.badges.${b}`)]);
+    const badges: [string, string, string?][] = n.badges.map((b) => {
+      const text = t(`review.badges.${b}`);
+      // A badge the scene already wrote (not a key of `review.badges`) is drawn as it is.
+      return [b, text === `review.badges.${b}` ? b : text];
+    });
     if (n.impact === 'box' && n.impactCount > 0)
       badges.push([
         'imp-count',
@@ -330,9 +347,22 @@ export function createMapPainter(
       ]);
     if (n.reading?.count && n.mode === 'box')
       badges.push(['seen-count', t('review.reading.counts', { ...n.reading.count })]);
+    if (n.verified) badges.push(['verified', t('review.verified.badge')]);
     if (n.repeated)
       badges.push(['repeated', t('review.repeated.identical', { count: n.repeated.count })]);
+    if (n.notes)
+      badges.push([
+        'notes',
+        t('review.notes.badge', { count: n.notes.open }),
+        n.notes.kind === 'to_fix'
+          ? palette.del
+          : n.notes.kind === 'question'
+            ? palette.mod
+            : palette.accent,
+      ]);
     if (n.flagged) badges.push(['archi', t('rules.badge')]);
+    if (n.fresh) badges.push(['new', t('map.layout.new')]);
+    if (n.manual && n.mode === 'open') badges.push(['manual', t('map.layout.manual')]);
     if (n.loading) badges.push(['loading', t('map.loading')]);
     // Chips sit on the right; the rest flows from the left while there is room.
     let chipsLeft = right;
@@ -368,10 +398,12 @@ export function createMapPainter(
       ctx.fillText(text, tab.x * s + tx + 6, (tab.y + tab.h / 2) * s + ty);
     } else if (n.labelShown) {
       if (n.mode === 'open') {
-        row(n, sx, sw, sy + n.headerHeight / 2, headerFontSize(n.kind, n.headerHeight));
+        const font = headerFontSize(n.kind, n.headerHeight);
+        row(n, sx, sw, sy + n.headerHeight / 2, n.compact ? font * COMPACT_FONT : font);
       } else {
         const rowHeight = Math.min(sh, CLOSED_ROW[n.kind] ?? (n.kind === 'symbol' ? sh : 26));
-        row(n, sx, sw, sy + rowHeight / 2, closedFontPx(n.kind));
+        const font = closedFontPx(n.kind);
+        row(n, sx, sw, sy + rowHeight / 2, n.compact ? font * COMPACT_FONT : font);
       }
     }
     ctx.globalAlpha = 1;
@@ -390,12 +422,40 @@ export function createMapPainter(
     ctx.globalAlpha = 1;
   }
 
+  /** The faint column behind the repositories of a lane (world units, under the boxes). */
+  function laneBox(lane: SceneLane, px: number): void {
+    const { x, y, w, h } = lane.rect;
+    round(x - 12, y, w + 24, h + 12, 10 * px);
+    ctx.fillStyle = palette.panel;
+    ctx.globalAlpha = 0.35;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = palette.line2;
+    ctx.lineWidth = px;
+    ctx.stroke();
+  }
+
+  /** Title and count at the top of a lane (screen pixels, kept readable when zoomed out). */
+  function laneTitle(lane: SceneLane, camera: Camera): void {
+    const { scale: s, tx, ty } = camera;
+    const px = 12;
+    const left = lane.rect.x * s + tx;
+    const mid = (lane.rect.y + LANE_TITLE_Y) * s + ty;
+    const title = lane.title.toUpperCase();
+    ctx.font = `600 ${px}px sans-serif`;
+    ctx.fillStyle = palette.fg;
+    ctx.fillText(title, left, mid);
+    ctx.font = `${px - 2}px sans-serif`;
+    ctx.fillStyle = palette.muted;
+    ctx.fillText(lane.count, left + measure(`600 ${px}px sans-serif`, title) + 8, mid);
+  }
+
   const edgePainter = createEdgePainter(ctx, palette);
   const shown: SceneNode[] = [];
 
   return {
     paint(
-      scene: Pick<MapScene, 'nodes' | 'edges' | 'bundles'>,
+      scene: Pick<MapScene, 'nodes' | 'edges' | 'bundles' | 'lanes'>,
       camera: Camera,
       viewport: Viewport,
       dpr: number,
@@ -416,6 +476,7 @@ export function createMapPainter(
       }
       const px = 1 / s;
       ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty);
+      for (const lane of scene.lanes ?? []) laneBox(lane, px);
       // Open containers hold the others: they go first.
       for (const n of shown) {
         if (n.mode !== 'open') continue;
@@ -435,6 +496,7 @@ export function createMapPainter(
       ctx.textBaseline = 'middle';
       edgePainter.labels(scene.edges, camera, scene.bundles);
       for (const n of shown) texts(n, camera);
+      for (const lane of scene.lanes ?? []) laneTitle(lane, camera);
     },
   };
 }

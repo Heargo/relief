@@ -8,6 +8,12 @@ export interface PanelLink {
   edgeKind: EdgeKind;
 }
 
+/** A container of the node, from the root down: the clickable steps of its path. */
+export interface PanelAncestor {
+  id: string;
+  label: string;
+}
+
 export interface PanelChild {
   id: string;
   label: string;
@@ -21,6 +27,7 @@ export interface NodePanelFacts {
   subkind: string;
   visibility: string;
   path: string | null;
+  ancestors: PanelAncestor[];
   children: PanelChild[];
   uses: PanelLink[];
   usedBy: PanelLink[];
@@ -82,12 +89,19 @@ export function nodePanelFacts(graph: GraphSnapshot, id: string): NodePanelFacts
     )
     .map(({ start: _start, ...child }) => child);
 
+  const ancestors: PanelAncestor[] = [];
+  for (let up = node.parent ? byId.get(node.parent) : undefined; up;) {
+    if (up.kind !== 'workspace') ancestors.unshift({ id: up.id, label: label(up.id) });
+    up = up.parent ? byId.get(up.parent) : undefined;
+  }
+
   return {
     name: labelOf(node.id, node.kind, node.path),
     kind: node.kind,
     subkind: node.subkind,
     visibility: node.visibility,
     path: pathOf(node),
+    ancestors,
     children,
     // `uses` follows edges leaving the node, `usedBy` those arriving at it.
     uses: links('from'),

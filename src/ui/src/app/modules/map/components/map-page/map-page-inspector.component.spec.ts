@@ -188,6 +188,12 @@ async function pickRoute(fixture: Fixture, el: HTMLElement) {
   await settleScene(fixture);
 }
 
+/** Opens a tab of the node inspector (the explore mode opens on Details). */
+async function openTab(fixture: Fixture, el: HTMLElement, tab: string) {
+  el.querySelector<HTMLElement>(`[data-testid="inspector-tab"][data-tab="${tab}"]`)?.click();
+  await fixture.whenStable();
+}
+
 beforeEach(() => {
   localStorage.clear();
   api.meta.mockReset().mockResolvedValue(META);
@@ -206,57 +212,55 @@ beforeEach(() => {
 });
 
 describe('MapPageComponent, the inspector header', () => {
-  it('says "Overview" when nothing is selected, and the Explorer invites to click', async () => {
+  it('has no "Overview" pill when nothing is selected, and the Explorer invites to click', async () => {
     const { fixture, el } = await render(EXPLORE);
     expect(badge(el)?.dataset['kind']).toBe('none');
-    expect(badge(el)?.textContent?.trim()).toBe('Overview');
+    expect(badge(el)?.textContent).not.toContain('Overview');
+    expect(q(el, 'inspector-overview-back')).toBeNull();
     expect(q(el, 'inspector-close')).toBeNull();
+    expect(q(el, 'detach-inspector')).not.toBeNull();
 
     q(el, 'explore-toggle')?.click();
     await fixture.whenStable();
     expect(badge(el)?.dataset['kind']).toBe('none');
-    expect(q(el, 'right-panel')?.textContent).toContain('Click a node or an edge');
+    expect(q(el, 'explore-panel-overview')).not.toBeNull();
   });
 
-  it('says "Node" with the kind of the selected node, and the cross clears the selection', async () => {
+  it('with a node selected, shows an "Overview" link with the Esc key that clears the selection, and no cross', async () => {
     const { fixture, el } = await render(EXPLORE);
     await pickRoute(fixture, el);
     expect(badge(el)?.dataset['kind']).toBe('node');
-    expect(badge(el)?.textContent?.trim()).toBe('Node');
-    expect(q(el, 'inspector-subtitle')?.textContent?.trim()).toBe('symbol');
+    expect(q(el, 'inspector-close')).toBeNull();
+    const back = q(el, 'inspector-overview-back')!;
+    expect(back.textContent).toContain('Overview');
+    expect(back.querySelector('kbd')?.textContent?.trim()).toBe('Esc');
+    expect(q(el, 'right-panel')?.textContent).not.toContain('Structural changes');
 
-    q(el, 'inspector-close')?.click();
+    back.click();
     await fixture.whenStable();
     expect(badge(el)?.dataset['kind']).toBe('none');
     expect(q(el, 'selected-node')).toBeNull();
   });
 
-  it('says "Edge" with the type of the selected edge', async () => {
+  it('with an edge selected, the "Overview" link clears the selection', async () => {
     const { fixture, el } = await render(REVIEW);
     await clickEdge(fixture, el, WEB, DB);
     expect(badge(el)?.dataset['kind']).toBe('edge');
-    expect(badge(el)?.textContent?.trim()).toBe('Edge');
-    expect(q(el, 'inspector-subtitle')?.textContent?.trim()).toBe('calls');
     expect(q(el, 'edge-panel')).not.toBeNull();
-  });
-
-  it('the cross of an edge clears the selection', async () => {
-    const { fixture, el } = await render(REVIEW);
-    await clickEdge(fixture, el, WEB, DB);
-    q(el, 'inspector-close')?.click();
+    q(el, 'inspector-overview-back')?.click();
     await fixture.whenStable();
     expect(badge(el)?.dataset['kind']).toBe('none');
     expect(q(el, 'edge-panel')).toBeNull();
   });
 
-  it("is in French: Nœud, Arête, Vue d'ensemble", async () => {
+  it("is in French: the link reads Vue d'ensemble", async () => {
     const { fixture, el } = await render(REVIEW, 'fr');
-    expect(badge(el)?.textContent?.trim()).toBe("Vue d'ensemble");
+    expect(badge(el)?.textContent).not.toContain("Vue d'ensemble");
     await clickEdge(fixture, el, WEB, DB);
-    expect(badge(el)?.textContent?.trim()).toBe('Arête');
-    q(el, 'inspector-from')?.click();
-    await fixture.whenStable();
-    expect(badge(el)?.textContent?.trim()).toBe('Nœud');
+    expect(q(el, 'inspector-overview-back')?.textContent).toContain("Vue d'ensemble");
+    expect(q(el, 'inspector-overview-back')?.querySelector('kbd')?.textContent?.trim()).toBe(
+      'Échap',
+    );
   });
 });
 
@@ -296,6 +300,7 @@ describe('MapPageComponent, the panel of a node lists its edges', () => {
   it('lists what the node depends on and what uses it, one row per edge', async () => {
     const { fixture, el } = await render(EXPLORE);
     await pickRoute(fixture, el);
+    await openTab(fixture, el, 'dependencies');
     const dependsOn = q(el, 'node-edges-depends-on');
     expect(
       qa(dependsOn!, 'node-edge-row').map((r) => [r.dataset['from'], r.dataset['to']]),
@@ -306,6 +311,7 @@ describe('MapPageComponent, the panel of a node lists its edges', () => {
   it('a row selects the edge: the badge turns to Edge with its ends', async () => {
     const { fixture, el } = await render(EXPLORE);
     await pickRoute(fixture, el);
+    await openTab(fixture, el, 'dependencies');
     qa(el, 'node-edge-row')[0].click();
     await fixture.whenStable();
     expect(badge(el)?.dataset['kind']).toBe('edge');
@@ -316,6 +322,7 @@ describe('MapPageComponent, the panel of a node lists its edges', () => {
   it('after a click on the other end, that node lists the edge as used by', async () => {
     const { fixture, el } = await render(EXPLORE);
     await pickRoute(fixture, el);
+    await openTab(fixture, el, 'dependencies');
     qa(el, 'node-edge-row')[0].click();
     await fixture.whenStable();
     q(el, 'inspector-to')?.click();

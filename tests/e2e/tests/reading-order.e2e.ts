@@ -6,7 +6,7 @@ import { poll, press, tid, tids } from '../helpers/ui';
 // Contract with the UI (data attributes, no i18n dependency):
 //  - the section is `reading-order`; its mode buttons are `reading-mode-file` / `reading-mode-symbol`;
 //  - rows are `reading-row` with `data-node-id` and `data-seen="true"|"false"`;
-//  - the progress is `reading-progress` ("1/14");
+//  - the progress is in the PR card, `pr-progress-label` ("1 / 14 seen"); `reading-progress` no longer exists;
 //  - keys: `n` next, `p` previous, `v` toggles seen on the selected entry.
 const COMPUTE_TOTAL = /sym:computeTotal$/;
 
@@ -18,18 +18,35 @@ describe('reading order and seen', () => {
 
   it('n selects the first file, v marks it seen, the progress is 1/14 and survives a reload', async () => {
     await expect(tid('reading-order')).toBeDisplayed();
-    await expect(tid('reading-progress')).toHaveText(expect.stringContaining('0/14'));
+    await expect(tid('pr-progress-label')).toHaveText(expect.stringMatching(/^0 \/ 14\b/));
     const first = await tids('reading-row')[0].getAttribute('data-node-id');
 
     await press('n');
     await expect(tid('selected-node')).toHaveAttribute('data-node-id', first);
     await press('v');
-    await expect(tid('reading-progress')).toHaveText(expect.stringContaining('1/14'));
+    await expect(tid('pr-progress-label')).toHaveText(expect.stringMatching(/^1 \/ 14\b/));
 
     await browser.refresh();
     await tid('repo-name').waitForDisplayed();
-    await expect(tid('reading-progress')).toHaveText(expect.stringContaining('1/14'));
+    await expect(tid('pr-progress-label')).toHaveText(expect.stringMatching(/^1 \/ 14\b/));
     await expect(tids('reading-row')[0]).toHaveAttribute('data-seen', 'true');
+  });
+
+  it('n marks the current file seen then opens the next; the help and the button show n', async () => {
+    const rows = tids('reading-row');
+    const first = await rows[0].getAttribute('data-node-id');
+    const second = await rows[1].getAttribute('data-node-id');
+
+    await press('n');
+    await expect(tid('selected-node')).toHaveAttribute('data-node-id', first);
+    await press('n');
+    await expect(tid('pr-progress-label')).toHaveText(expect.stringMatching(/^1 \/ 14\b/));
+    await expect(tids('reading-row')[0]).toHaveAttribute('data-seen', 'true');
+    await expect(tid('selected-node')).toHaveAttribute('data-node-id', second);
+
+    await expect($('[data-testid="reading-bar-next"] kbd')).toHaveText('n');
+    await press('?');
+    await expect(tid('shortcuts-help')).toHaveText(expect.stringContaining('Seen, next'));
   });
 
   it('in symbol mode there are 22 entries and marking computeTotal does not mark invoice.ts', async () => {
@@ -47,7 +64,7 @@ describe('reading order and seen', () => {
     await target!.click();
     await press('v');
     await expect(target!).toHaveAttribute('data-seen', 'true');
-    await expect(tid('reading-progress')).toHaveText(expect.stringContaining('1/22'));
+    await expect(tid('pr-progress-label')).toHaveText(expect.stringMatching(/^1 \/ 22\b/));
 
     await $('[data-testid="reading-mode-file"]').click();
     for (const row of await tids('reading-row')) {
@@ -58,22 +75,31 @@ describe('reading order and seen', () => {
     }
   });
 
-  it('a long path wraps beside its checkbox, never under it', async () => {
-    await expect(tid('reading-progress')).toHaveText(expect.stringContaining('0/14'));
+  it('a row never wraps a path: the file name and its folder stay on one line each, beside the checkbox', async () => {
+    await expect(tid('pr-progress-label')).toHaveText(expect.stringMatching(/^0 \/ 14\b/));
     const rows = await browser.execute(() =>
       Array.from(document.querySelectorAll('[data-testid="reading-row"]')).map((row) => {
         const check = row.querySelector('p-checkbox')?.getBoundingClientRect();
-        const body = row.querySelector('.body') as HTMLElement | null;
-        const text = body?.getBoundingClientRect();
+        const name = row.querySelector('[data-testid="reading-row-name"]') as HTMLElement | null;
+        const dir = row.querySelector('[data-testid="reading-row-dir"]') as HTMLElement | null;
+        const lines = (el: HTMLElement | null) =>
+          el
+            ? Math.round(
+                el.getBoundingClientRect().height /
+                  (parseFloat(getComputedStyle(el).lineHeight) || 14),
+              )
+            : 0;
+        const text = name?.getBoundingClientRect();
         return {
           id: row.getAttribute('data-node-id'),
-          lines: body ? Math.round(body.getBoundingClientRect().height / 14) : 0,
+          nameLines: lines(name),
+          dirLines: lines(dir),
           beside: !!check && !!text && text.left >= check.right,
         };
       }),
     );
-    // acme-shop has paths too long for the 300 px sidebar (PromoCodeInput.tsx, discountRepo.ts).
-    expect(rows.some((r) => r.lines > 1)).toBe(true);
+    expect(rows).toHaveLength(14);
+    expect(rows.filter((r) => r.nameLines !== 1 || r.dirLines !== 1)).toEqual([]);
     expect(rows.filter((r) => !r.beside)).toEqual([]);
   });
 });

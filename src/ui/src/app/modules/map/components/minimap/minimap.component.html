@@ -1,0 +1,50 @@
+<div
+  class="map-minimap"
+  (pointerdown)="$event.stopPropagation()"
+  (dblclick)="$event.stopPropagation()"
+  (wheel)="onWheel($event)"
+>
+  <button
+    type="button"
+    class="iconbtn minimap-toggle"
+    data-testid="minimap-toggle"
+    [attr.aria-pressed]="map.minimapShown()"
+    (click)="map.toggleMinimap()"
+  >
+    {{ (map.minimapShown() ? 'map.minimap.hide' : 'map.minimap.show') | translate }}
+  </button>
+  @if (map.minimapShown() && size().width > 0) {
+    <div
+      class="minimap"
+      data-testid="minimap"
+      [style.width.px]="size().width"
+      [style.height.px]="size().height"
+    >
+      <canvas
+        #surface
+        class="minimap-canvas"
+        data-testid="minimap-canvas"
+        [attr.aria-label]="'map.minimap.label' | translate"
+        [style.width.px]="size().width"
+        [style.height.px]="size().height"
+        (pointerdown)="onDown($event)"
+        (pointermove)="onMove($event)"
+        (pointerup)="onUp()"
+        (pointercancel)="onUp()"
+        (lostpointercapture)="onUp()"
+      ></canvas>
+      <div
+        class="minimap-frame"
+        data-testid="minimap-frame"
+        [attr.data-x]="frame().x"
+        [attr.data-y]="frame().y"
+        [attr.data-w]="frame().w"
+        [attr.data-h]="frame().h"
+        [style.left.px]="frame().x"
+        [style.top.px]="frame().y"
+        [style.width.px]="frame().w"
+        [style.height.px]="frame().h"
+      ></div>
+    </div>
+  }
+</div>

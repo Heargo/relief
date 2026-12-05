@@ -208,3 +208,82 @@ describe('ReadingOrderBusiness, step by step', () => {
     expect(business.current()).toBe(F(3));
   });
 });
+
+// R22. `n` = "Seen, next": `markSeenAndNext(current)` marks the current entry seen then returns the
+// next unseen one; with no current entry (null) it marks nothing and returns the first unseen one.
+describe('ReadingOrderBusiness, n marks seen then goes next', () => {
+  const F = (n: number) => `pkg:app/src/a::file:src/a/f${n}.ts`;
+
+  async function loaded(seen: string[] = [], commits: unknown[] = []) {
+    api.readingOrder.mockReset().mockImplementation(async (level: string) => ({
+      items:
+        level === 'file'
+          ? [1, 2, 3].map((n) => ({
+              id: F(n),
+              reasons: [{ kind: 'lines', added: 1, removed: 0 }],
+            }))
+          : [],
+    }));
+    api.reviewState.mockReset().mockResolvedValue({ seen });
+    api.setReviewState.mockReset().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      providers: [
+        ReadingOrderBusiness,
+        {
+          provide: ReliefApiService,
+          useValue: { ...api, commitReading: vi.fn().mockResolvedValue({ commits }) },
+        },
+      ],
+    });
+    const business = TestBed.inject(ReadingOrderBusiness);
+    await business.load(A);
+    return business;
+  }
+
+  it('marks the current entry seen and returns the next unseen one', async () => {
+    const business = await loaded();
+    expect(business.markSeenAndNext(F(1))).toBe(F(2));
+    expect(business.seenList()).toEqual([F(1)]);
+  });
+
+  it('skips the entries already seen', async () => {
+    const business = await loaded([F(2)]);
+    expect(business.markSeenAndNext(F(1))).toBe(F(3));
+    expect(business.seenList()).toEqual([F(2), F(1)]);
+  });
+
+  it('with no current entry opens the first unseen one and marks nothing; p marks nothing either', async () => {
+    const business = await loaded([F(1)]);
+    expect(business.markSeenAndNext(null)).toBe(F(2));
+    expect(business.seenList()).toEqual([F(1)]);
+    expect(business.step(F(2), -1)).toBe(F(1));
+    expect(business.seenList()).toEqual([F(1)]);
+    expect(api.setReviewState).not.toHaveBeenCalled();
+  });
+
+  it('on the last entry marks it seen and does not loop back to an unseen one', async () => {
+    const business = await loaded();
+    expect(business.markSeenAndNext(F(3))).toBeNull();
+    expect(business.seenList()).toEqual([F(3)]);
+  });
+
+  it('in commit mode marks the files of the selected commit seen and selects the next commit; p marks nothing', async () => {
+    const item = (n: number) => ({ id: F(n), reasons: [{ kind: 'lines', added: 1, removed: 0 }] });
+    const commit = (id: string, files: number[]) => ({
+      commit: id,
+      short: id,
+      message: id,
+      files: files.map(item),
+      otherFiles: 0,
+    });
+    const business = await loaded([], [commit('c1', [1, 2]), commit('c2', [3])]);
+    business.setMode('commit');
+    business.selectCommit('c1');
+    business.markCommitSeenAndNext();
+    expect(business.seenList()).toEqual([F(1), F(2)]);
+    expect(business.selectedCommit()).toBe('c2');
+    business.stepCommit(-1);
+    expect(business.selectedCommit()).toBe('c1');
+    expect(business.seenList()).toEqual([F(1), F(2)]);
+  });
+});

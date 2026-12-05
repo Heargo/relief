@@ -381,7 +381,13 @@ impl GitSource {
             }),
             RevSpec::MergeBase { from, to } => {
                 let new = self.resolve(to)?;
-                let old = self.merge_base(&self.resolve(from)?, &new)?;
+                // The working tree and the index descend from HEAD.
+                let tip = if new.oid().is_err() {
+                    self.resolve("HEAD")?
+                } else {
+                    new.clone()
+                };
+                let old = self.merge_base(&self.resolve(from)?, &tip)?;
                 Ok(ResolvedRange { old, new })
             }
             _ => Err(GitError::InvalidRevSpec(format!("{spec:?} is not a range"))),

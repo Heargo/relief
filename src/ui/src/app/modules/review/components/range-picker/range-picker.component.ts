@@ -1,26 +1,22 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   effect,
   ElementRef,
   HostListener,
   inject,
-  signal,
-  untracked,
+  computed,
   viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { InputText } from '@openng/optimus-ui/inputtext';
 
+import { LanguageBusiness } from '../../../../core/business/language.business';
 import { RangePickerBusiness, type RangeSide } from '../../business/range-picker.business';
 import { WORKTREE_RANGE } from '../../helpers/diff-layer.logic';
 import { RANGE_TABS, shortRef } from '../../helpers/range.logic';
 
-/** How long the reading line stays after a range change. */
-const READING_MS = 5000;
-
-/** The range control of the top bar: `base ··· head ⇄`, the commit count and the popover of a side. */
+/** The comparison control of the PR card (mockup `cmp`): source, arrow, destination, swap, and the menu of a side. */
 @Component({
   selector: 'app-range-picker',
   imports: [TranslatePipe, InputText],
@@ -30,39 +26,28 @@ const READING_MS = 5000;
 })
 export class RangePickerComponent {
   protected readonly picker = inject(RangePickerBusiness);
+  private readonly language = inject(LanguageBusiness);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly filter = viewChild<ElementRef<HTMLInputElement>>('filter');
 
   protected readonly worktree = WORKTREE_RANGE;
   protected readonly tabs = RANGE_TABS;
   protected readonly short = shortRef;
-
-  protected readonly readingVisible = signal(false);
-  private fade: ReturnType<typeof setTimeout> | undefined;
+  protected readonly tooltip = computed(() => {
+    const { head, base } = this.picker.parts();
+    return `${this.language.t('review.rangePicker.source')} : ${head}\n${this.language.t('review.rangePicker.destination')} : ${base}`;
+  });
 
   constructor() {
     effect(() => this.filter()?.nativeElement.focus());
-    // A new reading line shows for a few seconds.
-    effect(() => {
-      const reading = this.picker.reading();
-      untracked(() => (reading ? this.flash() : this.readingVisible.set(false)));
-    });
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.fade));
   }
 
   protected showReading(): void {
-    clearTimeout(this.fade);
-    this.readingVisible.set(true);
-  }
-
-  protected hideReading(): void {
-    clearTimeout(this.fade);
-    this.readingVisible.set(false);
+    this.picker.showReading();
   }
 
   protected flash(): void {
-    this.showReading();
-    this.fade = setTimeout(() => this.readingVisible.set(false), READING_MS);
+    this.picker.flash();
   }
 
   protected toggle(side: RangeSide): void {
@@ -73,7 +58,7 @@ export class RangePickerComponent {
   protected onDocumentClick(event: MouseEvent): void {
     const target = event.target instanceof Node ? event.target : null;
     if (target && !this.host.nativeElement.contains(target)) {
-      this.hideReading();
+      this.picker.hideReading();
       if (this.picker.open()) this.picker.close();
     }
   }

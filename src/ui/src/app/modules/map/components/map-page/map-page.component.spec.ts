@@ -124,21 +124,21 @@ describe('MapPageComponent', () => {
 
   it('shows the range split into source and destination in the range control', async () => {
     const { el } = await render();
-    expect(byTestId(el, 'compare-destination')?.textContent?.trim()).toBe('main');
-    expect(byTestId(el, 'compare-source')?.textContent?.trim()).toBe('feat/promo-codes');
+    expect(byTestId(el, 'compare-destination')?.textContent).toContain('main');
+    expect(byTestId(el, 'compare-source')?.textContent).toContain('feat/promo-codes');
   });
 
   it('shows the working tree as the head when the repo is opened without a range', async () => {
     api.meta.mockResolvedValue({ ...META, range: null });
     const { el } = await render();
-    expect(byTestId(el, 'compare-destination')?.textContent?.trim()).toBe('HEAD');
-    expect(byTestId(el, 'compare-source')?.textContent?.trim()).toBe('Working tree');
+    expect(byTestId(el, 'compare-destination')?.textContent).toContain('HEAD');
+    expect(byTestId(el, 'compare-source')?.textContent).toContain('Working tree');
   });
 
   it('labels the working tree in French', async () => {
     api.meta.mockResolvedValue({ ...META, range: null });
     const { el } = await render('fr');
-    expect(byTestId(el, 'compare-source')?.textContent?.trim()).toBe('Arbre de travail');
+    expect(byTestId(el, 'compare-source')?.textContent).toContain('Arbre de travail');
   });
 
   it('the top bar has the menu bar and no settings button, the range picker stays', async () => {

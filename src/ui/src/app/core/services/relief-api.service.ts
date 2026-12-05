@@ -1,20 +1,27 @@
 import { Injectable } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
+import { emit, listen } from '@tauri-apps/api/event';
+import { availableMonitors } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
 
 import type {
   ApiError,
   CommitReadingResponse,
   DiffResponse,
+  CodeReference,
   EdgeUsagesResponse,
   ImpactResponse,
+  PathResponse,
   LogResponse,
   MetaResponse,
   RepoComparison,
   CoChangeResponse,
   MetricsResponse,
   ReadingOrderResponse,
+  NewReviewNote,
+  ReviewNote,
   ReviewState,
+  ViewState,
   Settings,
   ReviewSummary,
   RulesResponse,
@@ -30,6 +37,42 @@ export class ApiRequestError extends Error {
   ) {
     super(message);
   }
+}
+
+/** The panels that can live in their own window. */
+export type PanelId = 'journey' | 'inspector';
+
+/** What the main window keeps of the UI and shows to the detached panels (event `ui-state`). */
+export interface UiState {
+  selection: string | null;
+  range: string | null;
+  layers: string[];
+  cursor: string | null;
+}
+
+/** What a detached panel asks of the main window (event `ui-intent`). */
+export type UiIntent =
+  | { kind: 'select'; node: string }
+  | { kind: 'mark-seen'; node: string }
+  /** The checkbox of the list: seen becomes unseen and the other way round. */
+  | { kind: 'toggle-seen'; node: string }
+  | { kind: 'next' }
+  | { kind: 'ready' };
+
+/** Where a window is, in logical pixels. */
+export interface WindowGeometry {
+  x?: number;
+  y?: number;
+  width: number;
+  height: number;
+}
+
+/** A screen, in logical pixels. */
+export interface Screen {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 /** A repository or workspace opened before. */
@@ -97,6 +140,16 @@ export class ReliefApiService {
     });
   }
 
+  /** Shortest dependency path between two nodes in the head of a range. */
+  path(
+    from: string,
+    to: string,
+    followHttp: boolean,
+    range: string | null = null,
+  ): Promise<PathResponse> {
+    return this.command<PathResponse>('path', { from, to, followHttp, range });
+  }
+
   /** Churn, complexity, owner and tests of the files and symbols of a ref, over a window of days. */
   metrics(rev: string, sinceDays: number | null = null): Promise<MetricsResponse> {
     return this.command<MetricsResponse>('metrics', { rev, sinceDays });
@@ -129,6 +182,47 @@ export class ReliefApiService {
     return this.command<LogResponse>('log', { rev, limit, query });
   }
 
+  /** The review notes of a range, in creation order. */
+  reviewNotes(range: string): Promise<ReviewNote[]> {
+    return this.command<ReviewNote[]>('review_notes', { range });
+  }
+
+  /** The Markdown of the review of a range; the resolved notes only when asked for. */
+  reviewMarkdown(range: string, includeResolved = false): Promise<string> {
+    return this.command<string>('review_markdown', { range, includeResolved });
+  }
+
+  /**
+   * Copies a text to the clipboard.
+   *
+   * E2E ONLY: tauri-driver cannot read the clipboard, so when `window.__reliefE2eCopies` is an
+   * array, the text is pushed into it instead. Only the e2e specs set it; inert in normal use.
+   */
+  async copyText(text: string): Promise<void> {
+    const sink = (window as unknown as { __reliefE2eCopies?: unknown }).__reliefE2eCopies;
+    if (Array.isArray(sink)) {
+      sink.push(text);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (error) {
+      throw new Error(messageOf(error));
+    }
+  }
+
+  addReviewNote(range: string, note: NewReviewNote): Promise<ReviewNote> {
+    return this.command<ReviewNote>('add_review_note', { range, note });
+  }
+
+  updateReviewNote(range: string, note: ReviewNote): Promise<void> {
+    return this.command<void>('update_review_note', { range, note });
+  }
+
+  deleteReviewNote(range: string, id: number): Promise<void> {
+    return this.command<void>('delete_review_note', { range, id });
+  }
+
   /** What was marked seen in a range (empty when never saved). */
   reviewState(range: string): Promise<ReviewState> {
     return this.command<ReviewState>('review_state', { range });
@@ -137,6 +231,16 @@ export class ReliefApiService {
   /** Saves what is marked seen in a range. */
   setReviewState(range: string, state: ReviewState): Promise<void> {
     return this.command<void>('set_review_state', { range, state });
+  }
+
+  /** The nodes hidden from the map, whatever the range (nothing hidden when never saved). */
+  viewState(): Promise<ViewState> {
+    return this.command<ViewState>('view_state');
+  }
+
+  /** Saves the nodes hidden from the map. */
+  setViewState(state: ViewState): Promise<void> {
+    return this.command<void>('set_view_state', { state });
   }
 
   /** The comparison to open with: the opening range, else the saved defaults, else the working tree against main. */
@@ -154,6 +258,15 @@ export class ReliefApiService {
     return this.command<string>('code', { node, side, range });
   }
 
+  /** The identifiers of a file or symbol that refer to other nodes of the graph, on one side. */
+  codeReferences(
+    node: string,
+    side: 'base' | 'head',
+    range: string | null = null,
+  ): Promise<CodeReference[]> {
+    return this.command<CodeReference[]>('code_references', { node, side, range });
+  }
+
   /** Where the source files of an edge use what they import from its target, on one side. */
   edgeUsages(
     from: string,
@@ -167,6 +280,68 @@ export class ReliefApiService {
   /** Opens the embedded user docs (second window) in `fr` or `en`. */
   openDocs(lang: 'en' | 'fr'): Promise<void> {
     return this.command<void>('open_docs', { lang });
+  }
+
+  /** Opens a panel in its own window (`geometry`: where it was; null on the main screen). */
+  openPanelWindow(panel: PanelId, title: string, geometry: WindowGeometry | null): Promise<void> {
+    return this.command<void>('open_panel_window', { panel, title, geometry });
+  }
+
+  /** Closes the window of a panel. */
+  closePanelWindow(panel: PanelId): Promise<void> {
+    return this.command<void>('close_panel_window', { panel });
+  }
+
+  /** Brings the window of a panel to the front. */
+  focusPanelWindow(panel: PanelId): Promise<void> {
+    return this.command<void>('focus_panel_window', { panel });
+  }
+
+  /** The screens, in logical pixels. */
+  async screens(): Promise<Screen[]> {
+    try {
+      const monitors = await availableMonitors();
+      return monitors.map((m) => {
+        const position = m.position.toLogical(m.scaleFactor);
+        const size = m.size.toLogical(m.scaleFactor);
+        return { x: position.x, y: position.y, width: size.width, height: size.height };
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  /** The main window shares its UI state with the detached panels. */
+  emitUiState(state: UiState): Promise<void> {
+    return emit('ui-state', state);
+  }
+
+  onUiState(handler: (state: UiState) => void): Promise<() => void> {
+    return listen<UiState>('ui-state', (event) => handler(event.payload));
+  }
+
+  /** A detached panel asks the main window to change something. */
+  emitUiIntent(intent: UiIntent): Promise<void> {
+    return emit('ui-intent', intent);
+  }
+
+  onUiIntent(handler: (intent: UiIntent) => void): Promise<() => void> {
+    return listen<UiIntent>('ui-intent', (event) => handler(event.payload));
+  }
+
+  /** A detached panel window was closed (by the user or by the main window). */
+  onPanelWindowClosed(handler: (panel: PanelId) => void): Promise<() => void> {
+    return listen<PanelId>('panel-window-closed', (event) => handler(event.payload));
+  }
+
+  /** A detached panel window moved or was resized. */
+  onPanelWindowGeometry(
+    handler: (panel: PanelId, geometry: WindowGeometry) => void,
+  ): Promise<() => void> {
+    return listen<WindowGeometry & { panel: PanelId }>('panel-window-geometry', (event) => {
+      const { panel, ...geometry } = event.payload;
+      handler(panel, geometry);
+    });
   }
 
   /** The repositories and workspaces opened before, most recent first. */

@@ -1,0 +1,6 @@
+# The docs repository of the `shop-scope` workspace: it has no change in the range and no edge
+# to or from the other repositories (the "unlinked" one).
+commits:
+  - id: base
+    message: "chore: docs site"
+    date: "2024-05-01T09:45:00Z"

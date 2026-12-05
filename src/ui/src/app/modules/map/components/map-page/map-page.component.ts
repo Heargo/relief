@@ -33,9 +33,22 @@ import { SignalsSectionComponent } from '../../../review/components/signals-sect
 import { StructuralOverviewComponent } from '../../../review/components/structural-overview/structural-overview.component';
 import { aggregateEdgeStatus, edgeStatus } from '../../../review/helpers/diff-layer.logic';
 import { ImpactBusiness } from '../../../review/business/impact.business';
+import { PathBusiness } from '../../../review/business/path.business';
+import { PathSectionComponent } from '../../../review/components/path-section/path-section.component';
+import { keepsPath, pathMarks } from '../../../review/helpers/path.logic';
 import { RangePickerBusiness } from '../../../review/business/range-picker.business';
 import { RangePickerComponent } from '../../../review/components/range-picker/range-picker.component';
 import { ReloadBusiness } from '../../../review/business/reload.business';
+import { ReviewNotesBusiness } from '../../../review/business/review-notes.business';
+import { NoteFormComponent } from '../../../review/components/note-form/note-form.component';
+import { NotesSectionComponent } from '../../../review/components/notes-section/notes-section.component';
+import {
+  idParent,
+  isCompleteGraph,
+  noteBadges,
+  withVanished,
+} from '../../../review/helpers/review-notes.logic';
+import type { NoteKind, ReviewSummary } from '../../../../core/models/contract';
 import { ReadingOrderBusiness } from '../../../review/business/reading-order.business';
 import { ReadingOrderSectionComponent } from '../../../review/components/reading-order-section/reading-order-section.component';
 import { LayersSectionComponent } from '../../../review/components/layers-section/layers-section.component';
@@ -44,6 +57,11 @@ import { ImpactSectionComponent } from '../../../review/components/impact-sectio
 import { hasStructuralChange } from '../../../review/helpers/diff-panel.logic';
 import { scopeDiff } from '../../../review/helpers/commit-replay.logic';
 import { impactMarks } from '../../../review/helpers/impact.logic';
+import { InspectorBusiness } from '../../business/inspector.business';
+import { impactStats, nodeChangeSummary } from '../../helpers/inspector.logic';
+import { whereAmI } from '../../../review/helpers/orientation.logic';
+import { filePart, shortName, systemPathOf } from '../../../review/helpers/reading-rows.logic';
+import { nodeLabel, symbolStatusCounts } from '../../../review/helpers/review-summary.logic';
 import { RulesBusiness } from '../../../rules/business/rules.business';
 import { RuleBoxComponent } from '../../../rules/components/rule-box/rule-box.component';
 import { RulesSectionComponent } from '../../../rules/components/rules-section/rules-section.component';
@@ -63,7 +81,14 @@ import { RiskBusiness } from '../../../explore/business/risk.business';
 import { HotspotsSectionComponent } from '../../../explore/components/hotspots-section/hotspots-section.component';
 import { hotspots, riskLevel, riskMap } from '../../../explore/helpers/risk.logic';
 import { MapBusiness } from '../../business/map.business';
+import { REPO_SCOPES, type RepoState } from '../../helpers/repo-scope.logic';
 import { PanelsBusiness } from '../../business/panels.business';
+import {
+  type PanelId,
+  PanelWindowsBusiness,
+  type UiIntent,
+} from '../../business/panel-windows.business';
+import { uiState } from '../../helpers/ui-state.logic';
 import { RepoComparisonsBusiness } from '../../business/repo-comparisons.business';
 import { RepoComparisonsComponent } from '../repo-comparisons/repo-comparisons.component';
 import { RepoBusiness } from '../../business/repo.business';
@@ -80,16 +105,19 @@ import {
   isTypingTarget,
   keyLabel,
   mouseHistoryMove,
+  GESTURES,
   SHORTCUTS,
 } from '../../helpers/shortcuts.logic';
 import { EdgeHeadComponent } from '../edge-head/edge-head.component';
 import { InspectorHeaderComponent } from '../inspector-header/inspector-header.component';
 import { NodeEdgesComponent } from '../node-edges/node-edges.component';
 import { MapCanvasComponent } from '../map-canvas/map-canvas.component';
+import { MinimapComponent } from '../minimap/minimap.component';
 import { NodePanelComponent } from '../node-panel/node-panel.component';
 import { EdgeUsagesComponent } from '../edge-usages/edge-usages.component';
 import { EdgeUsagesBusiness } from '../../business/edge-usages.business';
 import { hasCodeUsages } from '../../helpers/edge-usages.logic';
+import { markHiddenReading } from '../../helpers/hidden.logic';
 
 /** Level of the map at which the files are drawn: where a big review starts. */
 const CHANGED_FILES_LEVEL = 2;
@@ -102,6 +130,7 @@ const CHANGED_FILES_LEVEL = 2;
     RangePickerComponent,
     InputText,
     MapCanvasComponent,
+    MinimapComponent,
     NodePanelComponent,
     EdgeUsagesComponent,
     InspectorHeaderComponent,
@@ -112,6 +141,7 @@ const CHANGED_FILES_LEVEL = 2;
     DiffPanelComponent,
     SignalsSectionComponent,
     ImpactSectionComponent,
+    PathSectionComponent,
     LayersSectionComponent,
     RuleBoxComponent,
     RulesSectionComponent,
@@ -120,18 +150,24 @@ const CHANGED_FILES_LEVEL = 2;
     ExploreSectionComponent,
     HotspotsSectionComponent,
     RepoComparisonsComponent,
+    NotesSectionComponent,
+    NoteFormComponent,
   ],
   providers: [
     RepoBusiness,
     WelcomeBusiness,
     SubgraphBusiness,
     PanelsBusiness,
+    PanelWindowsBusiness,
     MapBusiness,
     EdgeUsagesBusiness,
     DiffBusiness,
     ReviewSummaryBusiness,
     ImpactBusiness,
+    InspectorBusiness,
+    PathBusiness,
     ReadingOrderBusiness,
+    ReviewNotesBusiness,
     ReloadBusiness,
     RangePickerBusiness,
     RepoComparisonsBusiness,
@@ -140,7 +176,7 @@ const CHANGED_FILES_LEVEL = 2;
     CoChangeBusiness,
   ],
   templateUrl: './map-page.component.html',
-  styleUrl: './map-page.component.scss',
+  styleUrls: ['./map-page.component.scss', './map-page-left-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapPageComponent implements OnInit {
@@ -149,12 +185,28 @@ export class MapPageComponent implements OnInit {
   protected readonly usages = inject(EdgeUsagesBusiness);
   protected readonly subgraph = inject(SubgraphBusiness);
   protected readonly panels = inject(PanelsBusiness);
+  protected readonly windows = inject(PanelWindowsBusiness);
   protected readonly review = inject(DiffBusiness);
   protected readonly overview = inject(ReviewSummaryBusiness);
   protected readonly impactState = inject(ImpactBusiness);
+  protected readonly inspector = inject(InspectorBusiness);
+  /** The overview while the summary loads: its tiles are there, at zero. */
+  protected readonly emptySummary: ReviewSummary = {
+    addedFiles: [],
+    couplingsAdded: [],
+    couplingsRemoved: [],
+    formatOnlyFiles: [],
+    movedFiles: [],
+    outOfDiff: [],
+    removedFiles: [],
+    signatures: [],
+    violations: [],
+  };
+  protected readonly pathState = inject(PathBusiness);
   protected readonly reading = inject(ReadingOrderBusiness);
+  protected readonly notes = inject(ReviewNotesBusiness);
   protected readonly reloader = inject(ReloadBusiness);
-  private readonly rangePicker = inject(RangePickerBusiness);
+  protected readonly rangePicker = inject(RangePickerBusiness);
   protected readonly repoComparisons = inject(RepoComparisonsBusiness);
   protected readonly ruleState = inject(RulesBusiness);
   protected readonly riskState = inject(RiskBusiness);
@@ -166,6 +218,7 @@ export class MapPageComponent implements OnInit {
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   protected readonly shortcuts = SHORTCUTS;
+  protected readonly gestures = GESTURES;
   protected readonly keyLabel = keyLabel;
   protected readonly query = signal('');
   protected readonly searchOpen = signal(false);
@@ -182,6 +235,34 @@ export class MapPageComponent implements OnInit {
     const snapshot = this.repo.snapshot();
     return this.repo.meta()?.workspace && snapshot ? repoBoxes(snapshot.graph) : [];
   });
+
+  protected readonly repoScopes = REPO_SCOPES;
+  private readonly openGroups = signal<ReadonlySet<RepoState>>(new Set(['touched', 'linked']));
+
+  /** The repositories of the workspace grouped by state for the left panel. */
+  protected readonly repoGroups = computed(() => {
+    const statuses = this.map.repoStatuses();
+    const states: RepoState[] = ['touched', 'linked', 'unlinked'];
+    return {
+      all: statuses.length,
+      groups: states.map((state) => ({
+        state,
+        rows: statuses.filter((r) => r.state === state),
+      })),
+    };
+  });
+
+  protected isGroupOpen(state: RepoState): boolean {
+    return this.openGroups().has(state);
+  }
+
+  protected toggleGroup(state: RepoState): void {
+    this.openGroups.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(state)) next.add(state);
+      return next;
+    });
+  }
 
   /** The repository whose label editor is open. */
   protected readonly editingRepo = signal<string | null>(null);
@@ -225,10 +306,19 @@ export class MapPageComponent implements OnInit {
 
   /** What the map paints for the impact of the selected node. */
   protected readonly impactMarks = computed(() => {
-    const id = this.map.selectedNodeId();
+    const id = this.map.selectedNodeId() ? this.impactState.seedId() : null;
     const impact = this.impactState.impact();
     const snapshot = this.repo.snapshot();
-    return id && impact && snapshot ? impactMarks(snapshot.graph, id, impact) : null;
+    return id && impact && snapshot
+      ? impactMarks(snapshot.graph, id, impact, this.impactState.depth())
+      : null;
+  });
+
+  /** What the map paints for the path between the selection and another node. */
+  protected readonly pathMarks = computed(() => {
+    const steps = this.pathState.result()?.steps;
+    const snapshot = this.repo.snapshot();
+    return steps && snapshot ? pathMarks(snapshot.graph, steps) : null;
   });
 
   /** Every violation of the range, introduced and existing. */
@@ -276,6 +366,17 @@ export class MapPageComponent implements OnInit {
     const kind = id ? this.map.info(id)?.kind : undefined;
     return kind ? this.language.t(`map.kinds.${kind}`) : '';
   });
+  /** Where the inspected thing is: the path of the file of a node, the two ends of an edge. */
+  protected readonly inspectorCrumb = computed(() => {
+    const bundle = this.map.selectedBundle();
+    if (bundle) return this.map.label(bundle.box);
+    const edge = this.map.selectedEdge();
+    if (edge) return `${this.map.label(edge.from)} → ${this.map.label(edge.to)}`;
+    const id = this.map.selectedNodeId();
+    if (!id) return '';
+    const { path } = filePart(id);
+    return path !== id ? path : this.map.label(id);
+  });
   protected readonly edgeHeuristic = computed(
     () => this.map.selectedEdge()?.links.some((l) => l.precision === 'syntactic') ?? false,
   );
@@ -310,6 +411,12 @@ export class MapPageComponent implements OnInit {
     const snapshot = this.repo.snapshot();
     return snapshot ? overviewOf(snapshot) : null;
   });
+  /** The kinds of links of the repository, as one line: "12 imports · 8 calls". */
+  protected linkLine(overview: { links: Record<string, number> }): string {
+    return Object.entries(overview.links)
+      .map(([kind, count]) => `${count} ${this.language.t(`explore.overview.linkKinds.${kind}`)}`)
+      .join(' · ');
+  }
   /** The riskiest symbols of the head. */
   protected readonly hotspotRows = computed(() => {
     const snapshot = this.repo.snapshot();
@@ -327,6 +434,24 @@ export class MapPageComponent implements OnInit {
     const id = this.map.selectedNodeId();
     return (id && this.riskState.metrics()[id]) || null;
   });
+  /** The three figures of the inspector; none until the impact of the node is loaded. */
+  protected readonly selectedImpactStats = computed(() => {
+    const impact = this.impactState.impact();
+    return impact ? impactStats(impact.reached) : null;
+  });
+  /** What the diff changes in the selected node (nothing outside the review mode). */
+  protected readonly selectedChange = computed(() =>
+    nodeChangeSummary(
+      this.review.reviewMode() ? (this.panelView()?.diff.diff ?? null) : null,
+      this.map.selectedNodeId() ?? '',
+    ),
+  );
+  /** The diff view of the panel when the node has a change to show in review; else null. */
+  protected diffViewOf(id: string) {
+    const view = this.review.reviewMode() ? this.panelView() : null;
+    return view?.has(id) ? view : null;
+  }
+  protected readonly hiddenLabel = nodeLabel;
   protected readonly labelOf = (id: string): string => this.map.label(id);
 
   /** What the step-by-step reading keeps sharp; null while it is off. */
@@ -348,11 +473,59 @@ export class MapPageComponent implements OnInit {
     return focusSet(snapshot.graph, changed);
   });
 
+  /** The reading entries inside a hidden node: they stay in the list, marked hidden. */
+  protected readonly hiddenReadingIds = computed(
+    () =>
+      new Set(
+        markHiddenReading(this.map.sourceGraphSignal(), this.map.hidden(), this.reading.items())
+          .filter((m) => m.hidden)
+          .map((m) => m.item.id),
+      ),
+  );
+
+  /** Selects a reading entry; a hidden one is shown again first. */
+  protected selectReading(id: string): void {
+    if (!this.map.isHidden(id)) {
+      this.map.selectResult(id);
+      return;
+    }
+    void this.map.reveal(id).then(() => this.map.selectResult(id));
+  }
+
   /** The ids of the entries of the list that are seen, for the boxes. */
   protected readonly seenIds = computed(() => {
     const ids = this.reading.ids().flatMap((id) => [id, ...(this.reading.groupOf(id) ?? [])]);
     return new Set(ids.filter((id) => this.reading.isSeen(id)));
   });
+
+  /** The diff line under the pointer: `c` writes a note on it. */
+  protected readonly hoveredLine = signal<{ node: string; line: number } | null>(null);
+
+  /** Open notes by node, rolled up into the boxes that hold them. */
+  protected readonly noteBadges = computed(() => {
+    const parents = new Map(
+      (this.repo.snapshot()?.graph.nodes ?? []).map((n) => [n.id, n.parent ?? null]),
+    );
+    // A node missing from a truncated graph still rolls up along its id (`parent::kind:name`).
+    const parentOf = (id: string): string | null =>
+      parents.has(id) ? (parents.get(id) ?? null) : idParent(id);
+    return noteBadges(this.notes.notes(), parentOf);
+  });
+
+  /**
+   * The notes of the left bar; the ones whose node is gone from the graph stay listed, marked
+   * as vanished only when the graph is complete (a subgraph cannot tell).
+   */
+  protected readonly shownNotes = computed(() => {
+    const nodes = this.repo.snapshot()?.graph.nodes ?? [];
+    const shown = this.notes.shown();
+    if (!isCompleteGraph(nodes)) return shown.map((n) => ({ ...n, vanished: false }));
+    return withVanished(shown, new Set(nodes.map((n) => n.id)));
+  });
+
+  protected onNoteSave(note: { kind: NoteKind; text: string }): void {
+    void this.notes.add(note.kind, note.text);
+  }
 
   /** Files that make the same change; only in review mode, where the diff is read. */
   protected readonly repeated = computed(() =>
@@ -396,6 +569,30 @@ export class MapPageComponent implements OnInit {
   });
 
   constructor() {
+    // Coming back to the review shows the reading line again for a few seconds.
+    let wasReview = false;
+    effect(() => {
+      const on = this.review.reviewMode();
+      if (on && !wasReview) untracked(() => this.rangePicker.flash());
+      wasReview = on;
+    });
+    // The detached panels are views of this state: it is shown to them at each change.
+    effect(() => {
+      const state = uiState(
+        this.map.selectedNodeId(),
+        this.review.range(),
+        {
+          diff: this.review.showDiffLayer(),
+          focus: this.review.focusLayer(),
+          impact: this.impactState.layer(),
+          rules: this.ruleState.layer(),
+          risk: this.riskState.layer(),
+          'co-change': this.coChangeState.layer(),
+        },
+        this.reading.current() ?? this.reading.entry(),
+      );
+      untracked(() => this.windows.publish(state));
+    });
     // A label that no longer exists leaves the active filter.
     effect(() => {
       const available = this.repo.availableLabels();
@@ -404,10 +601,18 @@ export class MapPageComponent implements OnInit {
       const kept = pruneLabels(chosen, available);
       if (kept.length !== chosen.length) untracked(() => this.map.setLabelFilter(kept));
     });
-    // The unchanged edges layer has a default and a memory per mode.
+    // The unchanged edges layer has a default and a memory per mode, and so does the tab.
     effect(() => {
       const review = this.review.reviewMode();
-      untracked(() => this.map.setReviewMode(review));
+      untracked(() => {
+        this.map.setReviewMode(review);
+        this.inspector.setReviewMode(review);
+      });
+    });
+    // The tab of the inspector stays while the selection moves.
+    effect(() => {
+      const id = this.map.selectedNodeId();
+      untracked(() => this.inspector.selectNode(id));
     });
     // The usages follow the selected edge.
     effect(() => {
@@ -457,7 +662,23 @@ export class MapPageComponent implements OnInit {
     effect(() => {
       const id = this.map.selectedNodeId();
       const range = this.review.range();
-      untracked(() => void this.impactState.load(id, range));
+      untracked(() => {
+        if (id && range === this.impactRange && this.impactState.keeps(id)) return;
+        this.impactRange = range;
+        void this.impactState.load(id, range);
+      });
+    });
+    // The path belongs to the selection it was asked from.
+    effect(() => {
+      const id = this.map.selectedNodeId();
+      untracked(() => {
+        if (!keepsPath(this.pathState.result(), id)) this.pathState.clear();
+      });
+    });
+    // The path follows the "via HTTP" setting.
+    effect(() => {
+      const followHttp = this.impactState.followHttp();
+      untracked(() => void this.pathState.reload(followHttp));
     });
     // The metrics follow the displayed ref.
     effect(() => {
@@ -488,8 +709,15 @@ export class MapPageComponent implements OnInit {
         untracked(() => {
           void this.overview.load(range);
           void this.reading.load(range, this.review.diff()?.diff.base);
+          void this.notes.load(range);
         });
       }
+    });
+    // The note form belongs to the selection it was opened on.
+    effect(() => {
+      this.map.selectedNodeId();
+      this.map.selectedEdge();
+      untracked(() => this.notes.closeForm());
     });
   }
 
@@ -512,6 +740,14 @@ export class MapPageComponent implements OnInit {
   protected start(): Promise<void> {
     return this.repo.load().then(() => {
       if (this.repo.noSession()) return;
+      const name = this.repo.repoName();
+      if (name) {
+        // The detached panels are an extra: the map works without them.
+        void this.windows
+          .start(name, (intent) => this.applyIntent(intent))
+          .then(() => this.windows.trackGeometry())
+          .catch(() => undefined);
+      }
       // The page is stable once the map is drawn, not as soon as the diff is read.
       const done = this.pending.add();
       return this.review
@@ -526,6 +762,33 @@ export class MapPageComponent implements OnInit {
         })
         .finally(done);
     });
+  }
+
+  /** What a detached panel asks for: the main window applies it, the core records "seen". */
+  private applyIntent(intent: UiIntent): void {
+    switch (intent.kind) {
+      case 'select':
+        this.selectReading(intent.node);
+        break;
+      case 'mark-seen':
+      case 'toggle-seen': {
+        const { node } = intent;
+        if (!this.reading.has(node)) break;
+        if (intent.kind === 'toggle-seen' || !this.reading.isSeen(node)) this.reading.toggle(node);
+        // The views read "seen" from the core: tell them once it is written.
+        void this.reading.whenSaved().then(() => this.windows.republish());
+        break;
+      }
+      case 'next':
+        this.onReading('next');
+        break;
+    }
+  }
+
+  /** Opens the panel in its own window, or attaches it again. */
+  protected togglePanel(panel: PanelId): void {
+    if (this.windows.isDetached(panel)) void this.windows.attach(panel);
+    else void this.windows.detach(panel);
   }
 
   /** The menu entry "Open a repository": folder picker, then the map of the chosen one. */
@@ -608,6 +871,19 @@ export class MapPageComponent implements OnInit {
       case 'reading':
         this.onReading(action.move);
         break;
+      case 'back-to-entry':
+        this.backToEntry();
+        break;
+      case 'note': {
+        const line = this.hoveredLine();
+        const current = this.map.selectedNodeId();
+        if (line) this.notes.openForm(line.node, null, line.line);
+        else if (current) this.notes.openForm(current);
+        break;
+      }
+      case 'detach':
+        this.togglePanel(action.panel);
+        break;
       case 'escape':
         this.map.escape();
         break;
@@ -619,20 +895,31 @@ export class MapPageComponent implements OnInit {
     void this.impactState.load(this.map.selectedNodeId(), this.review.range());
   }
 
-  protected onReading(move: 'next' | 'previous' | 'seen'): void {
+  protected onReading(move: 'next' | 'seen-next' | 'previous' | 'seen'): void {
     const current = this.map.selectedNodeId();
     if (this.reading.mode() === 'commit' && move !== 'seen') {
-      this.reading.stepCommit(move === 'next' ? 1 : -1);
+      if (move === 'seen-next') this.reading.markCommitSeenAndNext();
+      else this.reading.stepCommit(move === 'previous' ? -1 : 1);
+      return;
+    }
+    if (move === 'seen-next') {
+      const next = this.reading.markSeenAndNext(
+        current && this.reading.has(current) ? current : null,
+      );
+      if (next) this.selectReading(next);
       return;
     }
     if (move === 'seen') {
-      if (current && this.reading.has(current)) this.reading.toggle(current);
+      if (!current) return;
+      if (this.reading.has(current)) this.reading.toggle(current);
+      else if (this.review.reviewMode() && !this.diffNodeIds().has(current))
+        this.reading.toggleVerified(current);
       return;
     }
     const target = this.reading.stepByStep()
       ? this.reading.stepCurrent(move === 'next' ? 1 : -1)
       : this.reading.step(current, move === 'next' ? 1 : -1);
-    if (target) this.map.selectResult(target);
+    if (target) this.selectReading(target);
   }
 
   protected selectRule(ruleId: string): void {
@@ -640,11 +927,124 @@ export class MapPageComponent implements OnInit {
     if (edge) this.map.selectFineEdge(edge);
   }
 
+  private impactRange: string | null = null;
+
+  /** The ids of the nodes the diff touches. */
+  protected readonly diffNodeIds = computed(
+    () => new Set((this.review.activeDiff()?.diff.nodes ?? []).map((n) => n.id)),
+  );
+
+  /** Where the selected node stands against the reading entry; null outside the review mode. */
+  protected readonly orientation = computed(() => {
+    const id = this.map.selectedNodeId();
+    const snapshot = this.repo.snapshot();
+    if (!id || !snapshot || !this.review.reviewMode() || !this.review.activeDiff()) return null;
+    const where = whereAmI(snapshot.graph, this.diffNodeIds(), id, this.reading.entry());
+    if (where.inDiff) {
+      return {
+        inDiff: true,
+        hops: null,
+        relation: null,
+        key: 'review.orientation.inDiff',
+        params: {},
+      };
+    }
+    const entry = this.entryLabel();
+    const known = where.hops !== null && where.relation !== null && entry !== null;
+    return {
+      inDiff: false,
+      hops: where.hops,
+      relation: where.relation,
+      key: known ? `review.orientation.${where.relation}` : 'review.orientation.outOfDiff',
+      params: { count: where.hops, name: entry?.name, position: entry?.count },
+    };
+  });
+
+  /** "(3/14)" of the reading entry, for the orientation line and the back button. */
+  protected readonly entryLabel = computed(() => {
+    const entry = this.reading.entry();
+    const position = this.reading.entryPosition();
+    return entry && position
+      ? { name: nodeLabel(entry), count: `${position.index}/${position.total}` }
+      : null;
+  });
+
+  protected backToEntry(): void {
+    const entry = this.reading.entry();
+    if (entry) this.map.selectResult(entry);
+  }
+
+  /** The Display block of the left panel, folded until opened. */
+  protected readonly displayOpen = signal(false);
+
+  /** The stacked bar of the PR card: the non-empty statuses of the changed symbols. */
+  protected readonly statusSegments = computed(() => {
+    const counts = symbolStatusCounts(this.review.diff()?.diff.nodes ?? []);
+    return (['added', 'modified', 'removed', 'moved'] as const)
+      .map((status) => ({ status, count: counts[status] }))
+      .filter((segment) => segment.count > 0);
+  });
+
+  /** The entry of the sticky bar: the selected one when it is listed, else the first unseen. */
+  protected readonly barCurrent = computed<string | null>(() => {
+    const selected = this.map.selectedNodeId();
+    if (selected && this.reading.has(selected)) return selected;
+    return this.reading.ids().find((id) => !this.reading.isSeen(id)) ?? null;
+  });
+
+  /** The entry of the sticky bar as read there: its place in the order and its short name. */
+  protected readonly barLabel = computed<string | null>(() => {
+    const id = this.barCurrent();
+    if (!id) return null;
+    return `${this.reading.ids().indexOf(id) + 1}. ${shortName(id)}`;
+  });
+  protected readonly barTitle = computed(() => {
+    const id = this.barCurrent();
+    return id ? nodeLabel(id) : '';
+  });
+
+  /** The commits of the range, for the figures line of the PR card. */
+  protected readonly commitCount = computed(
+    () => this.rangePicker.count() ?? this.reading.commitRows().length,
+  );
+
+  /** The system folder of an entry of the reading order, the key of its group. */
+  protected readonly systemOf = computed(() => {
+    const snapshot = this.repo.snapshot();
+    return snapshot ? systemPathOf(snapshot.graph) : () => null;
+  });
+
+  /** The branch under the repository name; none while the working tree is the source. */
+  protected readonly branchRef = computed(() => {
+    const ref = this.repo.ref();
+    return ref && ref !== 'WORKTREE' && ref !== 'INDEX' ? ref : null;
+  });
+
+  protected skipCurrent(): void {
+    const target = this.reading.step(this.barCurrent(), 1);
+    if (target) this.selectReading(target);
+  }
+
+  protected seenNextCurrent(): void {
+    const current = this.barCurrent();
+    if (!current) return;
+    const next = this.reading.markSeenAndNext(current);
+    if (next) this.selectReading(next);
+  }
+
+  /** Toggles the seen mark of the selected node: an entry of the order, else a verified caller. */
+  protected markSelectedSeen(): void {
+    const current = this.map.selectedNodeId();
+    if (!current) return;
+    if (this.reading.has(current)) this.reading.toggle(current);
+    else if (this.review.reviewMode()) this.reading.toggleVerified(current);
+  }
+
   protected markSeenAndNext(): void {
     const current = this.map.selectedNodeId();
     if (!current || !this.reading.has(current)) return;
     const next = this.reading.markSeenAndNext(current);
-    if (next) this.map.selectResult(next);
+    if (next) this.selectReading(next);
   }
 
   protected onQuery(value: string): void {
@@ -739,6 +1139,19 @@ export class MapPageComponent implements OnInit {
     if (!move) return;
     event.preventDefault();
     this.moveInHistory(move);
+  }
+
+  /** A linked identifier of the code: select and frame its node, or `Ctrl` + click: queue it. */
+  protected onCodeReference(click: { target: string; keepReading: boolean }): void {
+    if (click.keepReading) this.map.queueVisit(click.target);
+    else this.map.selectResult(click.target);
+  }
+
+  /** `Shift` + click on a node: the path from the selection to it. */
+  protected onPathTo(target: string): void {
+    const from = this.map.selectedNodeId();
+    if (!from || from === target) return;
+    void this.pathState.load(from, target, this.impactState.followHttp(), this.review.range());
   }
 
   private moveInHistory(move: 'back' | 'forward'): void {

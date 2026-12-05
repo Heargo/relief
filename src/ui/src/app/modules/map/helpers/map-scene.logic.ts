@@ -1,5 +1,12 @@
 import type { DiffStatus } from '../../review/helpers/diff-layer.logic';
-import { impactState, onImpactPath, type ImpactMarks } from '../../review/helpers/impact.logic';
+import type { NoteBadge } from '../../review/helpers/review-notes.logic';
+import {
+  impactState,
+  onImpactPath,
+  outlineIntensity,
+  type ImpactMarks,
+} from '../../review/helpers/impact.logic';
+import { onPathEdge, type PathMarks } from '../../review/helpers/path.logic';
 import type { ReadingNodeState } from '../../review/business/reading-order.business';
 import type { CoChangeLine, EdgeLine, VisibleNode } from '../business/map.business';
 import {
@@ -14,6 +21,8 @@ import { closedLabelVisible, headerLayout, type HeaderLabel } from './header.log
 import type { NodeInfo } from './node-info.logic';
 import type { TestedBy } from './test-edges.logic';
 import { nodeContent, sizeClass, type NodeContent } from './node-content.logic';
+import type { LaidOutLane } from './layout.logic';
+import { laneCount, repoHeader } from './repo-lanes.logic';
 
 /** A rectangle in world units. */
 export interface SceneRect {
@@ -35,13 +44,23 @@ export interface SceneNode {
   intensity: number | null;
   oldLocation: boolean;
   badges: string[];
+  /** A repository linked to the change (no change of its own): dotted border. */
+  dashed?: boolean;
   counts: NodeContent['counts'];
   sub: string | null;
   /** Labels of a repository box, empty elsewhere. */
   tags?: string[];
+  /** A repository box too small on screen for more than its name, drawn smaller. */
+  compact?: boolean;
   impact: 'hit' | 'box' | 'dim' | null;
+  /** The node (or a box around one) is a step of the path between two nodes. */
+  onPath?: boolean;
   impactCount: number;
+  /** Outline strength of a reached node, 1 (direct) fading with depth. */
+  impactStrength?: number;
   reading: ReadingNodeState | null;
+  /** A node outside the diff the reviewer marked verified: dimmed, with a tick. */
+  verified?: boolean;
   flagged: boolean;
   loading: boolean;
   risk: number | null;
@@ -54,6 +73,12 @@ export interface SceneNode {
   testedBy?: TestedBy | null;
   /** "×N identical" on the representative of a group of repeated changes, null without. */
   repeated?: { count: number } | null;
+  /** Open review notes on the node or below it (kind = most serious), null without. */
+  notes?: NoteBadge | null;
+  /** The user ordered the children of this container by hand ("manual order"). */
+  manual?: boolean;
+  /** Added after the order was made: it comes last, with the "new" chip. */
+  fresh?: boolean;
   emphasis: NodeEmphasis | null;
   rect: SceneRect;
   /** Height in pixels of the header of an open container, 0 for the others. */
@@ -74,6 +99,8 @@ export interface SceneEdge {
   merged: boolean;
   coChange: boolean;
   impactPath: boolean;
+  /** The edge joins two consecutive steps of the path between two nodes. */
+  onPath?: boolean;
   violation: 'new' | 'old' | null;
   emphasis: EdgeEmphasis;
   /** Outside the step-by-step neighbourhood: painted much lighter. */
@@ -113,14 +140,26 @@ export interface SceneBundle {
   label: { text: string };
 }
 
+/** A lane of the Repos level: its title and count are drawn above it. */
+export interface SceneLane {
+  id: string;
+  title: string;
+  count: string;
+  rect: SceneRect;
+  repos: string[];
+}
+
 export interface MapScene {
   nodes: SceneNode[];
+  lanes?: SceneLane[];
   edges: SceneEdge[];
   bundles?: SceneBundle[];
 }
 
 export interface MapSceneInput {
   nodes: readonly VisibleNode[];
+  /** The lanes of the Repos level, as laid out. */
+  lanes?: readonly LaidOutLane[];
   edgeLines: readonly EdgeLine[];
   mergedEdgeLines: readonly EdgeLine[];
   coChangeLines: readonly CoChangeLine[];
@@ -134,6 +173,7 @@ export interface MapSceneInput {
   info: (id: string) => NodeInfo | undefined;
   t: (key: string, params?: Record<string, unknown>) => string;
   impact: ImpactMarks | null;
+  path?: PathMarks | null;
   reading: ((id: string) => ReadingNodeState | null) | null;
   focus: ReadonlySet<string> | null;
   /** Step-by-step reading: the sharp edges (`edgeKey`); the others are faded. Null when off. */
@@ -151,6 +191,14 @@ export interface MapSceneInput {
   tests?: { isTest: (id: string) => boolean; badges: ReadonlyMap<string, TestedBy> };
   /** Repeated changes: the group size by representative, and the other members (faded). */
   repeated?: { counts: ReadonlyMap<string, number>; faded: ReadonlySet<string> };
+  /** The repositories linked to the change: a dotted border and the badge. */
+  linkedRepos?: ReadonlySet<string>;
+  /** Open review notes by node, rolled up into the boxes. */
+  notes?: ReadonlyMap<string, NoteBadge>;
+  /** The containers ordered by hand. */
+  manual?: ReadonlySet<string>;
+  /** The nodes that came after the order was made. */
+  fresh?: ReadonlySet<string>;
   /** Width in pixels of a text in a CSS font; the component measures with a canvas. */
   measureLabel?: (text: string, font: string) => number;
 }
@@ -208,6 +256,16 @@ export function buildMapScene(input: MapSceneInput): MapScene & { bundles: Scene
     for (const br of b.branches) ofEdge.set(edgeKey(br.from, br.to), { bundle: b.id, d: br.d });
   return {
     nodes: input.nodes.map((node) => sceneNode(node, input, selecting)),
+    lanes: (input.lanes ?? []).map((lane) => {
+      const { key, params } = laneCount(lane);
+      return {
+        id: lane.id,
+        title: input.t(`map.lanes.${lane.id}`),
+        count: input.t(params['count'] === 1 ? `${key}_one` : key, params),
+        rect: { x: lane.x, y: lane.y, w: lane.w, h: lane.h },
+        repos: lane.repoIds,
+      };
+    }),
     edges: [
       ...input.edgeLines.map((line) => sceneEdge(line, false, input, ofEdge)),
       ...input.mergedEdgeLines.map((line) => sceneEdge(line, true, input, ofEdge)),
@@ -244,7 +302,24 @@ function sceneNode(node: VisibleNode, input: MapSceneInput, selecting: boolean):
   const width = node.w * scale;
   const height = node.h * scale;
   const info = input.info(node.id);
-  const content = info ? nodeContent(info, node.mode, sizeClass(width)) : null;
+  const base = info ? nodeContent(info, node.mode, sizeClass(width)) : null;
+  const head =
+    info && base && info.kind === 'repo' && node.id.startsWith('repo:')
+      ? repoHeader(
+          {
+            id: node.id,
+            name: info.label,
+            branch: info.branch ?? null,
+            labels: info.labels ?? [],
+            systems: [],
+          },
+          width,
+        )
+      : null;
+  const content =
+    base && head
+      ? { ...base, sub: head.compact ? null : base.sub, tags: head.compact ? [] : base.tags }
+      : base;
   const open = node.mode === 'open' ? headerLayout(node.kind, scale) : null;
   const measure = input.measureLabel ?? estimateLabel;
   const label = info?.label ?? '';
@@ -275,18 +350,29 @@ function sceneNode(node: VisibleNode, input: MapSceneInput, selecting: boolean):
     status: mark?.status ?? null,
     intensity: mark?.intensity ?? null,
     oldLocation: mark?.oldLocation ?? false,
-    badges: mark ? [...mark.badges] : [],
+    badges: [
+      ...(mark ? mark.badges : []),
+      ...(input.linkedRepos?.has(node.id) ? [input.t('map.repoScope.linkedBadge')] : []),
+    ],
+    ...(input.linkedRepos?.has(node.id) ? { dashed: true } : {}),
     counts: content?.counts ?? [],
     sub: content?.sub ?? null,
     tags: content?.tags ?? [],
+    ...(head?.compact ? { compact: true } : {}),
     impact: state === '' ? null : state,
+    onPath: !!input.path?.scope.has(node.id),
+    impactStrength: state === 'hit' ? outlineIntensity(impact, node.id) : 0,
     impactCount: impact && state === 'box' ? (impact.counts.get(node.id) ?? 0) : 0,
     reading: input.reading?.(node.id) ?? null,
+    verified: input.reading?.(node.id)?.verified === true,
     flagged: !!input.archi?.has(node.id),
     loading: input.loading.has(node.id),
     risk: input.risk ? (input.risk.get(node.id) ?? 0) : null,
     faded: (!!input.focus && fadedNode(node.id, input)) || !!input.repeated?.faded.has(node.id),
     repeated: repeatedCount === undefined ? null : { count: repeatedCount },
+    notes: input.notes?.get(node.id) ?? null,
+    manual: input.manual?.has(node.id) || undefined,
+    fresh: input.fresh?.has(node.id) || undefined,
     test: input.tests?.isTest(node.id) ?? false,
     testedBy: input.tests?.badges.get(node.id) ?? null,
     deepFade: !!input.stepEdges && !!input.focus && fadedNode(node.id, input),
@@ -411,6 +497,7 @@ function sceneEdge(
     merged,
     coChange: false,
     impactPath: onImpactPath(input.impact, edge.from, edge.to),
+    onPath: onPathEdge(input.path ?? null, edge.from, edge.to),
     violation: violations.introduced > 0 ? 'new' : violations.existing > 0 ? 'old' : null,
     emphasis: input.emphasis.edges.get(edgeKey(edge.from, edge.to)) ?? 'normal',
     faded: edgeFaded(edge.from, edge.to, input),
@@ -436,6 +523,7 @@ function sceneCoChange({ edge, shape }: CoChangeLine, input: MapSceneInput): Sce
     merged: false,
     coChange: true,
     impactPath: false,
+    onPath: false,
     violation: null,
     emphasis: input.emphasis.edges.get(edgeKey(edge.from, edge.to)) ?? 'normal',
     faded: edgeFaded(edge.from, edge.to, input),

@@ -119,6 +119,17 @@ export function opensWithoutPath(specFile: string): boolean {
   return /^\/\/\s*@welcome\s*$/.test(second);
 }
 
+/**
+ * The command-line arguments a spec asks for with `// @args <tokens…>` in its first lines
+ * (whitespace-separated; `{repo}` stands for the repository or workspace folder of the spec).
+ * They replace the default arguments. Undefined when the line is not there.
+ */
+export function argsOf(specFile: string, repo: string): string[] | undefined {
+  const head = readFileSync(specFile.replace(/^file:\/\//, ''), 'utf8').split('\n', 6);
+  const line = head.map((l) => /^\/\/\s*@args\s+(.+?)\s*$/.exec(l)?.[1]).find(Boolean);
+  return line?.split(/\s+/).map((token) => token.replaceAll('{repo}', repo));
+}
+
 /** Spec files of a run: the `--spec` files when given, else the configured globs. */
 function specFiles(patterns: string | string[] | undefined): string[] {
   const list = [patterns ?? []].flat(2);
@@ -237,14 +248,17 @@ export function makeConfig(
         join(process.env['RELIEF_E2E_TMP'] as string, 'config', 'recents.json'),
         JSON.stringify({ entries: welcome && !several ? [{ kind: 'repo', path: repo }] : [] }),
       );
+      const custom = argsOf(specs[0] as string, repo);
       if (options)
-        options.args = welcome
-          ? []
-          : several
-            ? [repo]
-            : !workspace && name === defaultFixture && !opensWithoutRange(specs[0] as string)
-              ? [repo, range]
-              : [repo];
+        options.args = custom
+          ? custom
+          : welcome
+            ? []
+            : several
+              ? [repo]
+              : !workspace && name === defaultFixture && !opensWithoutRange(specs[0] as string)
+                ? [repo, range]
+                : [repo];
     },
     onComplete: () => stop(),
     ...overrides,

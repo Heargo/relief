@@ -1,0 +1,16 @@
+package com.acme.shop.billing;
+
+import com.acme.shop.core.Item;
+import com.acme.shop.core.Money;
+
+import java.util.List;
+
+public class PriceCalculator {
+    public Money total(List<Item> items) {
+        long sum = 0;
+        for (Item item : items) {
+            sum += item.cents();
+        }
+        return new Money(sum);
+    }
+}

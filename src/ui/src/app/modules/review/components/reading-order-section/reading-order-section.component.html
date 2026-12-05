@@ -1,85 +1,72 @@
 <section class="sec reading" data-testid="reading-order">
-  <h3>{{ 'review.reading.title' | translate }}</h3>
-  <div class="mode seg" role="group">
-    @for (value of modes; track value) {
-      <button
-        type="button"
-        [attr.data-testid]="'reading-mode-' + value"
-        [class.on]="mode() === value"
-        [attr.aria-pressed]="mode() === value"
-        (click)="modeChange.emit(value)"
-      >
-        {{ 'review.reading.' + value | translate }}
-      </button>
+  <h3>
+    {{ 'review.reading.title' | translate }}
+    <span class="r">
+      <label class="stepchk" [title]="'review.reading.stepByStepHint' | translate">
+        <input
+          type="checkbox"
+          data-testid="toggle-step-by-step"
+          [checked]="stepByStep()"
+          (change)="stepChange.emit($any($event.target).checked)"
+        />
+        {{ 'review.reading.stepByStep' | translate }}
+      </label>
+    </span>
+  </h3>
+  <div class="rohead">
+    <span class="mini-seg seg" role="group">
+      @for (value of modes; track value) {
+        <button
+          type="button"
+          [attr.data-testid]="'reading-mode-' + value"
+          [class.on]="mode() === value"
+          [attr.aria-pressed]="mode() === value"
+          (click)="modeChange.emit(value)"
+        >
+          {{ 'review.reading.' + value | translate }}
+        </button>
+      }
+    </span>
+    @if (stepByStep()) {
+      <span class="step-nav">
+        <button
+          type="button"
+          class="iconbtn"
+          data-testid="reading-previous"
+          [attr.aria-label]="'review.reading.previous' | translate"
+          (click)="move.emit('previous')"
+        >
+          ←
+        </button>
+        <button
+          type="button"
+          class="iconbtn"
+          data-testid="reading-next"
+          [attr.aria-label]="'review.reading.next' | translate"
+          (click)="move.emit('next')"
+        >
+          →
+        </button>
+      </span>
     }
   </div>
-  <p class="progress" data-testid="reading-progress">
-    {{ 'review.reading.progress' | translate: { seen: progress().seen, total: progress().total } }}
-  </p>
   @if (!persisted()) {
     <p class="hint" data-testid="reading-memory-only">
       {{ 'review.reading.memoryOnly' | translate }}
     </p>
   }
-  <div class="actions">
-    <button
-      type="button"
-      class="iconbtn"
-      data-testid="reading-mark"
-      [disabled]="!canMark()"
-      (click)="toggle.emit(selected()!)"
-    >
-      {{ 'review.reading.mark' | translate }}
-    </button>
-    <button
-      type="button"
-      class="iconbtn"
-      data-testid="reading-mark-next"
-      [disabled]="!canMark()"
-      (click)="markNext.emit()"
-    >
-      {{ 'review.reading.markNext' | translate }}
-    </button>
-  </div>
-  <div class="actions">
-    <button
-      type="button"
-      class="iconbtn"
-      data-testid="toggle-step-by-step"
-      [class.on]="stepByStep()"
-      [attr.aria-pressed]="stepByStep()"
-      (click)="stepChange.emit(!stepByStep())"
-    >
-      {{ 'review.reading.stepByStep' | translate }}
-    </button>
-    @if (stepByStep()) {
-      <button
-        type="button"
-        class="iconbtn"
-        data-testid="reading-previous"
-        [attr.aria-label]="'review.reading.previous' | translate"
-        (click)="move.emit('previous')"
-      >
-        ←
-      </button>
-      <button
-        type="button"
-        class="iconbtn"
-        data-testid="reading-next"
-        [attr.aria-label]="'review.reading.next' | translate"
-        (click)="move.emit('next')"
-      >
-        →
-      </button>
-    }
-  </div>
   @if (mode() === 'commit') {
     @if (selectedCommit()) {
-      <button type="button" class="iconbtn" data-testid="commit-show-all" (click)="showAll.emit()">
+      <button
+        type="button"
+        class="iconbtn more"
+        data-testid="commit-show-all"
+        (click)="showAll.emit()"
+      >
         {{ 'review.reading.showAll' | translate }}
       </button>
     }
-    <ol class="commits">
+    <ol class="ro commits">
       @for (commit of commits(); track commit.commit) {
         <li class="commit" [class.selected]="selectedCommit() === commit.commit">
           <div
@@ -92,24 +79,25 @@
             (click)="commitSelect.emit(commit.commit)"
           >
             @if (commit.repo) {
-              <span class="tag" data-testid="commit-repo">{{ commit.repo }}</span>
+              <span class="pill" data-testid="commit-repo">{{ commit.repo }}</span>
             }
-            <code>{{ commit.short }}</code>
-            <span class="message">{{ commit.message }}</span>
-            <span class="tag">
-              {{
-                'review.reading.counts'
-                  | translate: { seen: commit.progress.seen, total: commit.progress.total }
-              }}
+            <code class="sha">{{ commit.short }}</code>
+            <span class="t">
+              <b class="message">{{ commit.message }}</b>
+              <small>
+                {{
+                  'review.reading.counts'
+                    | translate: { seen: commit.progress.seen, total: commit.progress.total }
+                }}
+                @if (commit.otherFiles > 0) {
+                  ·
+                  {{ 'review.reading.otherFiles' | translate: { count: commit.otherFiles } }}
+                }
+              </small>
             </span>
-            @if (commit.otherFiles > 0) {
-              <span class="tag">
-                {{ 'review.reading.otherFiles' | translate: { count: commit.otherFiles } }}
-              </span>
-            }
           </div>
           @if (selectedCommit() === commit.commit) {
-            <ol>
+            <ol class="ro commit">
               <ng-container
                 *ngTemplateOutlet="entries; context: { $implicit: commit.files }"
               ></ng-container>
@@ -119,19 +107,27 @@
       }
     </ol>
   } @else {
-    <ol>
+    <ol class="ro">
       <ng-container *ngTemplateOutlet="entries; context: { $implicit: items() }"></ng-container>
     </ol>
   }
   <ng-template #entries let-list>
-    @for (item of list; track item.id) {
+    @for (item of list; track item.id; let i = $index) {
+      @let view = viewOf(item);
+      @if (mode() === 'file' && (i === 0 || viewOf(list[i - 1]).group !== view.group)) {
+        <li class="grp" data-testid="reading-group">{{ view.group }}</li>
+      }
       <li
+        class="row"
         data-testid="reading-row"
         [attr.data-node-id]="item.id"
         [attr.data-seen]="seenIds().has(item.id)"
         [attr.data-current]="current() === item.id"
         [attr.data-group-size]="groupSize(item.id)"
         [class.selected]="selected() === item.id"
+        [class.seen]="seenIds().has(item.id)"
+        [class.cur]="current() === item.id || selected() === item.id"
+        [title]="view.title"
         (click)="nodeSelect.emit(item.id)"
       >
         <p-checkbox
@@ -140,20 +136,37 @@
           (onChange)="toggle.emit(item.id)"
           (click)="$event.stopPropagation()"
         />
-        <span class="body">
-          <code>{{ label(item.id) }}</code>
+        <i
+          class="dot"
+          data-testid="reading-row-status"
+          [class]="'dot ' + view.status"
+          [attr.data-status]="view.status"
+        ></i>
+        <span class="nm">
+          <b data-testid="reading-row-name">{{ view.name }}</b>
+          <small data-testid="reading-row-dir">{{ view.dir }}</small>
+        </span>
+        <span class="rt">
+          @if (hiddenIds().has(item.id)) {
+            <span class="pill" data-testid="reading-hidden">{{
+              'review.reading.hidden' | translate
+            }}</span>
+          }
           @if (groupSize(item.id); as size) {
-            <span class="tag" data-testid="reading-group-size">
+            <span class="pill" data-testid="reading-group-size">
               {{ 'review.repeated.identical' | translate: { count: size } }}
             </span>
           }
           @for (reason of item.reasons; track $index) {
             @if (lines(reason); as l) {
-              <span class="tag">+{{ l.added }} −{{ l.removed }}</span>
+              <span class="lines" data-testid="reading-pill-lines"
+                >+{{ l.added }} −{{ l.removed }}</span
+              >
             } @else {
               <span
-                class="tag"
-                [class.warn]="reason.kind === 'breakingSignature' || reason.kind === 'violation'"
+                class="pill"
+                [class]="'pill ' + pillClass(reason)"
+                [attr.data-testid]="'reading-pill-' + pillKey(reason)"
                 >{{ reasonKey(reason) | translate }}</span
               >
             }

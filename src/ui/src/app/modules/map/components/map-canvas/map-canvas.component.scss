@@ -265,3 +265,14 @@
     border-color: currentColor;
   }
 }
+
+.map-menu {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border: 1px solid var(--relief-line);
+  border-radius: 6px;
+  background: var(--relief-panel);
+}

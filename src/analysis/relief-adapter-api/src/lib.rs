@@ -140,10 +140,12 @@ pub fn path_matches(route: &str, client: &str) -> bool {
     let route: Vec<&str> = route.trim_matches('/').split('/').collect();
     let client: Vec<&str> = client.trim_matches('/').split('/').collect();
     route.len() == client.len()
-        && route
-            .iter()
-            .zip(&client)
-            .all(|(r, c)| r.starts_with(':') || c.contains(PATH_WILDCARD) || r == c)
+        && route.iter().zip(&client).all(|(r, c)| {
+            r.starts_with(':')
+                || (r.starts_with('{') && r.ends_with('}'))
+                || c.contains(PATH_WILDCARD)
+                || r == c
+        })
 }
 
 /// Whether a call with this verb (`None`: unknown) can reach a route of `route_verb`.
