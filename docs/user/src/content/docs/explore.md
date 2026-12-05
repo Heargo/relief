@@ -13,14 +13,15 @@ Le bouton **Explorer le repo**, en haut de la barre de gauche, bascule de la rel
 
 La section **Points d'entrée** de la barre de gauche liste par où le code commence, groupé par sorte :
 
-- **Routes** : les routes HTTP déclarées (`app.get("/invoices", …)`) ;
+- **Routes** : les routes HTTP déclarées (Express `app.get("/invoices", …)`, contrôleurs NestJS ou Spring, voir [La carte](../map/#niveaux--système-modules-fichiers-symboles)) ;
 - **Pages** : les composants sous un dossier `pages/` ;
 - **Jobs** : les fonctions exportées sous un dossier `jobs/` ;
-- **Scripts** : les packages qui déclarent des `scripts` dans leur `package.json` (`start`, `dev`, `test`…).
+- **Scripts** : les packages qui déclarent des `scripts` dans leur `package.json` (`start`, `dev`, `test`…) ;
+- **Main** : le `main` d'une classe `@SpringBootApplication`.
 
-Cliquez sur un point d'entrée pour le sélectionner sur la carte. Sur acme-shop, relief trouve 4 routes, 3 pages (Checkout, Invoices, Login) le job `renewSubscriptions`, et les scripts de `@acme/api` et `@acme/web`.
+Cliquez sur un point d'entrée pour le sélectionner sur la carte et tracer son flux (voir plus bas). Sur acme-shop, relief trouve 4 routes, 3 pages (Checkout, Invoices, Login) le job `renewSubscriptions`, et les scripts de `@acme/api` et `@acme/web`.
 
-En dessous, la **Vue d'ensemble** chiffre le dépôt : le detector utilisé, le nombre de packages, de dépendances externes, de fichiers et de symboles, et les liens par type.
+Au-dessus des points d'entrée, une ligne chiffre le dépôt : packages, fichiers et symboles (le detector et les liens par type sont dans l'infobulle). Sans sélection, le panneau de droite affiche la **Vue d'ensemble du dépôt** : le detector, le nombre de packages, de dépendances externes, de fichiers, de symboles et de liens, et **Par où commencer**.
 
 ![La section Points d'entrée, en exploration](../../assets/screens/fr/explore-entry-points.png)
 
@@ -32,7 +33,7 @@ Sur acme-shop, `POST /checkout` mène à `computeTotal` et `chargeCustomer` (dir
 
 ## Hotspots : où regarder en premier
 
-En exploration, la section **Hotspots** liste les 6 symboles les plus risqués du dépôt. Cliquez sur l'un d'eux pour le sélectionner. Le risque combine trois mesures :
+En exploration, la section **Hotspots** liste les 6 symboles les plus risqués du dépôt, chacun avec une barre de risque ; la formule (« complexité × churn × tests ») est rappelée dans le titre. Cliquez sur l'un d'eux pour le sélectionner. Le risque combine trois mesures :
 
 - **churn** : le nombre de commits des 90 derniers jours qui touchent le symbole (ou le fichier), en comptant depuis la date du commit affiché ;
 - **complexité** : la complexité cyclomatique (chaque `if`, boucle, `case`, `catch`, ternaire, `&&`, `||` ou `??` ajoute un chemin) ;
