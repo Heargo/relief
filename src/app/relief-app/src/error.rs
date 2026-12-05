@@ -41,6 +41,9 @@ pub enum AppError {
     /// `relief.config.yaml` is invalid.
     #[error("{0}")]
     Config(String),
+    /// Launch options (`-s`, `-i`, `--direct`, `--repo`, positional range) that contradict each other or are malformed.
+    #[error("{0}")]
+    LaunchOptions(String),
     /// A workspace file or an operation on a workspace failed or is not available.
     #[error("{0}")]
     Workspace(String),
@@ -61,6 +64,7 @@ impl AppError {
             Self::NoDataDir => "no_data_dir",
             Self::NoteNotFound(_) => "note_not_found",
             Self::Workspace(_) => "workspace",
+            Self::LaunchOptions(_) => "launch_options",
             Self::DataDir(_) | Self::DataDirFormat { .. } => "data_dir",
             Self::NoCommits | Self::Index(_) | Self::Config(_) => "index",
         }

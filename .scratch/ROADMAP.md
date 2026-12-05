@@ -259,7 +259,7 @@ Demandé le 2026-11-30 : ouvrir relief sur un dossier avec les branches à compa
 
 | ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
 | - | - | --- | --- | --- |
-| ☐ | 83 | **C05** Options `--source` / `--into` / `--direct` / `--repo` | Relire une PR d'une commande, y compris en multidépôt aux branches nommées différemment. | aucun |
+| ☑ | 83 | **C05** Options `--source` / `--into` / `--direct` / `--repo` | Relire une PR d'une commande, y compris en multidépôt aux branches nommées différemment. | aucun |
 | ☐ | 84 | **C06** Espace temporaire depuis plusieurs dossiers (needs-info) | Ouvrir plusieurs dépôts sans fichier d'espace ; à confirmer par l'utilisateur. | C05 |
 
 ## Phase 17 : Java et Spring Boot

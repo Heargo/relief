@@ -24,7 +24,10 @@ use tauri::{
     WindowEvent,
 };
 
+mod cli;
 mod recents;
+
+pub use cli::Cli;
 
 /// The session of the window: absent until a repository is opened (welcome screen).
 struct Slot(RwLock<Option<Arc<Session>>>);

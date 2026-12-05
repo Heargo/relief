@@ -30,6 +30,7 @@ use relief_rules::{Config, ConfigError, Rule, parse_config};
 
 mod data_dir;
 mod error;
+mod launch;
 mod range;
 mod review_markdown;
 mod union;
@@ -37,6 +38,7 @@ mod workspace;
 
 pub use data_dir::{DataDir, DataDirEnv};
 pub use error::AppError;
+pub use launch::{LaunchRequest, RepoLaunch};
 pub use range::{
     CoChangeRequest, CodeReferencesRequest, CodeRequest, CommitReadingRequest, DiffRequest,
     EdgeUsagesRequest, ImpactRequest, MetricsRequest, PathRequest, RangeSpec, ReadingOrderRequest,
@@ -184,10 +186,11 @@ pub struct Session {
     indexer: Indexer,
     data_dir: Option<DataDir>,
     workspace: Option<Workspace>,
-    /// The comparisons changed in session, by repository: (source, destination).
-    comparisons: Mutex<HashMap<String, (String, String)>>,
+    /// The comparisons changed in session, by repository: (source, destination, direct).
+    comparisons: Mutex<HashMap<String, (String, String, bool)>>,
     memory: Mutex<HashMap<String, IndexedSnapshot>>,
     indexed: AtomicUsize,
+    launch_warnings: Vec<String>,
 }
 
 impl std::fmt::Debug for Session {
@@ -271,6 +274,7 @@ impl Session {
             comparisons: Mutex::new(HashMap::new()),
             memory: Mutex::new(HashMap::new()),
             indexed: AtomicUsize::new(0),
+            launch_warnings: Vec::new(),
         };
         session.sides(&source, None)?;
         Ok(session)
@@ -310,7 +314,121 @@ impl Session {
             comparisons: Mutex::new(HashMap::new()),
             memory: Mutex::new(HashMap::new()),
             indexed: AtomicUsize::new(0),
+            launch_warnings: Vec::new(),
         })
+    }
+
+    /// Like `open`, with the launch request of `relief` applied: the opening range is its
+    /// positional range, else `destination...source` (`..` with `direct`).
+    pub fn open_with(
+        path: &Path,
+        mut options: SessionOptions,
+        request: &LaunchRequest,
+    ) -> Result<Self, AppError> {
+        if let Some(name) = request.repo_names().first() {
+            return Err(AppError::Workspace(format!(
+                "--repo '{name}' needs a workspace: {} is a single repository",
+                path.display()
+            )));
+        }
+        if let Some(range) = request.range() {
+            options.range = Some(RangeSpec::parse(range)?);
+        } else if !request.is_empty() {
+            let git = GitSource::open(path)?;
+            let exists = |name: &str| git.resolve(name).is_ok();
+            match request.resolve(&repo_name(path), &exists) {
+                RepoLaunch::Default => {}
+                RepoLaunch::Missing(names) => {
+                    return Err(AppError::UnknownRef(format!(
+                        "no such ref: {}",
+                        names.join(", ")
+                    )));
+                }
+                RepoLaunch::Compare {
+                    source,
+                    destination,
+                    direct,
+                } => {
+                    let destination = match destination {
+                        Some(d) => d,
+                        None => default_destination(&git)?,
+                    };
+                    let source = source.unwrap_or_else(|| "WORKTREE".to_owned());
+                    let dots = if direct { ".." } else { "..." };
+                    options.range =
+                        Some(RangeSpec::parse(&format!("{destination}{dots}{source}"))?);
+                }
+            }
+        }
+        Self::open(path, options)
+    }
+
+    /// Like `open_workspace`, with the launch request of `relief` applied: the comparison of
+    /// each repository is set for the session only. A repository where no name given exists keeps
+    /// its comparison and gets a line in `launch_warnings`.
+    pub fn open_workspace_with(
+        path: &Path,
+        mut options: SessionOptions,
+        request: &LaunchRequest,
+    ) -> Result<Self, AppError> {
+        if let Some(range) = request.range() {
+            options.range = Some(RangeSpec::parse(range)?);
+        }
+        let mut session = Self::open_workspace(path, options)?;
+        let rows = session.repo_comparisons();
+        for name in request.repo_names() {
+            if !rows.iter().any(|r| r.name == name) {
+                return Err(AppError::Workspace(format!(
+                    "--repo '{name}' is not in the workspace"
+                )));
+            }
+        }
+        let mut warnings = Vec::new();
+        let members: Vec<(String, GitSource)> = match &session.workspace {
+            Some(workspace) => workspace
+                .repos
+                .iter()
+                .map(|r| Ok((r.name.clone(), GitSource::open(&workspace.path_of(r))?)))
+                .collect::<Result<_, AppError>>()?,
+            None => Vec::new(),
+        };
+        for row in &rows {
+            let Some((_, git)) = members.iter().find(|(n, _)| *n == row.name) else {
+                continue;
+            };
+            let exists = |name: &str| git.resolve(name).is_ok();
+            match request.resolve(&row.name, &exists) {
+                RepoLaunch::Default => {}
+                RepoLaunch::Missing(names) => warnings.push(format!(
+                    "{}: none of {} exists, keeping its default comparison",
+                    row.name,
+                    names.join(", ")
+                )),
+                RepoLaunch::Compare {
+                    source,
+                    destination,
+                    direct,
+                } => {
+                    let source = source.unwrap_or_else(|| "WORKTREE".to_owned());
+                    let destination = destination.unwrap_or_else(|| row.destination.clone());
+                    session.set_repo_comparison_mode(
+                        &row.name,
+                        &source,
+                        &destination,
+                        direct,
+                        false,
+                    )?;
+                }
+            }
+        }
+        session.launch_warnings = warnings;
+        Ok(session)
+    }
+
+    /// One line per workspace repository that kept its default comparison because no name given
+    /// at launch exists in it.
+    pub fn launch_warnings(&self) -> Vec<String> {
+        self.launch_warnings.clone()
     }
 
     /// The workspace file, when the session is a workspace.
