@@ -1,6 +1,6 @@
 # L03 Detector Maven et Gradle
 
-Status: ready-for-agent
+Status: claimed
 Type: task
 Blocked by: L02
 UI: non
@@ -20,4 +20,13 @@ Spec: `../spec.md` (Java : Detector Maven et Gradle, Modules)
 - [ ] Un `pom.xml` à deux modules dont l'un dépend de l'autre : deux systèmes et une dépendance entre eux, plus les externes.
 - [ ] Un projet Gradle Kotlin DSL `include("app", "lib")` avec `implementation(project(":lib"))` : idem.
 - [ ] Un `pom.xml` sans `<modules>` : un seul système.
-- [ ] Sur `java-shop` passé en Maven multimodule : l'import `com.acme.shop.core.PriceCalculator` de `shop-api` est une arête entre les systèmes `shop-api` et `shop-core`.
+- [ ] Sur une fixture Maven multimodule `java-modules` (`java-shop` reste un dossier simple, pour garder le snapshot de L02) : l'import `com.acme.shop.core.PriceCalculator` de `shop-api` est une arête entre les systèmes `shop-api` et `shop-core`.
+
+## Baseline
+
+Après le commit de L02 : cargo 967/0 ; web 1417/0.
+
+## Seams
+
+- **`MavenDetector` et `GradleDetector` sur un arbre en mémoire** (comme `relief-detect/tests/pyproject.rs`) : systèmes par module, noms, dépendances entre systèmes, externes, `pom.xml` sans modules, Groovy et Kotlin DSL, présence dans `default_detectors()` avant le generic. Rate l'indexation et les arêtes.
+- **Cas d'usage `relief-app` (snapshot) sur la fixture Maven multimodule `java-modules`** (adapter Java déclaré) : deux systèmes, modules par paquet Java, l'import de `shop-api` vers `shop-core` est une arête entre systèmes. Rate Gradle de bout en bout (couvert par le premier seam).
