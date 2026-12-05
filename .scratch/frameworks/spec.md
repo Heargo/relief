@@ -44,7 +44,7 @@ Cas réel de départ : l'espace `sql-monitoring` (front Angular, back NestJS), o
 
 ## Spring Boot (2026-12-04)
 
-Le premier framework Java, sur le schéma de l'ADR 0011 : `relief-lang-java/src/frameworks/spring.rs`, derrière un trait interne (`JavaFramework`), activé par les imports du fichier (`org.springframework.web.bind.annotation`, `org.springframework.web.client`, `org.springframework.web.reactive.function.client`, `org.springframework.cloud.openfeign`). Même sortie que TS : routes (méthode marquée `route`) et `HttpCallSite`.
+Le premier framework Java, sur le schéma de l'ADR 0011 : `relief-lang-java/src/frameworks/spring.rs`, derrière un trait interne (`JavaFramework`), activé par un import `org.springframework.*` du fichier (le `main` d'une classe `@SpringBootApplication` n'importe que `org.springframework.boot` ; les routes exigent en plus `@RestController` ou `@Controller` et une annotation de mapping avec verbe). Même sortie que TS : routes (méthode marquée `route`) et `HttpCallSite`.
 
 ### Routes Spring MVC
 

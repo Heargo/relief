@@ -9,6 +9,7 @@ use sha2::{Digest, Sha256};
 use tree_sitter::{Language, Parser};
 
 mod compare;
+mod frameworks;
 mod link;
 mod refs;
 
@@ -34,6 +35,10 @@ pub struct Symbol {
     pub signature_hash: Option<String>,
     /// Normalised signature text.
     pub signature: Option<String>,
+    /// `"POST /orders"` for the handler of a route (subkind `route`).
+    pub route: Option<String>,
+    /// Entry point type (`route`, `main`) when the symbol is one.
+    pub entry_type: Option<String>,
 }
 
 /// An import of a type, a package or a static member.
@@ -94,6 +99,7 @@ impl JavaAdapter {
             symbols: Vec::new(),
             counts: HashMap::new(),
             refs: Refs::default(),
+            frameworks: Vec::new(),
         };
         let mut package = None;
         let mut imports = Vec::new();
@@ -101,7 +107,10 @@ impl JavaAdapter {
         for child in root.children(&mut cursor) {
             match child.kind() {
                 "package_declaration" => package = package_name(child, bytes),
-                "import_declaration" => imports.extend(import_of(child, bytes)),
+                "import_declaration" => {
+                    imports.extend(import_of(child, bytes));
+                    walker.frameworks = frameworks::active(&imports);
+                }
                 kind if is_type(kind) => walker.visit_type(child, None),
                 _ => {}
             }
@@ -122,6 +131,10 @@ impl JavaAdapter {
 impl LanguageAdapter for JavaAdapter {
     fn name(&self) -> &str {
         "java"
+    }
+
+    fn version(&self) -> u32 {
+        2
     }
 
     fn handles(&self, lang: &str) -> bool {
@@ -185,7 +198,7 @@ impl LanguageAdapter for JavaAdapter {
                 signature_hash: s.signature_hash,
                 metrics: None,
                 path: None,
-                route: None,
+                route: s.route,
                 entry: false,
                 entry_type: None,
                 child_count: None,
@@ -291,6 +304,8 @@ struct Walker<'a> {
     /// Declarations met so far by base name, to rank overloads.
     counts: HashMap<String, usize>,
     refs: Refs,
+    /// Frameworks active in the file.
+    frameworks: Vec<&'static dyn frameworks::JavaFramework>,
 }
 
 impl Walker<'_> {
@@ -350,7 +365,7 @@ impl Walker<'_> {
                     "method_declaration"
                     | "constructor_declaration"
                     | "compact_constructor_declaration" => {
-                        self.visit_method(member, &full, interface_like);
+                        self.visit_method(member, decl, &full, interface_like);
                     }
                     kind if is_type(kind) => self.visit_type(member, Some((&full, interface_like))),
                     _ => self
@@ -363,7 +378,13 @@ impl Walker<'_> {
         self.refs.tvars.truncate(tvars_len);
     }
 
-    fn visit_method(&mut self, decl: JNode<'_>, owner: &str, interface_like: bool) {
+    fn visit_method(
+        &mut self,
+        decl: JNode<'_>,
+        class: JNode<'_>,
+        owner: &str,
+        interface_like: bool,
+    ) {
         let Some(name_node) = decl.child_by_field_name("name") else {
             return;
         };
@@ -385,6 +406,9 @@ impl Walker<'_> {
         if !decl.has_error() {
             let subkind = if constructor { "constructor" } else { "method" };
             self.push_symbol(&unique, subkind, decl, default);
+            if !constructor {
+                self.tag_framework(class, decl);
+            }
         }
         let mut params = Vars::new();
         if let Some(formal) = decl.child_by_field_name("parameters") {
@@ -416,7 +440,31 @@ impl Walker<'_> {
             content_hash: content,
             signature_hash: Some(hash(&signature)),
             signature: Some(signature),
+            route: None,
+            entry_type: None,
         });
+    }
+
+    /// Marks the symbol just pushed as a route or a `main` according to the active frameworks.
+    fn tag_framework(&mut self, class: JNode<'_>, method: JNode<'_>) {
+        let route = self
+            .frameworks
+            .iter()
+            .find_map(|f| f.route(class, method, self.bytes));
+        let main = self
+            .frameworks
+            .iter()
+            .any(|f| f.is_main(class, method, self.bytes));
+        let Some(symbol) = self.symbols.last_mut() else {
+            return;
+        };
+        if let Some(route) = route {
+            "route".clone_into(&mut symbol.subkind);
+            symbol.route = Some(route);
+            symbol.entry_type = Some("route".to_owned());
+        } else if main {
+            symbol.entry_type = Some("main".to_owned());
+        }
     }
 }
 

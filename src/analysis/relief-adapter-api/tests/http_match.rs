@@ -16,3 +16,12 @@ fn the_edge_is_heuristic_when_the_verb_is_unknown() {
     assert!(!known.heuristic);
     assert!(http_edge(id.clone(), id, None).heuristic);
 }
+
+#[test]
+fn a_spring_path_variable_matches_any_single_segment() {
+    use relief_adapter_api::path_matches;
+    assert!(path_matches("/orders/{id}/pay", "/orders/42/pay"));
+    assert!(path_matches("/orders/{id}", "/orders/42"));
+    assert!(!path_matches("/orders/{id}", "/orders/42/pay"));
+    assert!(!path_matches("/orders/{id}/pay", "/orders/42/cancel"));
+}

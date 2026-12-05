@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use relief_adapter_api::{Extraction, LinkContext};
+use relief_adapter_api::{EntryPoint, Extraction, LinkContext};
 use relief_model::{Edge, EdgeKind, Node, NodeId, NodeKind, Precision, Visibility};
 
 use crate::{FileIndex, Import};
@@ -51,6 +51,14 @@ pub(crate) fn link(file: &Node, index: &FileIndex, ctx: &LinkContext<'_>) -> Ext
             if let Some(to) = ctx.files.get(&path) {
                 push_edge(&mut out, file.id.clone(), to.clone(), EdgeKind::Imports);
             }
+        }
+    }
+    for s in &index.symbols {
+        if let Some(entry_type) = &s.entry_type {
+            out.entries.push(EntryPoint {
+                node: file.id.clone().symbol(&s.name),
+                entry_type: entry_type.clone(),
+            });
         }
     }
     out

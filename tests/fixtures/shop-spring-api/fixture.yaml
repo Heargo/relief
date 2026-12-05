@@ -1,0 +1,5 @@
+# An API repository whose route is a Spring MVC controller (`GET /orders`), for a workspace with shop-web.
+commits:
+  - id: base
+    message: "chore: spring orders api"
+    date: "2024-05-01T09:00:00Z"
