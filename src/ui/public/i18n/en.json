@@ -546,6 +546,59 @@
         "resolved": "Settled"
       }
     },
+    "annotations": {
+      "layer": "Annotations",
+      "layerDescription": "provided at launch · {{source}}",
+      "helpMenu": "Launch relief from an agent…",
+      "badge": "❝ {{count}}",
+      "title": "Annotations",
+      "count": "{{done}}/{{total}} handled",
+      "chipTitle": "Annotations provided at launch\nSource: {{source}}\nOrigin: {{origin}}\nReceived {{received}}\nrelief neither computes nor checks them: the text is shown as given.",
+      "subtitle": "Provided at launch, not checked by relief",
+      "howLink": "how they are provided",
+      "context": "Context · {{source}}",
+      "unfold": "Unfold",
+      "fold": "Fold",
+      "more": "+ {{count}} more",
+      "less": "Show less",
+      "wholePr": "whole PR",
+      "lost": "⚠ not found · {{at}}",
+      "lostTitle": "No file or symbol at this path in the comparison",
+      "lostToast": "Not found in the comparison: {{at}}",
+      "markDone": "Mark as handled",
+      "kinds": {
+        "review": "to review",
+        "question": "question",
+        "warning": "warning",
+        "note": "note"
+      },
+      "unchecked": "not checked by relief",
+      "done": "Handled",
+      "doneChecked": "✓ Handled",
+      "signKind": "annotation {{kind}}",
+      "help": {
+        "title": "Annotations provided at launch",
+        "intro": "An agent, a script or a CI opens relief on the right comparison and hands it points to review. relief shows them <b>as annotations, with their source</b>, without checking them: they are never mixed with the computed signals or with your notes. They hold for the session, like <code>--source</code> and <code>--into</code>.",
+        "oneCommand": "One PR, one command",
+        "stdin": "From an agent, without a file: the JSON on the standard input",
+        "multiRepo": "Several repositories: one comparison per repository, targets prefixed by the repository",
+        "file": "The file",
+        "exampleSummary": "Replaces the WELCOME10 coupon with promo codes in the database…",
+        "exampleRefresh": "refresh returns null: renewSubscriptions not adapted yet.",
+        "exampleQuestion": "Direct import of @acme/db from the front end?",
+        "exampleWarning": "Payment e2e tests not run.",
+        "exampleComment": "# in ord-142.json: \"at\": \"acme-api:apps/api/billing/discount.ts#applyDiscount\"",
+        "fields": {
+          "source": "Who annotates. Required: here or with <code>--by</code>, which wins. Without a source, relief refuses the file (code 2).",
+          "summary": "Optional. The context of the PR, at the top of the section.",
+          "at": "<code>path</code>, <code>path#Symbol</code> or <code>folder/</code>, source side; <code>repository:</code> in front in a workspace. Absent: the whole PR.",
+          "lines": "Optional. <code>[start, end]</code> in the file on the source side: the annotation is inserted into the diff.",
+          "kind": "<code>review</code> (to review, the default), <code>question</code>, <code>warning</code>, <code>note</code>.",
+          "text": "Plain text, one or two sentences."
+        },
+        "footer": "A target that cannot be found stays listed, marked \"not found\", and relief writes it on the error output. The \"handled\" state is kept with the \"seen\" progress of the comparison."
+      }
+    },
     "orientation": {
       "inDiff": "In the diff",
       "outOfDiff": "Out of the diff",

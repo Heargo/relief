@@ -19,6 +19,8 @@
     "allow-set-review-state",
     "allow-view-state",
     "allow-set-view-state",
+    "allow-launch-brief",
+    "allow-set-annotation-done",
     "allow-review-notes",
     "allow-review-markdown",
     "allow-add-review-note",

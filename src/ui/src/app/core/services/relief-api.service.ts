@@ -7,6 +7,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import type {
   ApiError,
   CommitReadingResponse,
+  LaunchBrief,
   DiffResponse,
   CodeReference,
   EdgeUsagesResponse,
@@ -180,6 +181,16 @@ export class ReliefApiService {
   /** The first-parent history of a revision, newest first, narrowed by a query on SHA and subject. */
   log(rev: string, limit: number, query: string | null = null): Promise<LogResponse> {
     return this.command<LogResponse>('log', { rev, limit, query });
+  }
+
+  /** The annotations provided at launch (`--annotations`), null without. */
+  launchBrief(): Promise<LaunchBrief | null> {
+    return this.command<LaunchBrief | null>('launch_brief');
+  }
+
+  /** Marks an annotation of the launch handled, or not; the core keeps it. */
+  setAnnotationDone(index: number, done: boolean): Promise<void> {
+    return this.command<void>('set_annotation_done', { index, done });
   }
 
   /** The review notes of a range, in creation order. */

@@ -23,6 +23,7 @@
   --relief-risk-3: #e8590c;
   --relief-risk-4: #c9202a;
   --relief-cochange: #0e9f8e;
+  --relief-ann: #0e8f81;
   --relief-node: #ffffff;
   --relief-node-open: rgba(20, 30, 60, 0.025);
   --relief-shadow: 0 8px 30px rgba(20, 30, 60, 0.15);
@@ -59,6 +60,7 @@
   --relief-risk-3: #ff7a2e;
   --relief-risk-4: #ff4d5a;
   --relief-cochange: #2dd4bf;
+  --relief-ann: #2ec4b6;
   --relief-node: #161b25;
   --relief-node-open: rgba(255, 255, 255, 0.018);
   --relief-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
@@ -153,6 +155,40 @@ body.resizing {
     color: var(--relief-faint);
     font-size: 11px;
   }
+}
+
+/* Annotations provided at launch (R24): their own color, dotted frames, the chip of the source. */
+.src {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border: 1px dashed color-mix(in srgb, var(--relief-ann) 70%, transparent);
+  border-radius: 999px;
+  color: var(--relief-ann);
+  font:
+    600 10.5px/17px ui-monospace,
+    monospace;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.ag {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px dashed color-mix(in srgb, var(--relief-ann) 60%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--relief-ann) 10%, transparent);
+  color: var(--relief-ann);
+  font:
+    700 11px/1 ui-sans-serif,
+    system-ui;
 }
 
 .seg {

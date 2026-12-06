@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LaunchBrief",
+  "description": "The annotations of one launch with where they come from.",
+  "type": "object",
+  "properties": {
+    "annotations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Annotation"
+      }
+    },
+    "origin": {
+      "description": "Path of the file, or `stdin`.",
+      "type": "string"
+    },
+    "receivedAt": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "source",
+    "origin",
+    "receivedAt",
+    "annotations"
+  ],
+  "$defs": {
+    "Annotation": {
+      "description": "One point to review, with its source and whether it was handled.",
+      "type": "object",
+      "properties": {
+        "done": {
+          "type": "boolean"
+        },
+        "index": {
+          "description": "Position in the file, from 1.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "kind": {
+          "$ref": "#/$defs/AnnotationKind"
+        },
+        "lines": {
+          "description": "First and last line, in the file of the source side.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/AnnotationTarget"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "source",
+        "kind",
+        "text",
+        "target",
+        "done"
+      ]
+    },
+    "AnnotationKind": {
+      "description": "What an annotation asks of the reviewer.",
+      "type": "string",
+      "enum": [
+        "review",
+        "question",
+        "warning",
+        "note"
+      ]
+    },
+    "AnnotationTarget": {
+      "description": "What an annotation points at.",
+      "oneOf": [
+        {
+          "description": "The whole PR (no `at`).",
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "pr"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "description": "An `at` that no node of the source side matches.",
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "const": "unresolved"
+            }
+          },
+          "required": [
+            "type",
+            "at"
+          ]
+        },
+        {
+          "description": "An `at` resolved to a node of the source side.",
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string"
+            },
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "type": {
+              "type": "string",
+              "const": "node"
+            }
+          },
+          "required": [
+            "type",
+            "at",
+            "id"
+          ]
+        }
+      ]
+    },
+    "NodeId": {
+      "type": "string"
+    }
+  }
+}

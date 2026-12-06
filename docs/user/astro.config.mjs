@@ -10,6 +10,7 @@ export default defineConfig({
     starlight({
       title: 'relief',
       logo: { src: './src/assets/logo.svg', alt: 'relief' },
+      customCss: ['./src/styles/docs.css'],
       defaultLocale: 'root',
       locales: {
         root: { label: 'Français', lang: 'fr' },
@@ -35,6 +36,7 @@ export default defineConfig({
         },
         { label: 'Explorer un repo', translations: { en: 'Explore a repo' }, slug: 'explore' },
         { label: 'Référence CLI', translations: { en: 'CLI reference' }, slug: 'cli' },
+        { label: 'Agents', translations: { en: 'Agents' }, slug: 'agents' },
         { label: 'À propos', translations: { en: 'About' }, slug: 'about' },
       ],
     }),

@@ -23,6 +23,7 @@
       (shortcuts)="map.openHelp()"
       (reload)="reloader.reload()"
       (docs)="docs.open()"
+      (annotationsHelp)="annotationsHelpOpen.set(true)"
       (openRepo)="onOpenRepo()"
       (openWorkspace)="onOpenWorkspace()"
       (createWorkspace)="onCreateWorkspace()"
@@ -59,6 +60,10 @@
           [risk]="riskState.layer()"
           [hasRisk]="!review.reviewMode() && hasMetrics()"
           (riskChange)="riskState.setLayer($event)"
+          [hasAnnotations]="review.reviewMode() && annotations.available()"
+          [annotations]="annotations.layer()"
+          [annotationsSource]="annotations.brief()?.source ?? ''"
+          (annotationsChange)="annotations.setLayer($event)"
           [hasCoChange]="!review.reviewMode()"
           [coChange]="coChangeState.layer()"
           (coChangeChange)="coChangeState.setLayer($event)"
@@ -433,6 +438,17 @@
               }
             </section>
           }
+          @if (review.reviewMode() && annotations.layer() && annotations.brief(); as brief) {
+            @if (brief.annotations.length > 0) {
+              <app-annotations-section
+                [brief]="brief"
+                [selected]="map.selectedNodeId()"
+                (annotationSelect)="onAnnotationSelect($event)"
+                (doneChange)="annotations.setDone($event.index, $event.done)"
+                (helpOpen)="annotationsHelpOpen.set(true)"
+              />
+            }
+          }
           @if (review.reviewMode() && overview.summary(); as summary) {
             <app-signals-section [summary]="summary" (nodeSelect)="map.selectResult($event)" />
           }
@@ -668,6 +684,7 @@
                 [loading]="repo.loading()"
                 [repeated]="repeated()"
                 [notes]="noteBadges()"
+                [annotations]="annotationCounts()"
               />
               <app-minimap [reached]="impactMarks()?.reached ?? null" />
             }
@@ -864,6 +881,16 @@
                 (selectNode)="map.selectResult($event)"
                 (codeReference)="onCodeReference($event)"
               >
+                <div after-actions>
+                  @if (selectedAnnotations().length > 0) {
+                    <app-annotations-box
+                      [nodeId]="nodeId"
+                      [annotations]="selectedAnnotations()"
+                      [sourceTitle]="annotations.tooltip()"
+                      (doneChange)="annotations.setDone($event.index, $event.done)"
+                    />
+                  }
+                </div>
                 <div before-tabs>
                   @if (orientation(); as where) {
                     <p
@@ -915,6 +942,7 @@
                       [range]="view.range"
                       [baseGraph]="view.base"
                       [headGraph]="view.head"
+                      [annotations]="selectedAnnotations()"
                       [wide]="panels.rightWide()"
                       (toggleWide)="toggleRightWide()"
                       (noteLine)="notes.openForm($event.node, null, $event.line)"
@@ -1014,4 +1042,25 @@
       </table>
     </div>
   </div>
+}
+@if (annotationsHelpOpen()) {
+  <div
+    class="help"
+    data-testid="annotations-help-backdrop"
+    (click)="annotationsHelpOpen.set(false)"
+  >
+    <div
+      class="box wide"
+      role="dialog"
+      aria-modal="true"
+      data-testid="annotations-help"
+      [attr.aria-label]="'review.annotations.help.title' | translate"
+      (click)="$event.stopPropagation()"
+    >
+      <app-annotations-help />
+    </div>
+  </div>
+}
+@if (annotations.notice(); as notice) {
+  <div class="toast" role="status" data-testid="annotations-notice">{{ notice }}</div>
 }

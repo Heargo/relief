@@ -4394,6 +4394,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tempfile",
+ "time",
 ]
 
 [[package]]
@@ -4471,6 +4472,7 @@ version = "0.1.0"
 dependencies = [
  "insta",
  "relief-adapter-api",
+ "relief-app",
  "relief-detect",
  "relief-fixtures",
  "relief-git",

@@ -67,6 +67,7 @@ export class MenuBarComponent {
   readonly shortcuts = output<void>();
   readonly reload = output<void>();
   readonly docs = output<void>();
+  readonly annotationsHelp = output<void>();
   readonly openRepo = output<void>();
   readonly openWorkspace = output<void>();
   readonly createWorkspace = output<void>();
@@ -139,7 +140,12 @@ export class MenuBarComponent {
           }),
         ];
       case 'help':
-        return [this.entry('docs', 'map.settings.docs', () => this.docs.emit())];
+        return [
+          this.entry('docs', 'map.settings.docs', () => this.docs.emit()),
+          this.entry('annotations-help', 'review.annotations.helpMenu', () =>
+            this.annotationsHelp.emit(),
+          ),
+        ];
       default:
         return [];
     }

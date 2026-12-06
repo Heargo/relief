@@ -9,11 +9,22 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ButtonDirective } from '@openng/optimus-ui/button';
 
 import { TrustHtmlPipe } from '../../../../core/pipes/trust-html.pipe';
-import type { DiffResponse, GraphSnapshot, NodeChange } from '../../../../core/models/contract';
+import type {
+  Annotation,
+  DiffResponse,
+  GraphSnapshot,
+  NodeChange,
+} from '../../../../core/models/contract';
+import {
+  ANNOTATION_GLYPHS,
+  annotationLines,
+  placeAnnotations,
+} from '../../helpers/annotations.logic';
 import {
   type DiffBlock,
   DiffPanelBusiness,
@@ -53,12 +64,16 @@ interface DisplayedBlock {
   lines: ColoredDiffLine[];
   rows: SideBySideRow<ColoredDiffLine>[];
   members: Member[];
+  /** Annotations at the top of the block: their line is not in the block. */
+  top: Annotation[];
+  /** Annotations under a row of the block (index in `lines`, or in `rows` side by side). */
+  after: Map<number, Annotation[]>;
 }
 
 /** Structural diff of the selected node: unified lines per symbol, and the verdict on its signature. */
 @Component({
   selector: 'app-diff-panel',
-  imports: [TranslatePipe, ButtonDirective, TrustHtmlPipe],
+  imports: [TranslatePipe, ButtonDirective, TrustHtmlPipe, NgTemplateOutlet],
   providers: [DiffPanelBusiness],
   templateUrl: './diff-panel.component.html',
   styleUrl: './diff-panel.component.scss',
@@ -72,6 +87,8 @@ export class DiffPanelComponent {
   readonly range = input<string | null>(null);
   readonly baseGraph = input<GraphSnapshot | null>(null);
   readonly headGraph = input<GraphSnapshot | null>(null);
+  /** Annotations provided at launch, those of the node and of its content: inserted under their lines. */
+  readonly annotations = input<readonly Annotation[]>([]);
   readonly wide = input(false);
   readonly toggleWide = output<void>();
   /** The reviewer wants a note on a line (new-file number) of a symbol of the diff. */
@@ -127,12 +144,36 @@ export class DiffPanelComponent {
         lines: entry.lines,
         rows: [],
         members: [entry],
+        top: [],
+        after: new Map(),
       });
     }
     const split = this.panel.view() === 'split';
     for (const block of merged) block.rows = split ? sideBySideRows(block.lines) : [];
+    this.placeAnnotations(merged, split);
     return merged;
   });
+
+  protected readonly glyphs: Record<string, string> = ANNOTATION_GLYPHS;
+  protected readonly linesOf = annotationLines;
+
+  /**
+   * Inserts each annotation with lines under its last line, in the first block that shows it; the
+   * ones whose line is nowhere in the diff go at the top of the first block.
+   */
+  private placeAnnotations(blocks: DisplayedBlock[], split: boolean): void {
+    let pending = this.annotations().filter((a) => a.lines);
+    for (const block of blocks) {
+      const rows = split
+        ? block.rows.map((row) => row.right?.newLine ?? null)
+        : block.lines.map((line) => line.newLine);
+      const { after } = placeAnnotations(pending, rows);
+      block.after = after;
+      const placed = new Set([...after.values()].flat());
+      pending = pending.filter((a) => !placed.has(a));
+    }
+    if (blocks.length > 0) blocks[0].top = pending;
+  }
 
   /** The symbol a line belongs to: the one whose own diff holds it, else the first of the block. */
   protected owner(block: DisplayedBlock, line: number | null | undefined): string {

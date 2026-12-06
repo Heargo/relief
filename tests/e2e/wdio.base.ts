@@ -121,13 +121,16 @@ export function opensWithoutPath(specFile: string): boolean {
 
 /**
  * The command-line arguments a spec asks for with `// @args <tokens…>` in its first lines
- * (whitespace-separated; `{repo}` stands for the repository or workspace folder of the spec).
+ * (whitespace-separated; `{repo}` stands for the repository or workspace folder of the spec, `{root}`
+ * for the root of the relief checkout, e.g. to point at a file of `tests/e2e/fixtures/`).
  * They replace the default arguments. Undefined when the line is not there.
  */
 export function argsOf(specFile: string, repo: string): string[] | undefined {
   const head = readFileSync(specFile.replace(/^file:\/\//, ''), 'utf8').split('\n', 6);
   const line = head.map((l) => /^\/\/\s*@args\s+(.+?)\s*$/.exec(l)?.[1]).find(Boolean);
-  return line?.split(/\s+/).map((token) => token.replaceAll('{repo}', repo));
+  return line
+    ?.split(/\s+/)
+    .map((token) => token.replaceAll('{repo}', repo).replaceAll('{root}', root));
 }
 
 /** Spec files of a run: the `--spec` files when given, else the configured globs. */

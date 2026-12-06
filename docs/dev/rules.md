@@ -21,7 +21,7 @@ src/                      toutes les sources, rangées par couche (ADR 0008)
   app/                    couche application
     relief-app/           `Session`, `DataDir` et cas d'usage (snapshot, diff, résumé de relecture, code)
   interfaces/             points d'entrée
-    relief-desktop/       app Tauri 2 (binaire `relief`, `relief [path] [range]`) : commandes sur la `Session`, UI embarquée, composition root
+    relief-desktop/       app Tauri 2 (binaire `relief`, `relief [path] [options]`) : commandes sur la `Session`, UI embarquée, composition root
   ui/                     UI Angular 22 (zoneless, signals) + Optimus UI
 tests/
   e2e/                    tests WebdriverIO contre l'app construite

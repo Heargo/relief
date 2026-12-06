@@ -17,6 +17,8 @@ fn main() {
         "set_review_state",
         "view_state",
         "set_view_state",
+        "launch_brief",
+        "set_annotation_done",
         "review_notes",
         "review_markdown",
         "add_review_note",

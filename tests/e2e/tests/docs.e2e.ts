@@ -2,7 +2,17 @@ import { $, $$, browser, expect } from '@wdio/globals';
 import { openRelief } from '../helpers/open-relief';
 import { tid } from '../helpers/ui';
 
-const pages = ['getting-started', 'map', 'review', 'rules', 'explore', 'cli', 'about'];
+const pages = [
+  'getting-started',
+  'map',
+  'workspace',
+  'review',
+  'rules',
+  'explore',
+  'cli',
+  'agents',
+  'about',
+];
 
 type Handles = { main: string; docs: string };
 
@@ -95,14 +105,15 @@ describe('docs in the app', () => {
         }
       });
 
-      it(`getting-started (${lang}) gives the prerequisites, the install command, relief [path] [range] and .relief/`, async () => {
+      it(`getting-started (${lang}) gives the prerequisites, the install command, --source / --into and .relief/`, async () => {
         await browser.url(path);
         const content = $('.sl-markdown-content');
         await expect(content).toHaveText(expect.stringContaining('webkit2gtk-4.1'));
         await expect(content).toHaveText(
           expect.stringContaining('cargo install --path src/interfaces/relief-desktop'),
         );
-        await expect(content).toHaveText(expect.stringContaining('relief [path] [range]'));
+        await expect(content).toHaveText(expect.stringContaining('--source'));
+        await expect(content).toHaveText(expect.stringContaining('--into main'));
         await expect(content).toHaveText(expect.stringContaining('.relief/'));
         await expect(content).not.toHaveText(expect.stringContaining('relief serve'));
       });

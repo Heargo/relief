@@ -61,6 +61,25 @@ relief ~/code/depot              # un autre dépôt
 
 Les données de relief (cache d'index, état de relecture) vivent dans `.relief/` à la racine du dépôt analysé, ignoré par git ; repli sur `~/.cache/relief/<repo-id>/` (ou `$XDG_CACHE_HOME/relief/<repo-id>/`) pour un dépôt bare ou en lecture seule. `RELIEF_CACHE_DIR` choisit un autre dossier. Voir la page « Commencer » de la documentation (`docs/user`).
 
+### Plugin Claude Code
+
+Le plugin `relief` pour [Claude Code](https://claude.com/claude-code) propose une revue avec relief quand une feature est terminée : tout est commité, la branche a des commits de plus que sa destination, et il ne reste plus de tâche en cours. Sur votre accord, l'agent ouvre relief sur la bonne comparaison, avec ses points à relire en annotations (`--annotations`, `--by claude-code`).
+
+relief doit déjà être installé et sur le `PATH`. Puis, dans Claude Code :
+
+```
+/plugin marketplace add Heargo/relief
+/plugin install relief@relief
+```
+
+Depuis un clone (une branche pas encore fusionnée, par exemple), donnez son chemin à la place : `/plugin marketplace add ~/dev/relief`.
+
+- `/relief-review [destination]` lance la revue à la demande, même avec des changements non commités.
+- `RELIEF_INTO=develop` fixe la branche de destination (par défaut celle du dépôt distant, sinon `main` ou `master`).
+- `RELIEF_PLUGIN_AUTO=0` coupe la proposition automatique et garde la commande.
+
+Le plugin est dans [integrations/claude-plugin/](integrations/claude-plugin/) ; la page « Agents » de la documentation le détaille.
+
 ## Commandes
 
 ```
@@ -107,7 +126,7 @@ Le flux ne remonte jamais : une couche n'appelle que celles du dessous. `relief-
 | `relief-diff` | Fonctions pures sur des snapshots : `diff_graphs_with_options` (ajouts, suppressions, modifications de corps ou de signature, renames, changements de forme seule), attribution des arêtes aux commits, couplage entre modules, impact (rayon, profondeur, chemin, couverture de tests), `review_summary`. | fait |
 | `relief-rules` | Règles d'architecture (`relief.config.yaml`). | squelette |
 | `relief-app` | Couche application : `Session` et cas d'usage appelés par l'app de bureau (résolution des deux côtés d'une plage, indexation avec mémoire des commits réels, renames, textes de signatures, diff). | fait |
-| `relief-desktop` | Binaire `relief` : app Tauri 2 (clap : `[path] [range]`), cinq commandes IPC sur la `Session`, UI (`src/ui/dist`) embarquée. Mince : appelle `relief-app`. | fait |
+| `relief-desktop` | Binaire `relief` : app Tauri 2 (clap : `[path]`, `--source` / `--into`, plage positionnelle en forme courte), cinq commandes IPC sur la `Session`, UI (`src/ui/dist`) embarquée. Mince : appelle `relief-app`. | fait |
 | `relief-fixtures` | Construit des dépôts git de test déterministes (dates et auteurs fixes) à partir de `tests/fixtures/<nom>/`. | fait |
 
 Le contrat entre adapters et index est sérialisable : un adapter pourra devenir un processus séparé. Ajouter un langage revient à écrire une crate `relief-lang-<x>` qui implémente `LanguageAdapter` et à l'enregistrer dans `relief-desktop`.

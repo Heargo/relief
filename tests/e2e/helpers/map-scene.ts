@@ -48,6 +48,8 @@ export interface SceneNode extends ClientRect {
   repeated: { count: number } | null;
   /** R09: badge of the open review notes on the node or below it (kind = most serious), null without. */
   notes: { open: number; kind: 'note' | 'question' | 'to_fix' } | null;
+  /** R24: untreated annotations provided at launch on the node (or below it on a closed box), null without. */
+  annotations?: number | null;
   /** R11: a node outside the diff the reviewer marked verified (dimmed with a tick). */
   verified?: boolean;
   /** K18: a repository linked to the change (no change of its own) has a dotted border. */

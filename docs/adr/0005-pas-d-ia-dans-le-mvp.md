@@ -1,6 +1,6 @@
 # 0005. Pas d'IA dans le MVP
 
-Status: accepted (2026-11-18, revue de la maquette)
+Status: accepted (2026-11-18, revue de la maquette ; amendée par l'ADR 0012 : annotations fournies au lancement, affichées avec leur source)
 
 ## Décision
 

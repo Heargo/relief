@@ -1,0 +1,7 @@
+{
+  "name": "relief",
+  "description": "Proposes a review in relief when a feature is done, and opens it on the right comparison with your points to check as annotations.",
+  "version": "0.1.0",
+  "author": { "name": "Heargo" },
+  "homepage": "https://github.com/Heargo/relief"
+}

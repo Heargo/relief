@@ -39,6 +39,11 @@ import { keepsPath, pathMarks } from '../../../review/helpers/path.logic';
 import { RangePickerBusiness } from '../../../review/business/range-picker.business';
 import { RangePickerComponent } from '../../../review/components/range-picker/range-picker.component';
 import { ReloadBusiness } from '../../../review/business/reload.business';
+import { AnnotationsBusiness } from '../../../review/business/annotations.business';
+import { AnnotationsBoxComponent } from '../../../review/components/annotations-box/annotations-box.component';
+import { AnnotationsHelpComponent } from '../../../review/components/annotations-help/annotations-help.component';
+import { AnnotationsSectionComponent } from '../../../review/components/annotations-section/annotations-section.component';
+import { annotationCounts, annotationsOfNode } from '../../../review/helpers/annotations.logic';
 import { ReviewNotesBusiness } from '../../../review/business/review-notes.business';
 import { NoteFormComponent } from '../../../review/components/note-form/note-form.component';
 import { NotesSectionComponent } from '../../../review/components/notes-section/notes-section.component';
@@ -48,7 +53,7 @@ import {
   noteBadges,
   withVanished,
 } from '../../../review/helpers/review-notes.logic';
-import type { NoteKind, ReviewSummary } from '../../../../core/models/contract';
+import type { Annotation, NoteKind, ReviewSummary } from '../../../../core/models/contract';
 import { ReadingOrderBusiness } from '../../../review/business/reading-order.business';
 import { ReadingOrderSectionComponent } from '../../../review/components/reading-order-section/reading-order-section.component';
 import { LayersSectionComponent } from '../../../review/components/layers-section/layers-section.component';
@@ -151,6 +156,9 @@ const CHANGED_FILES_LEVEL = 2;
     HotspotsSectionComponent,
     RepoComparisonsComponent,
     NotesSectionComponent,
+    AnnotationsSectionComponent,
+    AnnotationsBoxComponent,
+    AnnotationsHelpComponent,
     NoteFormComponent,
   ],
   providers: [
@@ -168,6 +176,7 @@ const CHANGED_FILES_LEVEL = 2;
     PathBusiness,
     ReadingOrderBusiness,
     ReviewNotesBusiness,
+    AnnotationsBusiness,
     ReloadBusiness,
     RangePickerBusiness,
     RepoComparisonsBusiness,
@@ -205,6 +214,7 @@ export class MapPageComponent implements OnInit {
   protected readonly pathState = inject(PathBusiness);
   protected readonly reading = inject(ReadingOrderBusiness);
   protected readonly notes = inject(ReviewNotesBusiness);
+  protected readonly annotations = inject(AnnotationsBusiness);
   protected readonly reloader = inject(ReloadBusiness);
   protected readonly rangePicker = inject(RangePickerBusiness);
   protected readonly repoComparisons = inject(RepoComparisonsBusiness);
@@ -501,16 +511,53 @@ export class MapPageComponent implements OnInit {
   /** The diff line under the pointer: `c` writes a note on it. */
   protected readonly hoveredLine = signal<{ node: string; line: number } | null>(null);
 
-  /** Open notes by node, rolled up into the boxes that hold them. */
-  protected readonly noteBadges = computed(() => {
+  /** The parent of a node; a node missing from a truncated graph still rolls up along its id (`parent::kind:name`). */
+  private readonly parentOf = computed(() => {
     const parents = new Map(
       (this.repo.snapshot()?.graph.nodes ?? []).map((n) => [n.id, n.parent ?? null]),
     );
-    // A node missing from a truncated graph still rolls up along its id (`parent::kind:name`).
-    const parentOf = (id: string): string | null =>
+    return (id: string): string | null =>
       parents.has(id) ? (parents.get(id) ?? null) : idParent(id);
-    return noteBadges(this.notes.notes(), parentOf);
   });
+
+  /** Open notes by node, rolled up into the boxes that hold them. */
+  protected readonly noteBadges = computed(() => noteBadges(this.notes.notes(), this.parentOf()));
+
+  /** Untreated annotations of the launch by node, for the badges of the map (review only). */
+  protected readonly annotationCounts = computed(() =>
+    this.review.reviewMode() && this.annotations.available()
+      ? annotationCounts(this.annotations.shown(), this.parentOf())
+      : undefined,
+  );
+
+  /** The annotations of the selected node and of its content, for the inspector and the diff. */
+  protected readonly selectedAnnotations = computed(() => {
+    const id = this.map.selectedNodeId();
+    if (!id || !this.review.reviewMode()) return [];
+    const node = this.repo.snapshot()?.graph.nodes.find((n) => n.id === id);
+    return annotationsOfNode(
+      this.annotations.shown(),
+      { id, kind: node?.kind ?? 'file' },
+      this.parentOf(),
+    );
+  });
+
+  protected readonly annotationsHelpOpen = signal(false);
+
+  /** A click on an annotation of the left bar: its target selected and framed, the diff shown. */
+  protected onAnnotationSelect(annotation: Annotation): void {
+    const { target } = annotation;
+    if (target.type === 'unresolved') {
+      this.annotations.say(this.language.t('review.annotations.lostToast', { at: target.at }));
+      return;
+    }
+    if (target.type === 'pr') {
+      this.map.selectCrumb({ kind: 'root', label: '' });
+      return;
+    }
+    this.inspector.setTab('diff');
+    this.selectReading(target.id);
+  }
 
   /**
    * The notes of the left bar; the ones whose node is gone from the graph stay listed, marked
@@ -710,6 +757,7 @@ export class MapPageComponent implements OnInit {
           void this.overview.load(range);
           void this.reading.load(range, this.review.diff()?.diff.base);
           void this.notes.load(range);
+          void this.annotations.load();
         });
       }
     });
@@ -830,6 +878,10 @@ export class MapPageComponent implements OnInit {
 
   @HostListener('window:keydown', ['$event'])
   protected onKey(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.annotationsHelpOpen()) {
+      this.annotationsHelpOpen.set(false);
+      return;
+    }
     if (event.key === 'Escape' && this.rangePicker.open()) {
       this.rangePicker.close();
       return;

@@ -28,6 +28,7 @@ use relief_model::{
 };
 use relief_rules::{Config, ConfigError, Rule, parse_config};
 
+mod brief;
 mod data_dir;
 mod error;
 mod launch;
@@ -36,6 +37,7 @@ mod review_markdown;
 mod union;
 mod workspace;
 
+pub use brief::{Annotation, AnnotationKind, AnnotationTarget, LaunchBrief};
 pub use data_dir::{DataDir, DataDirEnv};
 pub use error::AppError;
 pub use launch::{LaunchRequest, RepoLaunch};
@@ -95,6 +97,14 @@ pub fn rules_response_schema() -> String {
     json
 }
 
+/// JSON Schema of [`LaunchBrief`] (the `launch_brief` command), pretty-printed, ending with a newline.
+pub fn launch_brief_schema() -> String {
+    let mut json =
+        serde_json::to_string_pretty(&schemars::schema_for!(LaunchBrief)).unwrap_or_default();
+    json.push('\n');
+    json
+}
+
 /// How a session is opened.
 pub struct SessionOptions {
     /// Where the data folder is resolved from; nothing is written when absent.
@@ -145,6 +155,9 @@ struct StoredReviewState {
     state: ReviewState,
     #[serde(default)]
     notes: Vec<ReviewNote>,
+    /// Fingerprints of the launch annotations marked as handled.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    annotations_done: Vec<String>,
 }
 
 /// The sides of a range typed as `A...B`, `A..B` or `REV`.
@@ -191,6 +204,7 @@ pub struct Session {
     memory: Mutex<HashMap<String, IndexedSnapshot>>,
     indexed: AtomicUsize,
     launch_warnings: Vec<String>,
+    brief: Option<LaunchBrief>,
 }
 
 impl std::fmt::Debug for Session {
@@ -275,6 +289,7 @@ impl Session {
             memory: Mutex::new(HashMap::new()),
             indexed: AtomicUsize::new(0),
             launch_warnings: Vec::new(),
+            brief: None,
         };
         session.sides(&source, None)?;
         Ok(session)
@@ -315,6 +330,7 @@ impl Session {
             memory: Mutex::new(HashMap::new()),
             indexed: AtomicUsize::new(0),
             launch_warnings: Vec::new(),
+            brief: None,
         })
     }
 
@@ -423,6 +439,80 @@ impl Session {
         }
         session.launch_warnings = warnings;
         Ok(session)
+    }
+
+    /// Like `open_with`, with the annotations given at launch attached.
+    pub fn open_with_brief(
+        path: &Path,
+        options: SessionOptions,
+        request: &LaunchRequest,
+        brief: LaunchBrief,
+    ) -> Result<Self, AppError> {
+        let mut session = Self::open_with(path, options, request)?;
+        session.attach_brief(brief)?;
+        Ok(session)
+    }
+
+    /// Like `open_workspace_with`, with the annotations given at launch attached.
+    pub fn open_workspace_with_brief(
+        path: &Path,
+        options: SessionOptions,
+        request: &LaunchRequest,
+        brief: LaunchBrief,
+    ) -> Result<Self, AppError> {
+        let mut session = Self::open_workspace_with(path, options, request)?;
+        session.attach_brief(brief)?;
+        Ok(session)
+    }
+
+    /// Resolves the targets of `brief` on the source side; the ones not found get a warning line.
+    fn attach_brief(&mut self, mut brief: LaunchBrief) -> Result<(), AppError> {
+        let graph = if self.workspace.is_some() {
+            self.workspace_snapshot()?.graph
+        } else {
+            let source = self.git()?;
+            let head = self.sides(&source, None)?.new;
+            self.indexed_snapshot(&source, &head)?.graph
+        };
+        let warnings = brief.resolve(&graph, self.workspace.is_some());
+        self.launch_warnings.extend(warnings);
+        self.brief = Some(brief);
+        Ok(())
+    }
+
+    /// The annotations given at launch, resolved, with their handled state; none without any.
+    pub fn launch_brief(&self) -> Option<LaunchBrief> {
+        let mut brief = self.brief.clone()?;
+        let done = self
+            .read_stored_review(&self.brief_range())
+            .map(|stored| stored.annotations_done)
+            .unwrap_or_default();
+        for annotation in &mut brief.annotations {
+            annotation.done = done.contains(&annotation.fingerprint());
+        }
+        Some(brief)
+    }
+
+    /// Marks the annotation `index` as handled or not, in the review state of the comparison.
+    pub fn set_annotation_done(&self, index: u32, done: bool) -> Result<(), AppError> {
+        let range = self.brief_range();
+        let mut stored = self.read_stored_review(&range)?;
+        let fingerprint = self
+            .brief
+            .as_ref()
+            .and_then(|b| b.annotations.iter().find(|a| a.index == index))
+            .map(Annotation::fingerprint)
+            .ok_or_else(|| AppError::LaunchOptions(format!("no annotation {index}")))?;
+        stored.annotations_done.retain(|f| *f != fingerprint);
+        if done {
+            stored.annotations_done.push(fingerprint);
+        }
+        self.write_stored_review(&range, &stored)
+    }
+
+    /// The range whose review state holds the annotations' handled state.
+    fn brief_range(&self) -> RangeSpec {
+        self.range.clone().unwrap_or_else(RangeSpec::worktree)
     }
 
     /// One line per workspace repository that kept its default comparison because no name given
@@ -891,6 +981,7 @@ impl Session {
                 range: range.text().to_owned(),
                 state: ReviewState::default(),
                 notes: Vec::new(),
+                annotations_done: Vec::new(),
             }),
             Err(e) => Err(AppError::DataDir(format!(
                 "cannot read {}: {e}",

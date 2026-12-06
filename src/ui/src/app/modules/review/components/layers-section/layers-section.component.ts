@@ -6,6 +6,7 @@ interface LayerRow {
   testId: string;
   labelKey: string;
   descriptionKey: string;
+  descriptionParams?: Record<string, string>;
   shortcut: string | null;
   on: boolean;
   toggle: () => void;
@@ -45,6 +46,12 @@ export class LayersSectionComponent {
   readonly testEdges = input(false);
   /** Offered by the map page, not by every host. */
   readonly hasTestEdges = input(false);
+  readonly annotations = input(false);
+  /** Offered only when the launch provided annotations (review mode). */
+  readonly hasAnnotations = input(false);
+  /** The source of the annotations, named in the description. */
+  readonly annotationsSource = input('');
+  readonly annotationsChange = output<boolean>();
   readonly testEdgesChange = output<boolean>();
   readonly edgeLabelsAlwaysChange = output<boolean>();
   readonly hideExternalChange = output<boolean>();
@@ -110,6 +117,20 @@ export class LayersSectionComponent {
             shortcut: null,
             on: this.rules(),
             toggle: () => this.rulesChange.emit(!this.rules()),
+          },
+        ]
+      : []),
+    ...(this.hasAnnotations()
+      ? [
+          {
+            layer: 'annotations',
+            testId: 'toggle-annotations-layer',
+            labelKey: 'review.annotations.layer',
+            descriptionKey: 'review.annotations.layerDescription',
+            descriptionParams: { source: this.annotationsSource() },
+            shortcut: null,
+            on: this.annotations(),
+            toggle: () => this.annotationsChange.emit(!this.annotations()),
           },
         ]
       : []),

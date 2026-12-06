@@ -1,0 +1,166 @@
+// "Annotations" like .annsec in the mockup: provided at launch, so its own color (--relief-ann), a
+// dotted frame and the chip of the source everywhere.
+:host {
+  display: block;
+}
+
+.annsec {
+  background: color-mix(in srgb, var(--relief-ann) 5%, transparent);
+  box-shadow: inset 3px 0 0 var(--relief-ann);
+
+  // A long source or a narrow sidebar: the counter goes to the next line whole, never cut in two.
+  h3 {
+    flex-wrap: wrap;
+  }
+
+  h3 .src {
+    margin-left: -2px;
+  }
+
+  h3 .r {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+.annsub {
+  margin: -6px 0 8px;
+  color: var(--relief-faint);
+  font-size: 11px;
+
+  a {
+    color: var(--relief-ann);
+  }
+}
+
+.annctx {
+  margin: 0 0 8px;
+  padding: 7px 9px;
+  border: 1px dashed color-mix(in srgb, var(--relief-ann) 45%, transparent);
+  border-radius: 6px;
+  color: var(--relief-fg);
+  font-size: 12px;
+  cursor: pointer;
+
+  .k {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--relief-ann);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+
+  p {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  &.open p {
+    display: block;
+  }
+}
+
+.ann {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 16px 20px minmax(0, 1fr);
+    gap: 0 6px;
+    align-items: start;
+    margin: 0 -8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--relief-panel-2);
+    }
+
+    &.on {
+      background: color-mix(in srgb, var(--relief-ann) 14%, transparent);
+    }
+
+    &.lost {
+      cursor: default;
+    }
+
+    &.done .tx {
+      color: var(--relief-faint);
+      text-decoration: line-through;
+      text-decoration-color: var(--relief-line-2);
+    }
+
+    &.done .ck {
+      border-color: var(--relief-ann);
+      background: var(--relief-ann);
+      color: #fff;
+    }
+  }
+
+  .ck {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    padding: 0;
+    border: 1px solid var(--relief-line-2);
+    border-radius: 4px;
+    background: none;
+    color: transparent;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .tx {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 12.5px;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .at {
+    grid-column: 3;
+    margin-top: 1px;
+    overflow: hidden;
+    color: var(--relief-faint);
+    font:
+      11px ui-monospace,
+      monospace;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    .kd {
+      color: var(--relief-ann);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+  }
+
+  .lost .at {
+    color: var(--relief-impact);
+  }
+}
+
+.more {
+  margin-top: 6px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--relief-accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}

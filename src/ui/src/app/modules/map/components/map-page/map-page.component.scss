@@ -140,6 +140,12 @@ kbd {
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
   }
 
+  .box.wide {
+    width: min(720px, 92vw);
+    max-height: 86vh;
+    overflow: auto;
+  }
+
   h2 {
     margin: 0 0 12px;
     font-size: 16px;
@@ -385,4 +391,20 @@ app-map-canvas {
 
 .inspector-hint {
   margin-top: 8px;
+}
+
+// A short message under the map (an annotation whose target cannot be found).
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 70;
+  max-width: 80vw;
+  padding: 8px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--relief-line-2);
+  border-radius: 8px;
+  background: var(--relief-panel);
+  box-shadow: var(--relief-shadow);
+  font-size: 12.5px;
 }

@@ -11,6 +11,7 @@ workspace = true
 [dev-dependencies]
 insta = { version = "1", features = ["json"] }
 relief-adapter-api = { path = "../../src/analysis/relief-adapter-api" }
+relief-app = { path = "../../src/app/relief-app" }
 relief-detect = { path = "../../src/analysis/relief-detect" }
 relief-fixtures = { path = "../relief-fixtures" }
 relief-git = { path = "../../src/analysis/relief-git" }

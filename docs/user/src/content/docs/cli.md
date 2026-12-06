@@ -5,34 +5,45 @@ description: "L'appel de relief."
 
 relief est une application de bureau : on la lance sur un dépôt et elle ouvre sa fenêtre.
 
-## relief [chemin] [plage]
+```bash
+relief                    # l'écran d'accueil
+relief CHEMIN [options]   # un dépôt, ou un espace de travail
+```
 
-`relief [CHEMIN] [PLAGE]` ouvre la carte du dépôt `CHEMIN` ; sans `CHEMIN`, `relief` ouvre l'écran d'accueil (dépôts récents, sélecteur de dossier), pas le dossier courant (`relief .`). Sans plage, la carte montre la comparaison par défaut du dépôt : l'arbre de travail contre `main`, ou celle enregistrée par **Définir par défaut**. Une plage s'écrit `A...B` (contre le merge-base) ou `A..B`.
+`CHEMIN` est un dépôt git, un fichier `<nom>.relief.json` ou le dossier qui le contient ([espace de travail](../workspace/)). Pour le dossier courant : `relief .`.
 
-## relief fichier.relief.json
+## Choisir la comparaison
 
-`relief <nom>.relief.json`, ou `relief DOSSIER` quand le dossier contient un fichier `.relief.json`, ouvre l'espace de travail multidépôt (voir [Commencer](../getting-started/#espace-de-travail)). Ses données sont dans le `.relief/` voisin du fichier.
-
-## Choisir la comparaison : --source, --into, --direct
-
-Pour relire une PR d'une seule commande, donnez la branche à relire et celle où elle sera fusionnée :
+Donnez la branche à relire et celle où elle sera fusionnée :
 
 ```bash
 relief ~/dev/shop                                         # comparaison par défaut du dépôt
-relief ~/dev/shop --source feat/order-total --into main   # la branche fusionnée dans main, depuis l'ancêtre commun
-relief ~/dev/shop -s feat/order-total -i develop --direct # diff direct (..)
-relief . -i main                                          # sans --source : l'arbre de travail contre main
-relief ~/dev/shop main...feat/order-total                 # la plage positionnelle reste valable
+relief ~/dev/shop --source feat/order-total --into main   # la branche, fusionnée dans main
+relief ~/dev/shop -s feat/order-total -i develop --direct # diff direct
+relief . -i main                                          # l'arbre de travail contre main
 ```
 
-- `--source REF` (`-s`) : la source, fusionnée dans la destination. Sans elle, l'arbre de travail.
-- `--into REF` (`-i`) : la destination. Sans elle, la destination par défaut du dépôt (`main`, ou celle de **Définir par défaut**).
-- `--direct` : diff direct `destination..source` ; par défaut, la comparaison part de l'ancêtre commun (`destination...source`).
-- Une valeur de `-s` ou `-i` peut être une liste séparée par des virgules (`-i main,master`) : dans chaque dépôt, relief prend le premier nom qui y existe.
+| Option                | Rôle                       | Sans elle                                                        |
+| --------------------- | -------------------------- | ---------------------------------------------------------------- |
+| `--source REF` (`-s`) | Ce qu'on relit             | L'arbre de travail                                               |
+| `--into REF` (`-i`)   | Là où ce sera fusionné     | `main`, ou la destination enregistrée par **Définir par défaut** |
+| `--direct`            | Diff direct des deux côtés | Comparaison depuis l'ancêtre commun, comme une PR                |
 
-Ces options ne valent que pour la session : rien n'est écrit dans `.relief/settings.json` ni dans le fichier d'espace.
+- Une valeur de `-s` ou `-i` peut être une liste (`-i main,master`) : relief prend le premier nom qui existe.
+- Ces options ne valent que pour la session : rien n'est enregistré.
 
-## Multidépôt : --repo
+### Forme courte : une plage git
+
+`relief CHEMIN PLAGE` accepte aussi une plage git à la place des options :
+
+```bash
+relief ~/dev/shop main...feat/order-total   # équivaut à -s feat/order-total -i main
+relief ~/dev/shop main..feat/order-total    # la même, avec --direct
+```
+
+Une plage ne se combine pas avec `-s`, `-i`, `--direct` ou `--repo`.
+
+## Plusieurs dépôts
 
 Dans un espace de travail, `-s` et `-i` valent pour tous les dépôts. Quand les branches portent des noms différents selon les dépôts, `--repo NOM=SOURCE[:DESTINATION]`, répétable, donne la comparaison d'un dépôt (`NOM` est son nom dans l'espace) :
 
@@ -48,7 +59,50 @@ relief ~/dev/platform -s feat/order-total,feature/ORD-142 -i main,master,develop
                                                           # noms de repli : le premier qui existe dans chaque dépôt
 ```
 
-`NOM=SOURCE` ne change que la source, `NOM=:DESTINATION` que la destination ; les listes de repli y sont admises. Un dépôt où aucun des noms donnés n'existe garde sa comparaison par défaut : relief l'écrit sur la sortie d'erreur, une ligne par dépôt, et ouvre quand même l'espace.
+`NOM=SOURCE` ne change que la source, `NOM=:DESTINATION` que la destination. Un dépôt où aucun des noms donnés n'existe garde sa comparaison par défaut : relief le signale sur la sortie d'erreur et ouvre l'espace quand même.
+
+## Annotations
+
+Un agent, un script ou une CI peut ouvrir relief sur la bonne comparaison et lui passer des points à relire. relief les affiche **comme annotations, avec leur source**, à part de ce qu'il calcule lui-même, et ne les vérifie pas. Elles valent pour la session, comme `--source` et `--into`.
+
+```bash
+relief ~/dev/shop -s feat/promo-codes -i main --annotations review-142.json --by claude-code
+
+relief ~/dev/shop -s feat/promo-codes -i main --by claude-code --annotations - <<'EOF'
+{
+  "summary": "Remplace le coupon WELCOME10 codé en dur par des codes promo en base…",
+  "annotations": [
+    { "at": "apps/api/auth/session.ts#SessionStore.refresh", "kind": "warning",
+      "text": "refresh renvoie null : renewSubscriptions pas encore adapté." },
+    { "at": "apps/web/components/PromoCodeInput.tsx", "lines": [1, 1], "kind": "question",
+      "text": "Import direct de @acme/db depuis le front ?" },
+    { "kind": "warning", "text": "Tests e2e du paiement non lancés." }
+  ]
+}
+EOF
+
+relief ~/dev/platform --repo acme-web=feat/promo-codes:main --repo acme-api=feature/ORD-142:develop \
+  --annotations ord-142.json --by "ci · danger-bot"
+# dans ord-142.json : "at": "acme-api:apps/api/billing/discount.ts#applyDiscount"
+```
+
+| Option                  | Rôle                                                            |
+| ----------------------- | --------------------------------------------------------------- |
+| `--annotations FICHIER` | Un fichier JSON ; `-` lit l'entrée standard                     |
+| `--by SOURCE`           | Qui annote. Obligatoire, sauf si le fichier a un champ `source` |
+
+Le fichier contient `source`, `summary` (facultatif, le contexte du changement) et `annotations`, une liste ordonnée :
+
+| Champ   | Valeur                                                                             |
+| ------- | ---------------------------------------------------------------------------------- |
+| `text`  | Le texte de l'annotation                                                           |
+| `kind`  | `review` (par défaut), `question`, `warning` ou `note`                             |
+| `at`    | Facultatif : `chemin`, `chemin#Symbole` ou `dossier/`. Absent : tout le changement |
+| `lines` | Facultatif : `[début, fin]`, lignes du fichier côté source                         |
+
+Dans un espace de travail, `at` commence par le nom du dépôt : `acme-api:apps/api/billing/discount.ts`.
+
+Une cible introuvable garde son annotation, marquée comme telle. L'état « traitée » est gardé avec la progression de la relecture : relancer avec le même fichier le retrouve.
 
 ## Options et environnement
 
@@ -57,9 +111,8 @@ relief ~/dev/platform -s feat/order-total,feature/ORD-142 -i main,master,develop
 
 ## Code de sortie
 
-Si le dépôt ne s'ouvre pas (chemin inexistant, dossier hors d'un dépôt git, plage invalide), relief écrit l'erreur sur la sortie d'erreur, n'ouvre aucune fenêtre et sort avec le code 2. De même pour une ligne de commande incohérente :
+Quand relief ne peut pas ouvrir ce qu'on lui demande, il écrit l'erreur sur la sortie d'erreur, n'ouvre aucune fenêtre et sort avec le code 2 :
 
-- une plage positionnelle avec `-s`, `-i`, `--direct` ou `--repo` ;
-- `--repo` sur un seul dépôt, nommant un dépôt absent de l'espace, ou cité deux fois ;
-- sur un seul dépôt, aucun des noms de `-s` ou `-i` n'existe ;
-- `-s`, `-i` ou `--repo` sans chemin (l'écran d'accueil ne prend pas d'options).
+- chemin inexistant, dossier hors d'un dépôt git, branche ou plage introuvable ;
+- options incohérentes : une plage avec `-s` ou `-i`, `--repo` hors d'un espace, une option sans chemin, `--by` sans `--annotations` ;
+- fichier d'annotations illisible, invalide ou sans source.
