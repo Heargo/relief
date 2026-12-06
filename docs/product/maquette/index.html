@@ -9,7 +9,7 @@
   --bg:#0c0f15; --map:#0f131b; --panel:#131720; --panel-2:#191e29; --line:#242a36; --line-2:#323a4a;
   --text:#e6e9ef; --muted:#98a1b3; --faint:#5d6679;
   --node:#161b25; --node-open:rgba(255,255,255,.018);
-  --add:#3fb950; --mod:#e3b341; --del:#f85149; --mov:#a78bfa; --acc:#5eb1ff; --imp:#ff9e3d; --viol:#ff3b6b; --risk:#ff5a3c;
+  --add:#3fb950; --mod:#e3b341; --del:#f85149; --mov:#a78bfa; --ann:#2ec4b6; --acc:#5eb1ff; --imp:#ff9e3d; --viol:#ff3b6b; --risk:#ff5a3c;
   --code-add:rgba(63,185,80,.15); --code-del:rgba(248,81,73,.15);
   --shadow:0 8px 30px rgba(0,0,0,.45);
   color-scheme: dark;
@@ -19,7 +19,7 @@
     --bg:#f3f4f7; --map:#f7f8fa; --panel:#ffffff; --panel-2:#f2f4f8; --line:#e2e5eb; --line-2:#cdd2dc;
     --text:#1b1f27; --muted:#5b6475; --faint:#9aa2b1;
     --node:#ffffff; --node-open:rgba(20,30,60,.025);
-    --add:#1f9d3a; --mod:#c48a00; --del:#d93a32; --mov:#7c5cf0; --acc:#1f6feb; --imp:#e67700; --viol:#e0174f; --risk:#e8432a;
+    --add:#1f9d3a; --mod:#c48a00; --del:#d93a32; --mov:#7c5cf0; --ann:#0e8f81; --acc:#1f6feb; --imp:#e67700; --viol:#e0174f; --risk:#e8432a;
     --code-add:rgba(31,157,58,.12); --code-del:rgba(217,58,50,.12);
     --shadow:0 8px 30px rgba(20,30,60,.15);
     color-scheme: light;
@@ -29,7 +29,7 @@
     --bg:#f3f4f7; --map:#f7f8fa; --panel:#ffffff; --panel-2:#f2f4f8; --line:#e2e5eb; --line-2:#cdd2dc;
     --text:#1b1f27; --muted:#5b6475; --faint:#9aa2b1;
     --node:#ffffff; --node-open:rgba(20,30,60,.025);
-    --add:#1f9d3a; --mod:#c48a00; --del:#d93a32; --mov:#7c5cf0; --acc:#1f6feb; --imp:#e67700; --viol:#e0174f; --risk:#e8432a;
+    --add:#1f9d3a; --mod:#c48a00; --del:#d93a32; --mov:#7c5cf0; --ann:#0e8f81; --acc:#1f6feb; --imp:#e67700; --viol:#e0174f; --risk:#e8432a;
     --code-add:rgba(31,157,58,.12); --code-del:rgba(217,58,50,.12);
     --shadow:0 8px 30px rgba(20,30,60,.15);
     color-scheme: light;
@@ -337,6 +337,45 @@ kbd{font:11px ui-monospace,monospace;border:1px solid var(--line-2);border-botto
 .att .gi.info{background:var(--panel-2);color:var(--muted)}
 .att .tt{font:500 12.5px/1.35 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .att .why{grid-column:2;font-size:11.5px;color:var(--muted)}
+/* v7 : annotations fournies au lancement (--annotations / --by). Couleur propre (--ann) et cadre pointillé :
+   jamais confondues avec ce que relief calcule (signaux, violations), ni avec les notes du relecteur. */
+.src{display:inline-flex;align-items:center;gap:4px;border:1px dashed color-mix(in srgb,var(--ann) 70%,transparent);color:var(--ann);border-radius:999px;padding:0 7px;font:600 10.5px/17px ui-monospace,monospace;letter-spacing:0;text-transform:none;white-space:nowrap;flex:none;cursor:help}
+.annsec{background:color-mix(in srgb,var(--ann) 5%,transparent);box-shadow:inset 3px 0 0 var(--ann)}
+.annsec h3 .src{margin-left:-2px}
+.annsub{font-size:11px;color:var(--faint);margin:-6px 0 8px}
+.annctx{border:1px dashed color-mix(in srgb,var(--ann) 45%,transparent);border-radius:6px;padding:7px 9px;margin:0 0 8px;font-size:12px;color:var(--text);cursor:pointer}
+.annctx .k{display:block;font-size:10.5px;color:var(--ann);font-weight:600;margin-bottom:2px}
+.annctx p{margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.annctx.open p{display:block}
+.ann{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.ann li{display:grid;grid-template-columns:16px 20px 1fr;gap:0 6px;padding:6px 8px;margin:0 -8px;border-radius:6px;cursor:pointer;align-items:start}
+.ann li:hover{background:var(--panel-2)}
+.ann li.on{background:color-mix(in srgb,var(--ann) 14%,transparent)}
+.ann li .ck{width:16px;height:16px;border-radius:4px;border:1px solid var(--line-2);display:grid;place-items:center;font-size:11px;color:transparent;margin-top:2px}
+.ann li.done .ck{background:var(--ann);border-color:var(--ann);color:#fff}
+.ann li.done .tx{color:var(--faint);text-decoration:line-through;text-decoration-color:var(--line-2)}
+.ag{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font:700 11px/1 ui-sans-serif,system-ui;border:1px dashed color-mix(in srgb,var(--ann) 60%,transparent);color:var(--ann);background:color-mix(in srgb,var(--ann) 10%,transparent);flex:none}
+.ann .tx{font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ann .at{grid-column:3;font:11px ui-monospace,monospace;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.ann .at .kd{font-family:ui-sans-serif,system-ui;color:var(--ann)}
+.ann li.lost .at{color:var(--imp)}
+.ann li.lost{cursor:default}
+.bdg.ann{background:transparent;border:1px dashed var(--ann);color:var(--ann);padding:0 4px}
+.annbox{margin:10px 0 0;border:1px dashed color-mix(in srgb,var(--ann) 55%,transparent);border-radius:8px;background:color-mix(in srgb,var(--ann) 6%,transparent)}
+.annbox .hd{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px dashed color-mix(in srgb,var(--ann) 35%,transparent);font:600 10.5px/1.4 ui-sans-serif,system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--ann)}
+.annbox .hd .r{margin-left:auto}
+.annbox .it{display:grid;grid-template-columns:20px 1fr auto;gap:0 8px;padding:7px 10px;align-items:start}
+.annbox .it + .it{border-top:1px solid var(--line)}
+.annbox .it .tx{font-size:12.5px;line-height:1.4}
+.annbox .it .mt{grid-column:2;font-size:11px;color:var(--faint);margin-top:2px}
+.annbox .it.done .tx{color:var(--faint);text-decoration:line-through;text-decoration-color:var(--line-2)}
+.code .annl{display:grid;grid-template-columns:20px 1fr;gap:8px;margin:2px 6px 4px 54px;padding:6px 8px;border:1px dashed color-mix(in srgb,var(--ann) 60%,transparent);border-radius:6px;background:var(--panel);font:12px/1.4 ui-sans-serif,system-ui;white-space:normal;color:var(--text)}
+.code .annl small{display:block;color:var(--faint);font-size:11px;margin-top:2px}
+.code .annl small b{color:var(--ann);font-weight:600}
+.cli{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:11.5px/1.55 ui-monospace,monospace;overflow:auto;margin:6px 0 10px;white-space:pre;color:var(--text)}
+.cli .c{color:var(--faint)}
+.help .box.wide{width:min(760px,94vw);max-height:88vh;overflow:auto}
+.help h4{margin:14px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .more{border:0;background:none;color:var(--acc);cursor:pointer;font-size:12px;padding:0}
 .ro li{display:grid;grid-template-columns:16px 8px minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:5px 8px}
 .ro li.cur{box-shadow:inset 2px 0 0 var(--acc)}
@@ -531,6 +570,7 @@ body.detached .side,body.detached .right{flex:1;border:0;min-height:0}
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="help" id="annhelp"><div class="box wide" id="annhelpbox"></div></div>
 <div class="help" id="help"><div class="box">
   <h2>Raccourcis</h2>
   <table>
@@ -1148,6 +1188,7 @@ function nodeContent(n,w){
     if(n.kind==='file' && fileSeen(n)) badges.push(`<span class="bdg seen">✓ vu</span>`);
     if(n.kind==='repo' && repoState(n).st==='linked' && w>200) badges.push(`<span class="bdg imp" title="Aucun changement ici, mais une arête vers un dépôt touché">lié au changement</span>`);
   }
+  { const ab=annBadge(n); if(ab) badges.push(ab); }
   if(HL && n._mode==='box' && n.children){
     const c=leaves(n).filter(x=>HL.has(x)).length; if(c) badges.push(`<span class="bdg imp">⚡ ${c}</span>`);
   }
@@ -1604,6 +1645,111 @@ function signals(){
   return out;
 }
 let SIGS=[], MORE_SIG=false, STEP=false;
+
+/* ---------- v7 : annotations fournies au lancement ----------
+   Un agent (ou un script, une CI) lance relief en une commande avec les branches à comparer et un fichier
+   d'annotations : relief --annotations brief.json --by claude-code. relief ne les calcule pas et ne les vérifie
+   pas (ADR 0005) : elles sont toujours affichées comme annotations, avec leur source, dans leur propre couleur.
+   Le fichier simulé ici est celui de la doc CLI (onglet « Comment c'est fourni »). ?ann=0 : lancement sans annotations. */
+const BRIEF=new URLSearchParams(location.search).get('ann')==='0'?null:{
+  source:'claude-code', via:'--by', file:'stdin (--annotations -)', at:'06/12 14:02',
+  summary:"Remplace le coupon WELCOME10 codé en dur par des codes promo en base (table discounts). Le front valide le code avant le paiement, l'API recalcule la remise au checkout. SessionStore.refresh renvoie maintenant null au lieu de lever SessionExpiredError, d'où les changements dans payment.ts.",
+  items:[
+    {at:'apps/api/auth/session.ts#SessionStore.refresh',kind:'warning',text:"refresh ne lève plus SessionExpiredError mais renvoie null : chargeCustomer gère le cas, renewSubscriptions (jobs/renewals.ts) pas encore."},
+    {at:'apps/web/components/PromoCodeInput.tsx',lines:[1,1],kind:'question',text:"Import direct de @acme/db depuis le front, fait pour aller vite : faut-il passer par POST /promo/validate à la place ?"},
+    {at:'apps/api/billing/discount.ts#applyDiscount',lines:[3,3],kind:'review',text:"Arrondi de la remise : Math.round au centime. À confirmer contre la règle métier (arrondi inférieur ?)."},
+    {at:'apps/api/routes/checkout.ts#postCheckout',lines:[4,6],kind:'review',text:"La remise est recalculée côté serveur à partir du code : le montant envoyé par le front n'est jamais lu."},
+    {at:'apps/web/pages/Checkout.tsx#useCheckoutTotals',kind:'review',text:"Le code entre dans la clé de cache : vérifier qu'une saisie en cours ne crée pas une requête par frappe."},
+    {at:'packages/db/schema/discounts.ts',kind:'note',text:"Migration générée à part (0042_discounts.sql), hors de ce diff."},
+    {at:'apps/web/hooks/usePromo.ts',kind:'note',text:"Hook supprimé en cours de session, remplacé par PromoCodeInput."},
+    {at:null,kind:'warning',text:"Tests e2e du paiement non lancés : Stripe en mode test indisponible dans l'environnement de l'agent."},
+  ]};
+const ANN_KIND={review:['◎','à relire'],question:['?','question'],warning:['!','attention'],note:['i','note']};
+let ANN_DONE=new Set(), ANN_CTX_OPEN=false, ANN_MORE=false;
+L.ann=!!BRIEF;
+// cible : « chemin », « chemin#Symbole », « dossier/ » ; résolue par chemin, comme dans l'app (pas par id interne)
+function annNode(a){
+  if(!a.at) return null;
+  let at=a.at, repo=null; const m=at.match(/^([\w.-]+):(.*)$/); if(m){ repo=m[1]; at=m[2]; }
+  const [p,sym]=at.split('#');
+  const f=ALL.find(n=>(n.kind==='file'||n.kind==='module')&&n.path===p&&n.st!=='movfrom'&&(!repo||(repoOf(n)&&repoOf(n).id===repo))); if(!f) return undefined;
+  return sym?(f.children||[]).find(x=>x.label===sym)||undefined:f;
+}
+const WS_REPO={'apps/web':'acme-web','apps/api':'acme-api','packages/db':'acme-db','packages/shared':'acme-shared'};
+if(BRIEF&&WS) BRIEF.items.forEach(a=>{ if(a.at){ const r=Object.keys(WS_REPO).find(k=>a.at.startsWith(k+'/')); a.at=(r?WS_REPO[r]:'acme-web')+':'+a.at; } });
+const ANNS=BRIEF?BRIEF.items.map((a,i)=>({...a,i,n:annNode(a)})):[];
+const annLines=a=>a.lines?(a.lines[0]===a.lines[1]?`l. ${a.lines[0]}`:`l. ${a.lines[0]}–${a.lines[1]}`):'';
+function annsIn(n,deep){ return ANNS.filter(a=>a.n&&(a.n===n||(deep&&isAnc(n,a.n)))); }
+function annTip(){ return BRIEF?`Annotations fournies au lancement\nSource : ${BRIEF.source} (${BRIEF.via})\nFichier : ${BRIEF.file}\nReçues le ${BRIEF.at}\nrelief ne les calcule pas et ne les vérifie pas : le texte est affiché tel quel.`:''; }
+const srcChip=()=>`<span class="src" title="${esc(annTip())}">${esc(BRIEF.source)}</span>`;
+function annTarget(a){
+  if(!a.at) return '<span class="kd">toute la PR</span>';
+  if(a.n===undefined) return `<span title="Aucun fichier ni symbole à ce chemin dans la comparaison">⚠ introuvable · ${esc(a.at)}</span>`;
+  const n=a.n, f=fileOf(n)||n, r=WS&&repoOf(n)?repoOf(n).label+' : ':'';
+  return esc(r+(n.kind==='symbol'?`${f.label} › ${n.label}`:n.kind==='module'?n.path:f.label))+(a.lines?' · '+annLines(a):'');
+}
+function annHTML(){
+  if(!BRIEF||!L.ann) return '';
+  const sel=SEL&&SEL.type==='node'?SEL.node:null, done=ANNS.filter(a=>ANN_DONE.has(a.i)).length;
+  const shown=ANN_MORE?ANNS:ANNS.slice(0,4), more=ANNS.length-4;
+  return `<div class="sec annsec"><h3>Annotations ${srcChip()}<span class="r faint">${done}/${ANNS.length} traitées</span></h3>
+    <div class="annsub">Fournies au lancement, non vérifiées par relief · <a href="#" data-annhelp style="color:var(--ann)">comment c'est fourni</a></div>
+    ${BRIEF.summary?`<div class="annctx ${ANN_CTX_OPEN?'open':''}" data-annctx title="${ANN_CTX_OPEN?'Replier':'Déplier'}"><span class="k">Contexte · ${esc(BRIEF.source)}</span><p>${esc(BRIEF.summary)}</p></div>`:''}
+    <ul class="ann">${shown.map(a=>{ const [g,k]=ANN_KIND[a.kind];
+      return `<li data-ann="${a.i}" class="${ANN_DONE.has(a.i)?'done':''} ${a.n===undefined?'lost':''} ${sel&&a.n===sel?'on':''}" title="${esc(a.text)}"><span class="ck" title="Marquer comme traitée">✓</span><span class="ag" title="${k}">${g}</span><span class="tx">${esc(a.text)}</span><span class="at"><span class="kd">${k}</span> · ${annTarget(a)}</span></li>`; }).join('')}</ul>
+    ${more>0?`<button class="more" data-annmore style="margin-top:6px">${ANN_MORE?'Réduire':`+ ${more} autres`}</button>`:''}</div>`;
+}
+// dans l'inspecteur : les annotations du nœud (et, pour un fichier ou un conteneur, celles de son contenu)
+function annBoxHTML(n){
+  if(!BRIEF||!L.ann||MODE!=='pr') return '';
+  const xs=annsIn(n,n.kind!=='symbol'); if(!xs.length) return '';
+  return `<div class="annbox"><div class="hd">Annotations ${srcChip()}<span class="r" style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--faint)">non vérifiées par relief</span></div>
+    ${xs.map(a=>{ const [g,k]=ANN_KIND[a.kind], d=ANN_DONE.has(a.i), sub=a.n!==n?(a.n.kind==='symbol'?a.n.label:a.n.path)+(a.lines?' · ':''):'';
+      return `<div class="it ${d?'done':''}"><span class="ag" title="${k}">${g}</span><span class="tx">${esc(a.text)}</span><button class="btn sm ${d?'done':''}" data-anndone="${a.i}">${d?'✓ Traitée':'Traitée'}</button><span class="mt">${[k,(sub?esc(sub):'')+annLines(a)].filter(Boolean).join(' · ')}</span></div>`; }).join('')}</div>`;
+}
+function annBadge(n){
+  if(!BRIEF||!L.ann||MODE!=='pr') return '';
+  const xs=annsIn(n,n._mode!=='open').filter(a=>!ANN_DONE.has(a.i)); if(!xs.length) return '';
+  return `<span class="bdg ann" title="${xs.length} annotation${xs.length>1?'s':''} non traitée${xs.length>1?'s':''} · source : ${esc(BRIEF.source)}">❝ ${xs.length}</span>`;
+}
+function toggleAnn(i){ ANN_DONE.has(i)?ANN_DONE.delete(i):ANN_DONE.add(i); refresh(); }
+function annLineHTML(a){ const [g,k]=ANN_KIND[a.kind];
+  return `<div class="annl"><span class="ag" title="${k}">${g}</span><span>${esc(a.text)}<small><b>${esc(BRIEF.source)}</b> · annotation ${k} · ${annLines(a)}</small></span></div>`; }
+function annHelpHTML(){
+  return `<h2>Annotations fournies au lancement</h2>
+  <p class="muted" style="margin:0 0 6px;font-size:12.5px">Un agent, un script ou une CI ouvre relief sur la bonne comparaison et lui passe des points à relire. relief les affiche <b>comme annotations, avec leur source</b>, sans les vérifier : elles ne se mélangent ni aux signaux calculés ni à vos notes. Elles valent pour la session, comme <span class="mono">--source</span> et <span class="mono">--into</span>.</p>
+  <h4>Une PR, une commande</h4>
+<div class="cli">relief ~/dev/shop -s feat/promo-codes -i main \\
+  --annotations review-142.json --by claude-code</div>
+  <h4>Depuis un agent, sans fichier : le JSON sur l'entrée standard</h4>
+<div class="cli">relief ~/dev/shop -s feat/promo-codes -i main --by claude-code --annotations - &lt;&lt;'EOF'
+{
+  "summary": "Remplace le coupon WELCOME10 par des codes promo en base…",
+  "annotations": [
+    { "at": "apps/api/auth/session.ts#SessionStore.refresh", "kind": "warning",
+      "text": "refresh renvoie null : renewSubscriptions pas encore adapté." },
+    { "at": "apps/web/components/PromoCodeInput.tsx", "lines": [1, 1], "kind": "question",
+      "text": "Import direct de @acme/db depuis le front ?" },
+    { "kind": "warning", "text": "Tests e2e du paiement non lancés." }
+  ]
+}
+EOF</div>
+  <h4>Multidépôt : une comparaison par dépôt, des cibles préfixées par le dépôt</h4>
+<div class="cli">relief ~/dev/platform \\
+  --repo acme-web=feat/promo-codes:main --repo acme-api=feature/ORD-142:develop \\
+  --annotations ord-142.json --by "ci · danger-bot"
+<span class="c"># dans ord-142.json : "at": "acme-api:apps/api/billing/discount.ts#applyDiscount"</span></div>
+  <h4>Le fichier</h4>
+  <table>
+    <tr><td class="mono">source</td><td>Qui annote. Obligatoire : ici ou avec <span class="mono">--by</span>, qui l'emporte. Sans source, relief refuse le fichier (code 2).</td></tr>
+    <tr><td class="mono">summary</td><td>Facultatif. Le contexte de la PR, en tête de la section.</td></tr>
+    <tr><td class="mono">at</td><td><span class="mono">chemin</span>, <span class="mono">chemin#Symbole</span> ou <span class="mono">dossier/</span>, côté source ; <span class="mono">dépôt:</span> devant dans un espace. Absent : toute la PR.</td></tr>
+    <tr><td class="mono">lines</td><td>Facultatif. <span class="mono">[début, fin]</span> dans le fichier côté source : l'annotation s'insère dans le diff.</td></tr>
+    <tr><td class="mono">kind</td><td><span class="mono">review</span> (à relire, par défaut), <span class="mono">question</span>, <span class="mono">warning</span>, <span class="mono">note</span>.</td></tr>
+    <tr><td class="mono">text</td><td>Texte brut, une ou deux phrases.</td></tr>
+  </table>
+  <p class="muted" style="margin:10px 0 0;font-size:12px">Une cible introuvable reste listée, marquée « introuvable », et relief l'écrit sur la sortie d'erreur. L'état « traitée » est gardé avec la progression « vu » de la comparaison.</p>`;
+}
 let DISP_OPEN=(()=>{ try{ return localStorage.getItem('relief.disp')==='1'; }catch(e){ return false; } })();
 
 /* ---------- v3 (U23) : comparaison base → head ---------- */
@@ -1780,6 +1926,7 @@ function renderSide(){
       <div class="stackleg">${st.by.filter(b=>b[1]).map(([s,c])=>`<span><i class="dot ${s}"></i>${c} ${LBL[s][c>1?1:0]}</span>`).join('')}</div>
       <div class="progrow"><div class="prog"><i style="width:${items.length?seenN/items.length*100:0}%"></i></div><span class="t"><b>${seenN}</b> / ${items.length} vus</span></div>
     </div>
+    ${annHTML()}
     <div class="sec"><h3>À regarder d'abord <span class="pill n">${top.length}</span>${rest.length?`<span class="r"><button class="more" data-more>${MORE_SIG?'Réduire':`+ ${rest.length} autres`}</button></span>`:''}</h3>
       <ul class="att">${shown.map(s=>`<li data-sig="${SIGS.indexOf(s)}" class="${s.quiet?'quiet':''} ${sel&&s.n===sel?'on':''}" title="${esc(s.t)}"><span class="gi ${s.c}">${s.g}</span><span class="tt">${esc(s.t)}</span><span class="why">${esc(s.why)}</span></li>`).join('')}</ul>
     </div>
@@ -1839,6 +1986,7 @@ function layersHTML(){
     ${MODE==='pr'?t('focus','Focus PR','le changé + 1 saut, le reste estompé','f'):''}
     ${t('impact',MODE==='pr'?"Rayon d'impact":'Tracé de flux','à la sélection d\'un nœud','i')}
     ${t('rules',"Règles d'architecture",'relief.config.yaml · '+RULES.length+' règles')}
+    ${MODE==='pr'&&BRIEF?t('ann','Annotations',`fournies au lancement · ${BRIEF.source}`):''}
     ${t('http','Impact à travers HTTP','suit les appels entre services (front → API)')}
     ${t('risk','Carte de risque','complexité × churn × absence de tests')}`;
 }
@@ -1863,6 +2011,16 @@ function onSideClick(e){
   if(e.target.closest('[data-step]')){ STEP=e.target.closest('[data-step]').checked; refresh(); toast(STEP?'Pas à pas : seuls l\'élément en cours et ses voisins restent vifs':'Pas à pas désactivé'); return; }
   const go=e.target.closest('[data-go]'); if(go){ if(go.dataset.go==='next') seenAndNext(); else nextFile(1); return; }
   if(e.target.closest('[data-more]')){ MORE_SIG=!MORE_SIG; renderSide(); return; }
+  if(e.target.closest('[data-annhelp]')){ e.preventDefault(); $('#annhelp').classList.add('on'); return; }
+  if(e.target.closest('[data-annmore]')){ ANN_MORE=!ANN_MORE; renderSide(); return; }
+  if(e.target.closest('[data-annctx]')){ ANN_CTX_OPEN=!ANN_CTX_OPEN; renderSide(); return; }
+  const an=e.target.closest('li[data-ann]');
+  if(an){ const a=ANNS[+an.dataset.ann];
+    if(e.target.closest('.ck')){ toggleAnn(a.i); return; }
+    if(a.n===undefined){ toast(`Introuvable dans la comparaison : ${a.at}`); return; }
+    if(!a.n){ SEL=null; refresh(); return; }
+    if(a.n.kind==='module'){ SEL={type:'node',node:a.n}; refresh(); fitRect(a.n,80,1.4); } else { TAB.pr='diff'; focusNode(a.n); }
+    return; }
   if(e.target.closest('[data-fold]')){ DISP_OPEN=!DISP_OPEN; try{ localStorage.setItem('relief.disp',DISP_OPEN?'1':'0'); }catch(_){} renderSide(); return; }
   if(e.target.closest('[data-reset]')){ if(Object.keys(ORDER).length) resetOrder(); return; }
   const m=e.target.closest('[data-mode]'); if(m){ setMode(m.dataset.mode); return; }
@@ -1906,6 +2064,8 @@ function codeHTML(n){
   if(!syms.length) return '';
   let html='<div class="code">';
   let ln=n.kind==='symbol'?12:1;
+  // v7 : les annotations à une ligne s'insèrent sous la ligne ; les autres en tête du bloc
+  const codeAnns=BRIEF&&L.ann&&MODE==='pr'?annsIn(n,true):[], placed=new Set();
   syms.forEach(s=>{
     if(syms.length>1) html+=`<div class="hdr">${esc(s.label)}${s.st&&MODE==='pr'?' · '+ST_LABEL[s.st]:''}</div>`;
     let lines=s.code||placeholder(s);
@@ -1916,9 +2076,12 @@ function codeHTML(n){
       const cls=MODE==='pr'?(c==='+'?'a':c==='-'?'d':''):'';
       const num=c==='-'&&MODE==='pr'?'':ln++;
       html+=`<div class="ln ${cls}"><span class="g">${num}</span><span class="s">${MODE==='pr'&&c!==' '?c:''}</span><span>${esc(txt)||' '}</span></div>`;
+      if(num!=='') codeAnns.filter(a=>a.lines&&a.lines[1]===num&&(a.n===s||a.n===fileOf(s))).forEach(a=>{ html+=annLineHTML(a); placed.add(a); });
     });
     ln+=3;
   });
+  const rest=codeAnns.filter(a=>a.lines&&!placed.has(a));
+  if(rest.length) html=html.replace('<div class="code">','<div class="code">'+rest.map(annLineHTML).join(''));
   return html+'</div>';
 }
 function placeholder(s){
@@ -2028,7 +2191,7 @@ function nodePanel(n){
   } else acts=`<div class="actions"><button class="btn sm" data-act="center">⌖ Centrer</button>${n.children?`<button class="btn sm" data-act="enter">Plonger dedans</button>`:''}</div>`;
   let html=`<div class="ihead"><div class="kind">${esc(kindLabel(n))}${n.kind==='symbol'?' · '+(n.vis==='internal'?'interne':'public'):''}</div>
     <h3 title="${esc(n.label)}">${esc(n.kind==='module'?n.label+'/':n.label)}</h3><div class="path">${path||'&nbsp;'}</div>
-    ${chips.length?`<div class="pn-chips">${chips.join('')}</div>`:''}${mv}${acts}</div>`;
+    ${chips.length?`<div class="pn-chips">${chips.join('')}</div>`:''}${mv}${acts}${annBoxHTML(n)}</div>`;
   if(n.kind==='ext') return html+`<div class="sec"><p class="empty" style="margin:0">Dépendance externe : relief n'en lit pas le code.</p></div>`;
   // trois chiffres clés
   const s=impactStats(n);
@@ -2109,6 +2272,7 @@ function onRightClick(e){
     if(act.dataset.act==='impact-on'){ L.impact=true; refresh(); }
     if(act.dataset.act==='wide'){ toggleWide(); renderRight(); }
     return; }
+  const ad=e.target.closest('[data-anndone]'); if(ad){ toggleAnn(+ad.dataset.anndone); return; }
   const tl=e.target.closest('[data-tile]'); if(tl){ TILE=TILE===tl.dataset.tile?null:tl.dataset.tile; renderRight(); return; }
   const tb=e.target.closest('[data-tab]'); if(tb){ TAB[MODE]=tb.dataset.tab; renderRight(); return; }
   const hc=e.target.closest('[data-http]'); if(hc){ L.http=hc.checked; refresh(); return; }
@@ -2191,12 +2355,13 @@ function menuEntries(id){
     it('open-repo','Ouvrir un dépôt…'), it('open-ws','Ouvrir un espace de travail…'), it('create-ws','Créer un espace de travail…'),
     it('add-repo','Ajouter un dépôt à l\'espace…',{disabled:!WS}), it('as-ws','Ouvrir ce dépôt comme espace de travail',{disabled:!!WS}),
     it('detach','Ouvrir l’inspecteur dans une fenêtre',{hint:'d'}),
-    {sep:true}, it('ex-mono','acme-shop',{heading:'Exemples de la maquette',checked:!WS,small:'un dépôt'}), it('ex-ws','acme-platform',{checked:!!WS,small:'espace de 10 dépôts'})];
+    {sep:true}, it('ex-mono','acme-shop',{heading:'Exemples de la maquette',checked:!WS,small:'un dépôt'}), it('ex-ws','acme-platform',{checked:!!WS,small:'espace de 10 dépôts'}),
+    it('ex-ann','Lancé avec des annotations',{heading:'Lancement (v7)',checked:!!BRIEF,small:'--annotations --by claude-code'})];
   if(id==='settings') return [
     ...[['light','Clair'],['dark','Sombre'],['system','Système']].map(([m,l],i)=>it('theme-'+m,l,{checked:THEME===m,heading:i===0?'Thème':null})),
     it('lang-fr','Français',{checked:true,heading:'Langue'}), it('lang-en','English',{checked:false}),
     it('shortcuts','Raccourcis',{hint:'?'}), it('reload','Recharger')];
-  if(id==='help') return [it('docs','Documentation')];
+  if(id==='help') return [it('docs','Documentation'),it('annhelp','Lancer relief depuis un agent…')];
   return [];
 }
 function menuAct(k){
@@ -2204,8 +2369,10 @@ function menuAct(k){
   if(k.startsWith('theme-')){ THEME=k.slice(6); try{ localStorage.setItem('relief.theme',THEME); }catch(e){} applyTheme(); return; }
   if(k==='ex-mono'){ if(WS) location.search=''; return; }
   if(k==='ex-ws'){ if(!WS) location.search='?ws=platform'; return; }
+  if(k==='ex-ann'){ const u=new URLSearchParams(location.search); BRIEF?u.set('ann','0'):u.delete('ann'); location.search=u.toString(); return; }
   if(k==='detach') return DET.right?reattach('right'):detach('right');
   if(k==='shortcuts') return $('#help').classList.add('on');
+  if(k==='annhelp') return $('#annhelp').classList.add('on');
   if(k==='reload'){ refresh(); return toast('Carte rechargée'); }
   if(k==='lang-en') return toast('Maquette : seul le français est rédigé');
   if(k==='lang-fr') return;
@@ -2279,6 +2446,7 @@ function onKey(e){
   else if(k==='?'){ $('#help').classList.toggle('on'); }
   else if(k==='Escape'){
     if($('#help').classList.contains('on')){ $('#help').classList.remove('on'); return; }
+    if($('#annhelp').classList.contains('on')){ $('#annhelp').classList.remove('on'); return; }
     if(SEL&&SEL.type==='node'&&SEL.node.parent){ const p=SEL.node.parent; SEL={type:'node',node:p}; refresh(); if(p.kind!=='file') fitRect(p,60,1.4); }
     else if(SEL){ SEL=null; refresh(); }
     else fitAll();
@@ -2295,6 +2463,8 @@ function onKey(e){
 }
 window.addEventListener('keydown',onKey);
 $('#help').onclick=e=>{ if(e.target.id==='help') $('#help').classList.remove('on'); };
+$('#annhelpbox').innerHTML=annHelpHTML();
+$('#annhelp').onclick=e=>{ if(e.target.id==='annhelp') $('#annhelp').classList.remove('on'); };
 let tt; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2200); }
 let RW_WIDE=()=>false, toggleWide=()=>{};
 (function(){

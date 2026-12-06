@@ -2,7 +2,7 @@
 
 Status: proposed (2026-11-18)
 
-Tickets répartis en 18 features, chacune avec son code : `foundations/` (F), `graph-model/` (M), `git-source/` (G), `detectors/` (D), `lang-ts/` (T), `index/` (I), `diff-engine/` (E), `cli/` (C), `map-ui/` (U), `review-ui/` (R), `arch-rules/` (A), `explore/` (X), `scale/` (S), `languages/` (L), `native-app/` (N), `packaging/` (P), `multi-repo/` (K), `frameworks/` (H). `G02` = `.scratch/git-source/issues/02-*.md`.
+Tickets répartis en 19 features, chacune avec son code : `foundations/` (F), `graph-model/` (M), `git-source/` (G), `detectors/` (D), `lang-ts/` (T), `index/` (I), `diff-engine/` (E), `cli/` (C), `map-ui/` (U), `review-ui/` (R), `arch-rules/` (A), `explore/` (X), `scale/` (S), `languages/` (L), `native-app/` (N), `packaging/` (P), `multi-repo/` (K), `frameworks/` (H), `claude-plugin/` (Q). `G02` = `.scratch/git-source/issues/02-*.md`.
 
 L'ordre suit les lignes `Blocked by:`, et à l'intérieur :
 
@@ -272,6 +272,16 @@ Demandé le 2026-12-04 : lire les dépôts Java, Spring Boot en tête, routes et
 | ✓ | 86 | **L03** Detector Maven et Gradle | Les systèmes d'un projet multimodule et leurs dépendances. | L02 |
 | ✓ | 87 | **H05** Routes Spring MVC | Les contrôleurs Spring comme routes et points d'entrée. | H01, L03 |
 | ✓ | 88 | **H06** Appels Spring : RestTemplate, WebClient, RestClient, Feign | Les appels entre services Java. | H05 |
+
+## Phase 18 : annotations fournies au lancement
+
+Demandé le 2026-12-06 : qu'un agent lance relief en une commande sur les bonnes branches, avec des points à relire marqués comme annotations avec leur source. Maquette v7 validée le même jour ; décision dans l'ADR 0012.
+
+| ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
+| - | - | --- | --- | --- |
+| ☐ | 89 | **C07** `--annotations` et `--by` | Charger, valider et résoudre les annotations ; le contrat que l'UI affichera. | aucun |
+| ☐ | 90 | **R24** Afficher les annotations | Section, badge, inspecteur et diff, toujours avec la source. | C07 |
+| ☐ | 91 | **Q01** Plugin Claude Code : proposer une revue avec relief | En fin de feature, l'agent propose d'ouvrir relief sur la branche avec ses annotations. | C07 |
 
 ## Plus tard (pas encore de tickets)
 
