@@ -56,6 +56,9 @@ const VARIABLES: Record<keyof Palette, string> = {
   map: '--relief-map',
 };
 
+/** The color of the annotations provided at launch, read apart from the palette. */
+export const ANNOTATION_VARIABLE = '--relief-ann';
+
 /** The colors of the theme, read from the `--relief-*` variables. */
 export function readPalette(style: { getPropertyValue(name: string): string }): Palette {
   const palette = {} as Palette;
@@ -121,7 +124,7 @@ const LANE_TITLE_Y = 22;
 
 export function createMapPainter(
   ctx: CanvasRenderingContext2D,
-  palette: Palette,
+  palette: Palette & { ann?: string },
   options: PainterOptions = {},
 ) {
   const t =
@@ -279,7 +282,15 @@ export function createMapPainter(
               : null;
     const solid = kind === 'archi' || kind === 'breaking-api';
     const top = cy - 7;
-    if (accent) {
+    if (kind === 'annotations') {
+      // Provided, not computed: a dotted frame and no fill, in the color of the annotations.
+      ctx.strokeStyle = palette.ann ?? palette.accent;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 2]);
+      round(x, top, w, 14, 3);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (accent) {
       const alpha = ctx.globalAlpha;
       ctx.globalAlpha = alpha * (solid ? 1 : 0.25);
       ctx.fillStyle = accent;
@@ -359,6 +370,12 @@ export function createMapPainter(
           : n.notes.kind === 'question'
             ? palette.mod
             : palette.accent,
+      ]);
+    if (n.annotations)
+      badges.push([
+        'annotations',
+        t('review.annotations.badge', { count: n.annotations }),
+        palette.ann ?? palette.accent,
       ]);
     if (n.flagged) badges.push(['archi', t('rules.badge')]);
     if (n.fresh) badges.push(['new', t('map.layout.new')]);

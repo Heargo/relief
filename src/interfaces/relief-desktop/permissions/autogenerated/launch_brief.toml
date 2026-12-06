@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-launch-brief"
+description = "Enables the launch_brief command without any pre-configured scope."
+commands.allow = ["launch_brief"]
+
+[[permission]]
+identifier = "deny-launch-brief"
+description = "Denies the launch_brief command without any pre-configured scope."
+commands.deny = ["launch_brief"]

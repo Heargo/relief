@@ -232,6 +232,22 @@ The progress ("1 / 14 seen") shows in the PR card. On the map, seen nodes are di
 
 The progress is saved per repository and per range in `.relief/state/review/` at the root of the repository (one file per range): it survives closing relief. For a bare or read-only repository, it goes to `~/.cache/relief/`. If no folder is available, relief says so and keeps the progress in memory until it closes.
 
+## Annotations provided at launch
+
+An agent, a script or a CI job can launch relief with points to review (`--annotations` and `--by`, see the [CLI reference](../cli/#annotations-from-an-agent-annotations-by)). relief shows them **as annotations, with their source**, in a colour of their own and a dashed frame: they are never mixed with the signals it computes, the reading order or your notes. relief does not check them.
+
+The **Annotations** section of the left sidebar comes right after the PR card. Its title carries the source chip (for example `claude-code`) and the "x/y handled" counter; the tooltip of the chip gives the source, the origin (a file or standard input) and the time they were received. Below, the **Context** frame sums up the change as the source describes it (a click unfolds it), then the list of annotations in the order given: the first four, and **+ N more** for the rest.
+
+Each row has a "handled" box, a kind (**to review**, **question**, **warning** or **note**), its text and its target: a file, a symbol, a folder, with the lines if any; "whole PR" without a target; "⚠ not found" when the path does not exist in the comparison. A click selects and frames the target, on the Diff tab.
+
+Elsewhere:
+
+- on the map, a dashed `❝ N` badge counts the annotations of a node that are not handled yet; it rolls up into collapsed boxes;
+- in the inspector, an **Annotations** block under the header lists those of the node and of its content, each with its **Handled** button;
+- in the diff, an annotation that targets lines is inserted under the last one, signed with its source; if that line is not displayed, it goes at the top of the block.
+
+The **Annotations** switch of the **Layers** menu hides them. The "handled" state is saved with the "seen" progress of the comparison. **Copy review** leaves annotations out: they are not yours. The **Help** menu › **Launch relief from an agent…** recalls the command and the format.
+
 ## Review notes
 
 Keep what you think while reading. In the inspector, **Add a note** (or the `c` key) opens a small form on the selected node (symbol, file, module) or on the selected edge. In the diff panel, the ✎ button that shows when hovering a line (or `c` on the hovered line) puts the note on the hunk's node, with the line number as a marker.

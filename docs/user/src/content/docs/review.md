@@ -232,6 +232,22 @@ La progression (« 1 / 14 vus ») s'affiche dans la carte de la PR. Sur la carte
 
 La progression est enregistrée par dépôt et par plage dans `.relief/state/review/` à la racine du dépôt (un fichier par plage) : elle survit à la fermeture de relief. Pour un dépôt bare ou en lecture seule, elle va dans `~/.cache/relief/`. Si aucun dossier n'est disponible, relief le dit et garde la progression en mémoire jusqu'à la fermeture.
 
+## Annotations fournies au lancement
+
+Un agent, un script ou une CI peut lancer relief avec des points à relire (`--annotations` et `--by`, voir la [référence CLI](../cli/#annotations-dun-agent--annotations-by)). relief les affiche **comme annotations, avec leur source**, dans une couleur à part et un cadre en pointillés : elles ne se mélangent ni aux signaux qu'il calcule, ni à l'ordre de lecture, ni à vos notes. relief ne les vérifie pas.
+
+La section **Annotations** de la barre de gauche vient juste après la carte de la PR. Son titre porte la pastille de la source (par exemple `claude-code`) et le compteur « x/y traitées » ; l'infobulle de la pastille donne la source, l'origine (fichier ou entrée standard) et l'heure de réception. Dessous, l'encadré **Contexte** résume le changement tel que la source le décrit (un clic le déplie), puis la liste des annotations dans l'ordre fourni : les quatre premières, et **+ N autres** pour la suite.
+
+Chaque ligne a une case « traitée », un type (**à relire**, **question**, **attention** ou **note**), son texte et sa cible : un fichier, un symbole, un dossier, avec les lignes s'il y en a ; « toute la PR » sans cible ; « ⚠ introuvable » quand le chemin n'existe pas dans la comparaison. Un clic sélectionne et cadre la cible, sur l'onglet Diff.
+
+Ailleurs :
+
+- sur la carte, un badge `❝ N` en pointillés compte les annotations non traitées d'un nœud ; il remonte dans les boîtes fermées ;
+- dans l'inspecteur, un bloc **Annotations** sous l'en-tête liste celles du nœud et de son contenu, chacune avec son bouton **Traitée** ;
+- dans le diff, une annotation qui vise des lignes s'insère sous la dernière, signée de sa source ; si la ligne n'est pas affichée, elle se place en tête du bloc.
+
+L'interrupteur **Annotations** du menu **Calques** les masque. L'état « traitée » est gardé avec la progression « vu » de la comparaison. **Copier la relecture** n'inclut pas les annotations : elles ne sont pas de vous. Le menu **Aide** › **Lancer relief depuis un agent…** rappelle la commande et le format.
+
 ## Notes de relecture
 
 Gardez ce que vous pensez en lisant. Dans l'inspecteur, **Ajouter une note** (ou la touche `c`) ouvre un petit formulaire sur le nœud sélectionné (symbole, fichier, module) ou sur l'arête sélectionnée. Dans le panneau de diff, le bouton ✎ au survol d'une ligne (ou `c` sur la ligne survolée) pose la note sur le nœud du bloc, avec le numéro de ligne comme repère.

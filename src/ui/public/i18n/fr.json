@@ -546,6 +546,59 @@
         "resolved": "Réglée"
       }
     },
+    "annotations": {
+      "layer": "Annotations",
+      "layerDescription": "fournies au lancement · {{source}}",
+      "helpMenu": "Lancer relief depuis un agent…",
+      "badge": "❝ {{count}}",
+      "title": "Annotations",
+      "count": "{{done}}/{{total}} traitées",
+      "chipTitle": "Annotations fournies au lancement\nSource : {{source}}\nOrigine : {{origin}}\nReçues le {{received}}\nrelief ne les calcule pas et ne les vérifie pas : le texte est affiché tel quel.",
+      "subtitle": "Fournies au lancement, non vérifiées par relief",
+      "howLink": "comment c'est fourni",
+      "context": "Contexte · {{source}}",
+      "unfold": "Déplier",
+      "fold": "Replier",
+      "more": "+ {{count}} autres",
+      "less": "Réduire",
+      "wholePr": "toute la PR",
+      "lost": "⚠ introuvable · {{at}}",
+      "lostTitle": "Aucun fichier ni symbole à ce chemin dans la comparaison",
+      "lostToast": "Introuvable dans la comparaison : {{at}}",
+      "markDone": "Marquer comme traitée",
+      "kinds": {
+        "review": "à relire",
+        "question": "question",
+        "warning": "attention",
+        "note": "note"
+      },
+      "unchecked": "non vérifiées par relief",
+      "done": "Traitée",
+      "doneChecked": "✓ Traitée",
+      "signKind": "annotation {{kind}}",
+      "help": {
+        "title": "Annotations fournies au lancement",
+        "intro": "Un agent, un script ou une CI ouvre relief sur la bonne comparaison et lui passe des points à relire. relief les affiche <b>comme annotations, avec leur source</b>, sans les vérifier : elles ne se mélangent ni aux signaux calculés ni à vos notes. Elles valent pour la session, comme <code>--source</code> et <code>--into</code>.",
+        "oneCommand": "Une PR, une commande",
+        "stdin": "Depuis un agent, sans fichier : le JSON sur l'entrée standard",
+        "multiRepo": "Multidépôt : une comparaison par dépôt, des cibles préfixées par le dépôt",
+        "file": "Le fichier",
+        "exampleSummary": "Remplace le coupon WELCOME10 par des codes promo en base…",
+        "exampleRefresh": "refresh renvoie null : renewSubscriptions pas encore adapté.",
+        "exampleQuestion": "Import direct de @acme/db depuis le front ?",
+        "exampleWarning": "Tests e2e du paiement non lancés.",
+        "exampleComment": "# dans ord-142.json : \"at\": \"acme-api:apps/api/billing/discount.ts#applyDiscount\"",
+        "fields": {
+          "source": "Qui annote. Obligatoire : ici ou avec <code>--by</code>, qui l'emporte. Sans source, relief refuse le fichier (code 2).",
+          "summary": "Facultatif. Le contexte de la PR, en tête de la section.",
+          "at": "<code>chemin</code>, <code>chemin#Symbole</code> ou <code>dossier/</code>, côté source ; <code>dépôt:</code> devant dans un espace. Absent : toute la PR.",
+          "lines": "Facultatif. <code>[début, fin]</code> dans le fichier côté source : l'annotation s'insère dans le diff.",
+          "kind": "<code>review</code> (à relire, par défaut), <code>question</code>, <code>warning</code>, <code>note</code>.",
+          "text": "Texte brut, une ou deux phrases."
+        },
+        "footer": "Une cible introuvable reste listée, marquée « introuvable », et relief l'écrit sur la sortie d'erreur. L'état « traitée » est gardé avec la progression « vu » de la comparaison."
+      }
+    },
     "orientation": {
       "inDiff": "Dans le diff",
       "outOfDiff": "Hors du diff",

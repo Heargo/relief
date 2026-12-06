@@ -1,0 +1,42 @@
+{
+  "summary": "Remplace le coupon WELCOME10 codé en dur par des codes promo en base (table discounts). SessionStore.refresh renvoie maintenant null au lieu de lever SessionExpiredError.",
+  "annotations": [
+    {
+      "at": "apps/api/auth/session.ts#SessionStore.refresh",
+      "kind": "warning",
+      "text": "refresh ne lève plus SessionExpiredError mais renvoie null : renewSubscriptions pas encore adapté."
+    },
+    {
+      "at": "apps/web/components/PromoCodeInput.tsx",
+      "lines": [9, 9],
+      "kind": "question",
+      "text": "Import direct de @acme/db depuis le front : faut-il passer par POST /promo/validate ?"
+    },
+    {
+      "at": "apps/api/billing/discount.ts#applyDiscount",
+      "lines": [9, 9],
+      "kind": "review",
+      "text": "Arrondi de la remise au centime : à confirmer contre la règle métier."
+    },
+    {
+      "at": "apps/api/routes/checkout.ts#postCheckout",
+      "lines": [7, 9],
+      "kind": "review",
+      "text": "La remise est recalculée côté serveur à partir du code."
+    },
+    {
+      "at": "packages/db/schema/discounts.ts",
+      "kind": "note",
+      "text": "Migration générée à part, hors de ce diff."
+    },
+    {
+      "at": "apps/web/hooks/usePromo.ts",
+      "kind": "note",
+      "text": "Hook supprimé en cours de session, remplacé par PromoCodeInput."
+    },
+    {
+      "kind": "warning",
+      "text": "Tests e2e du paiement non lancés."
+    }
+  ]
+}

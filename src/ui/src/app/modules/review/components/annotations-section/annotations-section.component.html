@@ -1,0 +1,113 @@
+<section class="sec annsec" data-testid="annotations-section">
+  <h3>
+    {{ 'review.annotations.title' | translate }}
+    <span class="src" data-testid="annotations-source" [title]="tooltip()">{{
+      brief().source
+    }}</span>
+    <span class="r" data-testid="annotations-count">{{
+      'review.annotations.count'
+        | translate: { done: doneCount(), total: brief().annotations.length }
+    }}</span>
+  </h3>
+  <div class="annsub" data-testid="annotations-subtitle">
+    {{ 'review.annotations.subtitle' | translate }} ·
+    <a href="#" data-testid="annotations-help-link" (click)="openHelp($event)">{{
+      'review.annotations.howLink' | translate
+    }}</a>
+  </div>
+  @if (brief().summary) {
+    <div
+      class="annctx"
+      role="button"
+      tabindex="0"
+      data-testid="annotations-context"
+      [class.open]="contextOpen()"
+      [attr.aria-expanded]="contextOpen()"
+      [title]="
+        (contextOpen() ? 'review.annotations.fold' : 'review.annotations.unfold') | translate
+      "
+      (click)="contextOpen.set(!contextOpen())"
+      (keydown.enter)="contextOpen.set(!contextOpen())"
+    >
+      <span class="k">{{
+        'review.annotations.context' | translate: { source: brief().source }
+      }}</span>
+      <p>{{ brief().summary }}</p>
+    </div>
+  }
+  <ul class="ann">
+    @for (row of rows(); track row.annotation.index) {
+      <li
+        data-testid="annotation-row"
+        tabindex="0"
+        [class.done]="row.annotation.done"
+        [class.lost]="row.target.type === 'unresolved'"
+        [class.on]="isSelected(row.annotation)"
+        [attr.data-index]="row.annotation.index"
+        [attr.data-kind]="row.annotation.kind"
+        [attr.data-done]="row.annotation.done"
+        [attr.data-lost]="row.target.type === 'unresolved'"
+        [attr.data-selected]="isSelected(row.annotation)"
+        [title]="row.annotation.text"
+        (click)="annotationSelect.emit(row.annotation)"
+        (keydown.enter)="annotationSelect.emit(row.annotation)"
+      >
+        <button
+          type="button"
+          class="ck"
+          data-testid="annotation-check"
+          [attr.aria-pressed]="row.annotation.done"
+          [attr.aria-label]="'review.annotations.markDone' | translate"
+          [title]="'review.annotations.markDone' | translate"
+          (click)="toggleDone($event, row.annotation)"
+        >
+          ✓
+        </button>
+        <span
+          class="ag"
+          data-testid="annotation-glyph"
+          [title]="'review.annotations.kinds.' + row.annotation.kind | translate"
+          >{{ glyphs[row.annotation.kind] }}</span
+        >
+        <span class="tx" data-testid="annotation-text">{{ row.annotation.text }}</span>
+        <span class="at"
+          ><span class="kd" data-testid="annotation-kind">{{
+            'review.annotations.kinds.' + row.annotation.kind | translate
+          }}</span>
+          ·
+          @switch (row.target.type) {
+            @case ('pr') {
+              <span class="kd" data-testid="annotation-target">{{
+                'review.annotations.wholePr' | translate
+              }}</span>
+            }
+            @case ('unresolved') {
+              <span
+                data-testid="annotation-target"
+                [title]="'review.annotations.lostTitle' | translate"
+                >{{ 'review.annotations.lost' | translate: { at: $any(row.target).at } }}</span
+              >
+            }
+            @default {
+              <span data-testid="annotation-target">{{ $any(row.target).text }}</span>
+            }
+          }
+        </span>
+      </li>
+    }
+  </ul>
+  @if (fold().more > 0) {
+    <button
+      type="button"
+      class="more"
+      data-testid="annotations-more"
+      (click)="expanded.set(!expanded())"
+    >
+      {{
+        expanded()
+          ? ('review.annotations.less' | translate)
+          : ('review.annotations.more' | translate: { count: fold().more })
+      }}
+    </button>
+  }
+</section>

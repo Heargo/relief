@@ -39,7 +39,7 @@ import { dragStarted } from '../../helpers/layout-drag.logic';
 import { buildMapScene, type SceneRect } from '../../helpers/map-scene.logic';
 import { symbolIcon } from '../../helpers/node-content.logic';
 import { hitTest, type MapHit } from '../../helpers/map-hit.logic';
-import { createMapPainter, readPalette, type Palette } from './map-painter';
+import { ANNOTATION_VARIABLE, createMapPainter, readPalette, type Palette } from './map-painter';
 
 /** Height, in screen pixels, of the band at the top of a box that grabs it. */
 const DRAG_BAND_PX = 24;
@@ -95,6 +95,10 @@ export class MapCanvasComponent {
 
   /** Open review notes by node (rolled up into the boxes), painted as a badge. */
   readonly notes = input<ReadonlyMap<string, NoteBadge> | undefined>(undefined);
+  /** Untreated annotations of the launch by node, painted as a dotted badge. */
+  readonly annotations = input<
+    { own: ReadonlyMap<string, number>; rolled: ReadonlyMap<string, number> } | undefined
+  >(undefined);
 
   protected readonly map = inject(MapBusiness);
   private readonly language = inject(LanguageBusiness);
@@ -179,6 +183,7 @@ export class MapCanvasComponent {
       this.reading();
       this.repeated();
       this.notes();
+      this.annotations();
       this.map.selectedNodeId();
       this.focus();
       this.stepEdges();
@@ -364,7 +369,7 @@ export class MapCanvasComponent {
     const el = this.surface().nativeElement;
     const ctx = el.getContext('2d');
     if (!ctx) return;
-    let palette = readPalette(getComputedStyle(document.documentElement));
+    let palette = readColors();
     let stale = false;
     const riskColors = () => {
       const css = getComputedStyle(document.documentElement);
@@ -382,7 +387,7 @@ export class MapCanvasComponent {
       }
       if (stale) {
         stale = false;
-        palette = readPalette(getComputedStyle(document.documentElement));
+        palette = readColors();
         painter = this.makePainter(ctx, palette, riskColors());
       }
       painter.paint(this.sceneMemo(), this.map.camera(), { width, height }, dpr);
@@ -410,7 +415,11 @@ export class MapCanvasComponent {
     });
   }
 
-  private makePainter(ctx: CanvasRenderingContext2D, palette: Palette, risk: string[]) {
+  private makePainter(
+    ctx: CanvasRenderingContext2D,
+    palette: Palette & { ann?: string },
+    risk: string[],
+  ) {
     return createMapPainter(ctx, palette, {
       t: (key, params) => this.language.t(key, params),
       icon: (id) => {
@@ -465,6 +474,7 @@ export class MapCanvasComponent {
       ),
       tests: { isTest: (id) => this.map.isTest(id), badges: this.map.testBadges() },
       notes: this.notes(),
+      annotations: this.annotations(),
       linkedRepos: this.map.linkedRepos(),
       manual: this.map.manualContainers(),
       fresh: this.map.newNodes(),
@@ -735,6 +745,12 @@ const ICON_GLYPHS: Record<string, string> = {
 };
 
 let measureCtx: CanvasRenderingContext2D | null = null;
+
+/** The palette of the current theme, with the color of the annotations. */
+function readColors(): Palette & { ann: string } {
+  const style = getComputedStyle(document.documentElement);
+  return { ...readPalette(style), ann: style.getPropertyValue(ANNOTATION_VARIABLE).trim() };
+}
 
 /** Width in pixels of a text in a CSS font, by Canvas 2D. */
 function measureLabel(text: string, font: string): number {

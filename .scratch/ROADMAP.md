@@ -280,7 +280,7 @@ Demandé le 2026-12-06 : qu'un agent lance relief en une commande sur les bonnes
 | ✓ | # | Ticket | Pourquoi maintenant | Bloqué par |
 | - | - | --- | --- | --- |
 | ✓ | 89 | **C07** `--annotations` et `--by` | Charger, valider et résoudre les annotations ; le contrat que l'UI affichera. | aucun |
-| ☐ | 90 | **R24** Afficher les annotations | Section, badge, inspecteur et diff, toujours avec la source. | C07 |
+| ✓ | 90 | **R24** Afficher les annotations | Section, badge, inspecteur et diff, toujours avec la source. | C07 |
 | ☐ | 91 | **Q01** Plugin Claude Code : proposer une revue avec relief | En fin de feature, l'agent propose d'ouvrir relief sur la branche avec ses annotations. | C07 |
 
 ## Plus tard (pas encore de tickets)

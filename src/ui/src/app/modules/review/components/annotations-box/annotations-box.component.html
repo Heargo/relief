@@ -1,0 +1,45 @@
+@if (annotations().length > 0) {
+  <div class="annbox" data-testid="annotations-box">
+    <div class="hd">
+      {{ 'review.annotations.title' | translate }}
+      <span class="src" data-testid="annotations-source" [title]="sourceTitle()">{{
+        source()
+      }}</span>
+      <span class="r">{{ 'review.annotations.unchecked' | translate }}</span>
+    </div>
+    @for (item of items(); track item.annotation.index) {
+      <div
+        class="it"
+        data-testid="annotation-item"
+        [class.done]="item.annotation.done"
+        [attr.data-index]="item.annotation.index"
+        [attr.data-done]="item.annotation.done"
+      >
+        <span
+          class="ag"
+          data-testid="annotation-glyph"
+          [title]="'review.annotations.kinds.' + item.annotation.kind | translate"
+          >{{ glyphs[item.annotation.kind] }}</span
+        >
+        <span class="tx" data-testid="annotation-text">{{ item.annotation.text }}</span>
+        <button
+          type="button"
+          class="btn sm"
+          data-testid="annotation-done"
+          [class.done]="item.annotation.done"
+          [attr.aria-pressed]="item.annotation.done"
+          (click)="doneChange.emit({ index: item.annotation.index, done: !item.annotation.done })"
+        >
+          {{
+            (item.annotation.done ? 'review.annotations.doneChecked' : 'review.annotations.done')
+              | translate
+          }}
+        </button>
+        <span class="mt" data-testid="annotation-meta">{{
+          ('review.annotations.kinds.' + item.annotation.kind | translate) +
+            (item.detail ? ' · ' + item.detail : '')
+        }}</span>
+      </div>
+    }
+  </div>
+}

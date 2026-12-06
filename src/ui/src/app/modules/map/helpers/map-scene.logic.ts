@@ -75,6 +75,8 @@ export interface SceneNode {
   repeated?: { count: number } | null;
   /** Open review notes on the node or below it (kind = most serious), null without. */
   notes?: NoteBadge | null;
+  /** Untreated annotations provided at launch on the node (below it on a closed box), null without. */
+  annotations?: number | null;
   /** The user ordered the children of this container by hand ("manual order"). */
   manual?: boolean;
   /** Added after the order was made: it comes last, with the "new" chip. */
@@ -195,6 +197,8 @@ export interface MapSceneInput {
   linkedRepos?: ReadonlySet<string>;
   /** Open review notes by node, rolled up into the boxes. */
   notes?: ReadonlyMap<string, NoteBadge>;
+  /** Untreated annotations of the launch by node: aimed at it, and rolled up into the boxes. */
+  annotations?: { own: ReadonlyMap<string, number>; rolled: ReadonlyMap<string, number> };
   /** The containers ordered by hand. */
   manual?: ReadonlySet<string>;
   /** The nodes that came after the order was made. */
@@ -371,6 +375,9 @@ function sceneNode(node: VisibleNode, input: MapSceneInput, selecting: boolean):
     faded: (!!input.focus && fadedNode(node.id, input)) || !!input.repeated?.faded.has(node.id),
     repeated: repeatedCount === undefined ? null : { count: repeatedCount },
     notes: input.notes?.get(node.id) ?? null,
+    annotations:
+      (node.mode === 'open' ? input.annotations?.own : input.annotations?.rolled)?.get(node.id) ??
+      null,
     manual: input.manual?.has(node.id) || undefined,
     fresh: input.fresh?.has(node.id) || undefined,
     test: input.tests?.isTest(node.id) ?? false,

@@ -1,0 +1,19 @@
+<h2>{{ 'review.annotations.help.title' | translate }}</h2>
+<p class="intro" [innerHTML]="'review.annotations.help.intro' | translate"></p>
+<h4>{{ 'review.annotations.help.oneCommand' | translate }}</h4>
+<pre class="cli" data-testid="annotations-help-example">{{ examples().file }}</pre>
+<h4>{{ 'review.annotations.help.stdin' | translate }}</h4>
+<pre class="cli" data-testid="annotations-help-example">{{ examples().stdin }}</pre>
+<h4>{{ 'review.annotations.help.multiRepo' | translate }}</h4>
+<pre class="cli" data-testid="annotations-help-example">{{ examples().multi }}
+<span class="c">{{ examples().comment }}</span></pre>
+<h4>{{ 'review.annotations.help.file' | translate }}</h4>
+<table>
+  @for (field of fields; track field) {
+    <tr data-testid="annotations-help-field">
+      <td class="mono">{{ field }}</td>
+      <td [innerHTML]="'review.annotations.help.fields.' + field | translate"></td>
+    </tr>
+  }
+</table>
+<p class="foot">{{ 'review.annotations.help.footer' | translate }}</p>

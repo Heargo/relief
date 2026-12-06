@@ -17,7 +17,9 @@
       <span class="what" data-testid="layer-toggle" [attr.data-layer]="row.layer">
         <span>
           {{ row.labelKey | translate }}
-          <small data-testid="layer-description">{{ row.descriptionKey | translate }}</small>
+          <small data-testid="layer-description">{{
+            row.descriptionKey | translate: row.descriptionParams
+          }}</small>
         </span>
         @if (row.shortcut) {
           <kbd data-testid="layer-shortcut">{{ row.shortcut }}</kbd>

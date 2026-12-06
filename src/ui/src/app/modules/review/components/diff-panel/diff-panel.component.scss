@@ -173,3 +173,33 @@
     display: inline;
   }
 }
+
+// An annotation provided at launch, inserted under its line (mockup `.code .annl`).
+.annl {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 8px;
+  margin: 2px 6px 4px 54px;
+  padding: 6px 8px;
+  border: 1px dashed color-mix(in srgb, var(--relief-ann) 60%, transparent);
+  border-radius: 6px;
+  background: var(--relief-panel);
+  color: var(--relief-fg);
+  font:
+    12px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  white-space: normal;
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: var(--relief-faint);
+    font-size: 11px;
+  }
+
+  small b {
+    color: var(--relief-ann);
+    font-weight: 600;
+  }
+}
