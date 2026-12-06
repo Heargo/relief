@@ -18,15 +18,7 @@ Depuis un clone du dépôt, donnez son chemin à la place : `/plugin marketplace
 
 ## Ce qu'il fait
 
-À la fin de chaque tour de l'agent, le plugin fait une vérification rapide, sans réseau. Il ne dit rien tant que tout ceci n'est pas vrai :
-
-- `relief` est sur le `PATH` et le dossier est un dépôt git ;
-- la branche courante n'est pas la branche de destination et a au moins un commit de plus qu'elle ;
-- tout est commité ;
-- la liste de tâches de l'agent n'a plus de tâche en attente ou en cours ;
-- la revue n'a pas déjà été proposée pour ce commit.
-
-L'agent vérifie alors lui-même qu'il ne reste rien à faire pour la feature, le correctif ou la tâche en cours : ce que vous avez demandé, les critères du ticket, les `TODO` laissés dans le diff, les tests qu'il sait en échec. S'il reste quelque chose, il le dit en une ligne. Sinon, il vous propose la revue, en une question, sans rien lancer.
+Quand l'agent a fini une feature sur une branche (tout est commité, plus aucune tâche en cours), le plugin lui fait proposer une revue, en une question. Il ne lance rien sans votre accord, et ne repose pas la question pour le même commit.
 
 Sur votre accord, il écrit le contexte du changement et cinq à dix points à relire, ses doutes et ce qu'il n'a pas testé en tête, puis lance relief :
 

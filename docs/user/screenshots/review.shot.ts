@@ -30,22 +30,6 @@ for (const lang of languages) {
   });
 }
 
-// The structural diff of SessionStore.refresh (breaking signature), in the selected node panel.
-for (const lang of languages) {
-  it(`review: structural diff panel (${lang})`, async () => {
-    await openRelief({ lang, size });
-    await $('[data-testid="pr-stats"]').waitForDisplayed();
-    await press('/');
-    await typeText('SessionStore.refresh');
-    await $('[data-testid="search-results"]').waitForDisplayed();
-    await press('Enter');
-    const panel = $('[data-testid="diff-panel"]');
-    await panel.$('[data-testid="signature-badge"]').waitForDisplayed();
-    await panel.$('[data-testid="diff-line"][data-kind="added"]').waitForDisplayed();
-    await panel.saveScreenshot(shot(lang, 'review-diff-panel'));
-  });
-}
-
 // The structural overview (right panel, nothing selected) and the signals (left sidebar).
 for (const lang of languages) {
   it(`review: structural overview and signals (${lang})`, async () => {
@@ -119,5 +103,71 @@ for (const lang of languages) {
     await $('[data-testid="toggle-focus-layer"][aria-checked="true"]').waitForExist();
     await openLayersMenu();
     await $('[data-testid="layers-panel"]').saveScreenshot(shot(lang, 'review-layers'));
+  });
+}
+
+// The comparison control with the destination list open.
+for (const lang of languages) {
+  it(`review: comparison picker (${lang})`, async () => {
+    // A short window: the left panel is captured whole, down to the end of the list.
+    await openRelief({ lang, size: { width: 1280, height: 500 } });
+    await $('[data-testid="pr-stats"]').waitForDisplayed();
+    await $('[data-testid="map-reading-line"]').waitForExist({ reverse: true, timeout: 10_000 });
+    await $('[data-testid="compare-destination"]').click();
+    await $('[data-testid="range-popover"]').waitForDisplayed();
+    await browser.pause(300);
+    await $('[data-testid="left-panel"]').saveScreenshot(shot(lang, 'review-compare'));
+  });
+}
+
+// The inspector of a changed node: header, three figures, four tabs (Diff open).
+for (const lang of languages) {
+  it(`review: node inspector (${lang})`, async () => {
+    clearReviewState();
+    await openRelief({ lang, size: { width: 1600, height: 760 } });
+    await $('[data-testid="pr-stats"]').waitForDisplayed();
+    await press('/');
+    await typeText('SessionStore.refresh');
+    await $('[data-testid="search-results"]').waitForDisplayed();
+    await press('Enter');
+    await $('[data-testid="diff-panel"] [data-testid="diff-line"]').waitForDisplayed();
+    await browser.pause(700);
+    await $('[data-testid="right-panel"]').saveScreenshot(shot(lang, 'review-inspector'));
+  });
+}
+
+// The bar stuck at the bottom of the left panel: current entry, Skip, Seen and next.
+for (const lang of languages) {
+  it(`review: reading bar (${lang})`, async () => {
+    clearReviewState();
+    await openRelief({ lang, size });
+    await $('[data-testid="pr-stats"]').waitForDisplayed();
+    await $('[data-testid="reading-bar"]').saveScreenshot(shot(lang, 'review-reading-bar'));
+  });
+}
+
+// A review note on SessionStore.refresh: the form, then the Notes section of the left bar.
+for (const lang of languages) {
+  it(`review: notes (${lang})`, async () => {
+    clearReviewState();
+    await openRelief({ lang, size });
+    await $('[data-testid="pr-stats"]').waitForDisplayed();
+    await press('/');
+    await typeText('SessionStore.refresh');
+    await $('[data-testid="search-results"]').waitForDisplayed();
+    await press('Enter');
+    await $('[data-testid="add-note"]').click();
+    await $('[data-testid="note-kind-question"]').click();
+    await $('[data-testid="note-text"]').click();
+    await typeText(
+      lang === 'fr' ? 'Pourquoi null au lieu de lever ?' : 'Why null instead of throwing?',
+    );
+    await $('[data-testid="note-form"]').saveScreenshot(shot(lang, 'review-note-form'));
+    await $('[data-testid="note-save"]').click();
+    const section = $('[data-testid="notes-section"]');
+    await section.$('[data-testid="note-row"]').waitForDisplayed();
+    await section.scrollIntoView({ block: 'end' });
+    await section.saveScreenshot(shot(lang, 'review-notes'));
+    clearReviewState();
   });
 }

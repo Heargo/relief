@@ -10,6 +10,7 @@ export default defineConfig({
     starlight({
       title: 'relief',
       logo: { src: './src/assets/logo.svg', alt: 'relief' },
+      customCss: ['./src/styles/docs.css'],
       defaultLocale: 'root',
       locales: {
         root: { label: 'Français', lang: 'fr' },

@@ -18,15 +18,7 @@ From a clone of the repository, give its path instead: `/plugin marketplace add 
 
 ## What it does
 
-At the end of each turn of the agent, the plugin runs a quick check, without any network access. It stays silent until all of this is true:
-
-- `relief` is on the `PATH` and the folder is a git repository;
-- the current branch is not the destination branch and has at least one commit more than it;
-- everything is committed;
-- the task list of the agent has no pending or in-progress task left;
-- the review has not already been offered for this commit.
-
-The agent then checks by itself that nothing is left to do for the feature, the fix or the task in progress: what you asked for, the criteria of the ticket, the `TODO`s left in the diff, the tests it knows are failing. If something is left, it says so in one line. Otherwise, it offers you the review, in one question, without launching anything.
+When the agent has finished a feature on a branch (everything is committed, no task left in progress), the plugin makes it offer a review, in one question. It launches nothing without your agreement, and does not ask again for the same commit.
 
 Once you agree, it writes the context of the change and five to ten points to review, its doubts and what it did not test first, then launches relief:
 

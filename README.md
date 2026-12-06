@@ -126,7 +126,7 @@ Le flux ne remonte jamais : une couche n'appelle que celles du dessous. `relief-
 | `relief-diff` | Fonctions pures sur des snapshots : `diff_graphs_with_options` (ajouts, suppressions, modifications de corps ou de signature, renames, changements de forme seule), attribution des arêtes aux commits, couplage entre modules, impact (rayon, profondeur, chemin, couverture de tests), `review_summary`. | fait |
 | `relief-rules` | Règles d'architecture (`relief.config.yaml`). | squelette |
 | `relief-app` | Couche application : `Session` et cas d'usage appelés par l'app de bureau (résolution des deux côtés d'une plage, indexation avec mémoire des commits réels, renames, textes de signatures, diff). | fait |
-| `relief-desktop` | Binaire `relief` : app Tauri 2 (clap : `[path] [range]`), cinq commandes IPC sur la `Session`, UI (`src/ui/dist`) embarquée. Mince : appelle `relief-app`. | fait |
+| `relief-desktop` | Binaire `relief` : app Tauri 2 (clap : `[path]`, `--source` / `--into`, plage positionnelle en forme courte), cinq commandes IPC sur la `Session`, UI (`src/ui/dist`) embarquée. Mince : appelle `relief-app`. | fait |
 | `relief-fixtures` | Construit des dépôts git de test déterministes (dates et auteurs fixes) à partir de `tests/fixtures/<nom>/`. | fait |
 
 Le contrat entre adapters et index est sérialisable : un adapter pourra devenir un processus séparé. Ajouter un langage revient à écrire une crate `relief-lang-<x>` qui implémente `LanguageAdapter` et à l'enregistrer dans `relief-desktop`.

@@ -1,4 +1,4 @@
-//! `relief [path] [range]`: opens the session, then the window.
+//! `relief [path] [options]`: opens the session, then the window.
 
 use std::path::Path;
 use std::process::ExitCode;

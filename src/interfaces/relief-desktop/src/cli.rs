@@ -37,7 +37,7 @@ Examples:
 pub struct Cli {
     /// Repository, or workspace (`<name>.relief.json` or its folder), to open; without it, relief starts on the welcome screen.
     pub path: Option<PathBuf>,
-    /// Range shown by default (`A...B` or `A..B`); HEAD against the working tree when absent. Cannot be combined with the options below.
+    /// Git range to compare (`A...B` or `A..B`), the short form of `--source` / `--into`; without it, the default comparison of the repository (the working tree against `main`, or the saved one). Cannot be combined with the options below.
     pub range: Option<String>,
     /// Source of the comparison, merged into the destination; the working tree when absent. A comma-separated list takes, in each repository, the first name that exists.
     #[arg(short = 's', long)]
