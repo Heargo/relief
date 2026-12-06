@@ -9,9 +9,9 @@ use std::sync::{Arc, RwLock};
 
 use relief_app::{
     AppError, CoChangeRequest, CodeReferencesRequest, CodeRequest, CommitReadingRequest,
-    DiffRequest, EdgeUsagesRequest, ImpactRequest, MetricsRequest, PathRequest, RangeSpec,
-    ReadingOrderRequest, ReviewSummaryRequest, RulesResponse, SearchRequest, Session, Side,
-    SnapshotRequest, Workspace,
+    DiffRequest, EdgeUsagesRequest, ImpactRequest, LaunchBrief, MetricsRequest, PathRequest,
+    RangeSpec, ReadingOrderRequest, ReviewSummaryRequest, RulesResponse, SearchRequest, Session,
+    Side, SnapshotRequest, Workspace,
 };
 use relief_model::{
     ApiError, CoChangeResponse, CodeReference, CommitReadingResponse, DiffResponse,
@@ -125,6 +125,8 @@ fn handlers<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             review_state,
             set_review_state,
             view_state,
+            launch_brief,
+            set_annotation_done,
             set_view_state,
             review_notes,
             review_markdown,
@@ -465,6 +467,19 @@ async fn set_review_state(
     run(session, move |s| {
         s.set_review_state(&required_range(range)?, &state)
             .map_err(api_error)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn launch_brief(session: Shared<'_>) -> Result<Option<LaunchBrief>, ApiError> {
+    run(session, move |s| Ok(s.launch_brief())).await
+}
+
+#[tauri::command]
+async fn set_annotation_done(session: Shared<'_>, index: u32, done: bool) -> Result<(), ApiError> {
+    run(session, move |s| {
+        s.set_annotation_done(index, done).map_err(api_error)
     })
     .await
 }

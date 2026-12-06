@@ -50,6 +50,41 @@ relief ~/dev/platform -s feat/order-total,feature/ORD-142 -i main,master,develop
 
 `NOM=SOURCE` ne change que la source, `NOM=:DESTINATION` que la destination ; les listes de repli y sont admises. Un dépôt où aucun des noms donnés n'existe garde sa comparaison par défaut : relief l'écrit sur la sortie d'erreur, une ligne par dépôt, et ouvre quand même l'espace.
 
+## Annotations d'un agent : --annotations, --by
+
+Un agent, un script ou une CI peut ouvrir relief sur la bonne comparaison et lui passer des points à relire. relief les affiche **comme annotations, avec leur source**, à part de ce qu'il calcule lui-même, et ne les vérifie pas. Elles valent pour la session, comme `--source` et `--into`.
+
+```bash
+relief ~/dev/shop -s feat/promo-codes -i main --annotations review-142.json --by claude-code
+
+relief ~/dev/shop -s feat/promo-codes -i main --by claude-code --annotations - <<'EOF'
+{
+  "summary": "Remplace le coupon WELCOME10 codé en dur par des codes promo en base…",
+  "annotations": [
+    { "at": "apps/api/auth/session.ts#SessionStore.refresh", "kind": "warning",
+      "text": "refresh renvoie null : renewSubscriptions pas encore adapté." },
+    { "at": "apps/web/components/PromoCodeInput.tsx", "lines": [1, 1], "kind": "question",
+      "text": "Import direct de @acme/db depuis le front ?" },
+    { "kind": "warning", "text": "Tests e2e du paiement non lancés." }
+  ]
+}
+EOF
+
+relief ~/dev/platform --repo acme-web=feat/promo-codes:main --repo acme-api=feature/ORD-142:develop \
+  --annotations ord-142.json --by "ci · danger-bot"
+# dans ord-142.json : "at": "acme-api:apps/api/billing/discount.ts#applyDiscount"
+```
+
+- `--annotations FICHIER` : un fichier JSON ; `-` lit l'entrée standard.
+- `--by SOURCE` : qui annote. Remplace le champ `source` du fichier. Une source est obligatoire : sans `--by` ni `source`, relief refuse le fichier.
+- Dans le fichier : `source`, `summary` (facultatif, le contexte du changement) et `annotations`, une liste ordonnée de :
+  - `at` (facultatif) : `chemin`, `chemin#Symbole` ou `dossier/`, depuis la racine du dépôt, côté source ; dans un espace de travail, préfixé par `NOM:`, le nom du dépôt dans l'espace. Absent : l'annotation porte sur tout le changement ;
+  - `lines` (facultatif) : `[début, fin]`, lignes du fichier côté source ;
+  - `kind` : `review` (par défaut), `question`, `warning` ou `note` ;
+  - `text` : texte brut.
+- Une cible que relief ne trouve pas garde son annotation, marquée introuvable, et relief écrit une ligne par annotation sur la sortie d'erreur.
+- L'état « traitée » d'une annotation est gardé avec la progression de la relecture de la comparaison : relancer avec le même fichier le retrouve.
+
 ## Options et environnement
 
 - `RELIEF_CACHE_DIR` : dossier des données de relief, à la place de `.relief/` à la racine du dépôt.
@@ -62,4 +97,5 @@ Si le dépôt ne s'ouvre pas (chemin inexistant, dossier hors d'un dépôt git, 
 - une plage positionnelle avec `-s`, `-i`, `--direct` ou `--repo` ;
 - `--repo` sur un seul dépôt, nommant un dépôt absent de l'espace, ou cité deux fois ;
 - sur un seul dépôt, aucun des noms de `-s` ou `-i` n'existe ;
-- `-s`, `-i` ou `--repo` sans chemin (l'écran d'accueil ne prend pas d'options).
+- `-s`, `-i`, `--repo`, `--annotations` ou `--by` sans chemin (l'écran d'accueil ne prend pas d'options) ;
+- un fichier d'annotations illisible ou invalide, sans source, avec un `kind` inconnu, un `text` vide, des `lines` mal formées, un préfixe `NOM:` sur un seul dépôt, ou `--by` sans `--annotations`.

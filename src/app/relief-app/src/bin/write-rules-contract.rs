@@ -1,4 +1,4 @@
-//! Writes the JSON Schema of the `rules` command into the directory given as argument.
+//! Writes the JSON Schema of the `rules` command and of the launch brief into the directory given as argument.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -13,6 +13,13 @@ fn main() -> ExitCode {
         relief_app::rules_response_schema(),
     ) {
         eprintln!("cannot write rules-response.schema.json: {error}");
+        return ExitCode::FAILURE;
+    }
+    if let Err(error) = std::fs::write(
+        dir.join("launch-brief.schema.json"),
+        relief_app::launch_brief_schema(),
+    ) {
+        eprintln!("cannot write launch-brief.schema.json: {error}");
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS

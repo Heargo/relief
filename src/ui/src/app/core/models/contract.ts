@@ -183,6 +183,26 @@ export type ReadingReason =
       kind: 'lines';
       removed: number;
     };
+/**
+ * What an annotation asks of the reviewer.
+ */
+export type AnnotationKind = 'review' | 'question' | 'warning' | 'note';
+/**
+ * What an annotation points at.
+ */
+export type AnnotationTarget =
+  | {
+      type: 'pr';
+    }
+  | {
+      at: string;
+      type: 'unresolved';
+    }
+  | {
+      at: string;
+      id: NodeId;
+      type: 'node';
+    };
 
 export interface Contract {
   GraphSnapshot: GraphSnapshot;
@@ -209,6 +229,7 @@ export interface Contract {
   CodeReference: CodeReference;
   EdgeUsagesResponse: EdgeUsagesResponse;
   RulesResponse: RulesResponse;
+  LaunchBrief: LaunchBrief;
 }
 export interface GraphSnapshot {
   commit: string;
@@ -927,4 +948,38 @@ export interface Rule {
    * Kinds of edges the rule looks at (imports, calls, references, renders by default).
    */
   kinds?: EdgeKind[];
+}
+/**
+ * The annotations of one launch with where they come from.
+ */
+export interface LaunchBrief {
+  annotations: Annotation[];
+  /**
+   * Path of the file, or `stdin`.
+   */
+  origin: string;
+  receivedAt: string;
+  source: string;
+  summary?: string | null;
+}
+/**
+ * One point to review, with its source and whether it was handled.
+ */
+export interface Annotation {
+  done: boolean;
+  /**
+   * Position in the file, from 1.
+   */
+  index: number;
+  kind: AnnotationKind;
+  /**
+   * First and last line, in the file of the source side.
+   *
+   * @minItems 2
+   * @maxItems 2
+   */
+  lines?: [number, number] | null;
+  source: string;
+  target: AnnotationTarget;
+  text: string;
 }

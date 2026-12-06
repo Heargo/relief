@@ -30,6 +30,7 @@ const roots = {
   CodeReference: 'code-reference.schema.json',
   EdgeUsagesResponse: 'edge-usages-response.schema.json',
   RulesResponse: 'rules-response.schema.json',
+  LaunchBrief: 'launch-brief.schema.json',
 };
 
 const withoutTitle = ({ title, ...rest }) => rest;
