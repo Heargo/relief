@@ -61,6 +61,25 @@ relief ~/code/depot              # un autre dépôt
 
 Les données de relief (cache d'index, état de relecture) vivent dans `.relief/` à la racine du dépôt analysé, ignoré par git ; repli sur `~/.cache/relief/<repo-id>/` (ou `$XDG_CACHE_HOME/relief/<repo-id>/`) pour un dépôt bare ou en lecture seule. `RELIEF_CACHE_DIR` choisit un autre dossier. Voir la page « Commencer » de la documentation (`docs/user`).
 
+### Plugin Claude Code
+
+Le plugin `relief` pour [Claude Code](https://claude.com/claude-code) propose une revue avec relief quand une feature est terminée : tout est commité, la branche a des commits de plus que sa destination, et il ne reste plus de tâche en cours. Sur votre accord, l'agent ouvre relief sur la bonne comparaison, avec ses points à relire en annotations (`--annotations`, `--by claude-code`).
+
+relief doit déjà être installé et sur le `PATH`. Puis, dans Claude Code :
+
+```
+/plugin marketplace add Heargo/relief
+/plugin install relief@relief
+```
+
+Depuis un clone (une branche pas encore fusionnée, par exemple), donnez son chemin à la place : `/plugin marketplace add ~/dev/relief`.
+
+- `/relief-review [destination]` lance la revue à la demande, même avec des changements non commités.
+- `RELIEF_INTO=develop` fixe la branche de destination (par défaut celle du dépôt distant, sinon `main` ou `master`).
+- `RELIEF_PLUGIN_AUTO=0` coupe la proposition automatique et garde la commande.
+
+Le plugin est dans [integrations/claude-plugin/](integrations/claude-plugin/) ; la page « Agents » de la documentation le détaille.
+
 ## Commandes
 
 ```

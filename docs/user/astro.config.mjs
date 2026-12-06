@@ -35,6 +35,7 @@ export default defineConfig({
         },
         { label: 'Explorer un repo', translations: { en: 'Explore a repo' }, slug: 'explore' },
         { label: 'Référence CLI', translations: { en: 'CLI reference' }, slug: 'cli' },
+        { label: 'Agents', translations: { en: 'Agents' }, slug: 'agents' },
         { label: 'À propos', translations: { en: 'About' }, slug: 'about' },
       ],
     }),

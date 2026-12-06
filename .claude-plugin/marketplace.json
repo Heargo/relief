@@ -1,0 +1,11 @@
+{
+  "name": "relief",
+  "owner": { "name": "Heargo" },
+  "plugins": [
+    {
+      "name": "relief",
+      "source": "./integrations/claude-plugin",
+      "description": "Proposes a review of the finished feature in relief, with the points to check as annotations."
+    }
+  ]
+}
